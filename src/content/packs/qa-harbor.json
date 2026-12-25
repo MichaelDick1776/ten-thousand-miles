@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "mapId": "QA-harbor",
+  "revision": "test-1",
+  "scale": "city",
+  "name": "晴港",
+  "startId": "pier",
+  "testOnly": true,
+  "viewBox": [
+    0,
+    0,
+    960,
+    480
+  ],
+  "background": "#E5F2F1",
+  "locationLabel": "地标",
+  "cities": [
+    {
+      "id": "pier",
+      "name": "码头",
+      "points": 0,
+      "position": [
+        80,
+        330
+      ],
+      "labelAnchor": "bottom",
+      "artId": "pier",
+      "storyId": "pier"
+    },
+    {
+      "id": "park",
+      "name": "花园",
+      "points": 3,
+      "position": [
+        230,
+        110
+      ],
+      "labelAnchor": "bottom",
+      "artId": "park",
+      "storyId": "park"
+    },
+    {
+      "id": "books",
+      "name": "书屋",
+      "points": 3,
+      "position": [
+        480,
+        100
+      ],
+      "labelAnchor": "bottom",
+      "artId": "books",
+      "storyId": "books"
+    },
+    {
+      "id": "C01",
+      "name": "灯塔",
+      "points": 4,
+      "position": [
+        810,
+        130
+      ],
+      "labelAnchor": "bottom",
+      "artId": "C01",
+      "storyId": "C01"
+    },
+    {
+      "id": "stage",
+      "name": "剧场",
+      "points": 2,
+      "position": [
+        530,
+        360
+      ],
+      "labelAnchor": "bottom",
+      "artId": "stage",
+      "storyId": "stage"
+    },
+    {
+      "id": "clock",
+      "name": "钟楼",
+      "points": 1,
+      "position": [
+        820,
+        380
+      ],
+      "labelAnchor": "bottom",
+      "artId": "clock",
+      "storyId": "clock"
+    }
+  ],
+  "stories": {
+    "pier": {
+      "area": "晴港 · 港湾区",
+      "body": "小船在岸边靠泊。",
+      "source": "虚构测试资料"
+    },
+    "park": {
+      "area": "晴港 · 港湾区",
+      "body": "春天可以观察花朵与蜜蜂。",
+      "source": "虚构测试资料"
+    },
+    "books": {
+      "area": "晴港 · 港湾区",
+      "body": "借一本关于潮汐的小书。",
+      "source": "虚构测试资料"
+    },
+    "C01": {
+      "area": "晴港 · 港湾区",
+      "body": "海边的光为归航船只指路。",
+      "source": "虚构测试资料"
+    },
+    "stage": {
+      "area": "晴港 · 港湾区",
+      "body": "剧场里可以看皮影戏。",
+      "source": "虚构测试资料"
+    },
+    "clock": {
+      "area": "晴港 · 港湾区",
+      "body": "钟声提醒人们现在的时刻。",
+      "source": "虚构测试资料"
+    }
+  },
+  "art": {
+    "pier": {
+      "glyph": "码",
+      "background": "#FFE5BF"
+    },
+    "park": {
+      "glyph": "花",
+      "background": "#FFE5BF"
+    },
+    "books": {
+      "glyph": "书",
+      "background": "#FFE5BF"
+    },
+    "C01": {
+      "glyph": "灯",
+      "background": "#FFE5BF"
+    },
+    "stage": {
+      "glyph": "剧",
+      "background": "#FFE5BF"
+    },
+    "clock": {
+      "glyph": "钟",
+      "background": "#FFE5BF"
+    }
+  },
+  "edges": [
+    {
+      "from": "pier",
+      "to": "park",
+      "color": "blue"
+    },
+    {
+      "from": "park",
+      "to": "books",
+      "color": "red"
+    },
+    {
+      "from": "books",
+      "to": "C01",
+      "color": "blue"
+    },
+    {
+      "from": "C01",
+      "to": "clock",
+      "color": "green"
+    },
+    {
+      "from": "clock",
+      "to": "stage",
+      "color": "yellow"
+    },
+    {
+      "from": "stage",
+      "to": "pier",
+      "color": "red"
+    },
+    {
+      "from": "stage",
+      "to": "books",
+      "color": "purple"
+    }
+  ]
+}

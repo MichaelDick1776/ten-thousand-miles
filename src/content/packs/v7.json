@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "mapId": "V7-partial",
+  "revision": "v7-1",
+  "scale": "region",
+  "status": "testFixture",
+  "testOnly": true,
+  "name": "V7 局部路网（9 城）",
+  "startId": "C01",
+  "viewBox": [
+    0,
+    0,
+    900,
+    440
+  ],
+  "background": "#F7F1DF",
+  "locationLabel": "城市",
+  "cities": [
+    {
+      "id": "C01",
+      "name": "北京",
+      "points": 0,
+      "position": [
+        577,
+        68
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C01",
+      "storyId": "v7-C01"
+    },
+    {
+      "id": "C25",
+      "name": "太原",
+      "points": 1,
+      "position": [
+        429,
+        146
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C25",
+      "storyId": "v7-C25"
+    },
+    {
+      "id": "C07",
+      "name": "西安",
+      "points": 2,
+      "position": [
+        335,
+        240
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C07",
+      "storyId": "v7-C07"
+    },
+    {
+      "id": "C06",
+      "name": "重庆",
+      "points": 3,
+      "position": [
+        312,
+        355
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C06",
+      "storyId": "v7-C06"
+    },
+    {
+      "id": "C05",
+      "name": "成都",
+      "points": 4,
+      "position": [
+        172,
+        325
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C05",
+      "storyId": "v7-C05"
+    },
+    {
+      "id": "C23",
+      "name": "济南",
+      "points": 1,
+      "position": [
+        607,
+        174
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C23",
+      "storyId": "v7-C23"
+    },
+    {
+      "id": "C24",
+      "name": "郑州",
+      "points": 2,
+      "position": [
+        495,
+        233
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C24",
+      "storyId": "v7-C24"
+    },
+    {
+      "id": "C11",
+      "name": "武汉",
+      "points": 3,
+      "position": [
+        525,
+        346
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C11",
+      "storyId": "v7-C11"
+    },
+    {
+      "id": "C10",
+      "name": "南京",
+      "points": 2,
+      "position": [
+        715,
+        296
+      ],
+      "labelAnchor": "bottom",
+      "artId": "v7-C10",
+      "storyId": "v7-C10"
+    }
+  ],
+  "stories": {
+    "v7-C01": {
+      "area": "V7 局部示意",
+      "body": "北京的中轴线从永定门延伸到钟鼓楼。你能在地图上找到南和北吗？",
+      "source": "reference/V7.html"
+    },
+    "v7-C25": {
+      "area": "V7 局部示意",
+      "body": "山西的汾河从太原城里流过。当地人擅长做面食，刀削面是用刀一片片削进锅里的。",
+      "source": "reference/V7.html"
+    },
+    "v7-C07": {
+      "area": "V7 局部示意",
+      "body": "陕西西安的古城墙围成一圈，城墙上还能骑自行车。",
+      "source": "reference/V7.html"
+    },
+    "v7-C06": {
+      "area": "V7 局部示意",
+      "body": "长江与嘉陵江在重庆朝天门相遇。沿着山坡，房顶也可能和另一条街齐平。",
+      "source": "reference/V7.html"
+    },
+    "v7-C05": {
+      "area": "V7 局部示意",
+      "body": "四川成都在成都平原上。蜀锦用不同颜色的丝线织出花纹。",
+      "source": "reference/V7.html"
+    },
+    "v7-C23": {
+      "area": "V7 局部示意",
+      "body": "山东济南的泉水从地下涌出，趵突泉的三股泉水像水里的小山。",
+      "source": "reference/V7.html"
+    },
+    "v7-C24": {
+      "area": "V7 局部示意",
+      "body": "河南郑州在黄河南岸。黄河带来的泥沙在平原上慢慢沉积。",
+      "source": "reference/V7.html"
+    },
+    "v7-C11": {
+      "area": "V7 局部示意",
+      "body": "湖北武汉，汉江在这里汇入长江。坐轮渡过江，能看到两岸的城市。",
+      "source": "reference/V7.html"
+    },
+    "v7-C10": {
+      "area": "V7 局部示意",
+      "body": "江苏南京的长江大桥上层跑汽车，下层跑火车。",
+      "source": "reference/V7.html"
+    }
+  },
+  "art": {
+    "v7-C01": {
+      "glyph": "京",
+      "background": "#FFF3D6"
+    },
+    "v7-C25": {
+      "glyph": "原",
+      "background": "#FFF3D6"
+    },
+    "v7-C07": {
+      "glyph": "安",
+      "background": "#FFF3D6"
+    },
+    "v7-C06": {
+      "glyph": "渝",
+      "background": "#FFF3D6"
+    },
+    "v7-C05": {
+      "glyph": "蓉",
+      "background": "#FFF3D6"
+    },
+    "v7-C23": {
+      "glyph": "济",
+      "background": "#FFF3D6"
+    },
+    "v7-C24": {
+      "glyph": "郑",
+      "background": "#FFF3D6"
+    },
+    "v7-C11": {
+      "glyph": "汉",
+      "background": "#FFF3D6"
+    },
+    "v7-C10": {
+      "glyph": "宁",
+      "background": "#FFF3D6"
+    }
+  },
+  "edges": [
+    {
+      "from": "C01",
+      "to": "C25",
+      "color": "blue"
+    },
+    {
+      "from": "C01",
+      "to": "C23",
+      "color": "purple"
+    },
+    {
+      "from": "C25",
+      "to": "C07",
+      "color": "red"
+    },
+    {
+      "from": "C07",
+      "to": "C06",
+      "color": "blue"
+    },
+    {
+      "from": "C06",
+      "to": "C05",
+      "color": "green"
+    },
+    {
+      "from": "C23",
+      "to": "C24",
+      "color": "red"
+    },
+    {
+      "from": "C24",
+      "to": "C11",
+      "color": "green"
+    },
+    {
+      "from": "C11",
+      "to": "C10",
+      "color": "blue"
+    },
+    {
+      "from": "C23",
+      "to": "C10",
+      "color": "green"
+    },
+    {
+      "from": "C07",
+      "to": "C24",
+      "color": "purple"
+    },
+    {
+      "from": "C25",
+      "to": "C24",
+      "color": "yellow"
+    }
+  ]
+}

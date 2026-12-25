@@ -1,0 +1,1260 @@
+{
+  "schemaVersion": 1,
+  "mapId": "CN64",
+  "revision": "candidate-1",
+  "scale": "country",
+  "status": "candidate",
+  "name": "中国（候选）",
+  "startId": "C01",
+  "ticketOrder": [
+    "red",
+    "blue",
+    "yellow",
+    "purple",
+    "green"
+  ],
+  "viewBox": [
+    0,
+    0,
+    1000,
+    700
+  ],
+  "cities": [
+    {
+      "id": "C01",
+      "name": "北京",
+      "storyId": "C01",
+      "artId": "city-C01",
+      "points": 0,
+      "position": [
+        729,
+        232
+      ]
+    },
+    {
+      "id": "C02",
+      "name": "上海",
+      "storyId": "C02",
+      "artId": "city-C02",
+      "points": 4,
+      "position": [
+        836,
+        392
+      ]
+    },
+    {
+      "id": "C03",
+      "name": "广州",
+      "storyId": "C03",
+      "artId": "city-C03",
+      "points": 4,
+      "position": [
+        676,
+        608
+      ]
+    },
+    {
+      "id": "C04",
+      "name": "深圳",
+      "storyId": "C04",
+      "artId": "city-C04",
+      "points": 4,
+      "position": [
+        694,
+        640
+      ]
+    },
+    {
+      "id": "C05",
+      "name": "成都",
+      "storyId": "C05",
+      "artId": "city-C05",
+      "points": 4,
+      "position": [
+        456,
+        475
+      ]
+    },
+    {
+      "id": "C06",
+      "name": "重庆",
+      "storyId": "C06",
+      "artId": "city-C06",
+      "points": 3,
+      "position": [
+        512,
+        500
+      ]
+    },
+    {
+      "id": "C07",
+      "name": "西安",
+      "storyId": "C07",
+      "artId": "city-C07",
+      "points": 2,
+      "position": [
+        555,
+        402
+      ]
+    },
+    {
+      "id": "C08",
+      "name": "杭州",
+      "storyId": "C08",
+      "artId": "city-C08",
+      "points": 4,
+      "position": [
+        812,
+        444
+      ]
+    },
+    {
+      "id": "C09",
+      "name": "苏州",
+      "storyId": "C09",
+      "artId": "city-C09",
+      "points": 3,
+      "position": [
+        826,
+        404
+      ]
+    },
+    {
+      "id": "C10",
+      "name": "南京",
+      "storyId": "C10",
+      "artId": "city-C10",
+      "points": 2,
+      "position": [
+        786,
+        388
+      ]
+    },
+    {
+      "id": "C11",
+      "name": "武汉",
+      "storyId": "C11",
+      "artId": "city-C11",
+      "points": 3,
+      "position": [
+        693,
+        452
+      ]
+    },
+    {
+      "id": "C12",
+      "name": "长沙",
+      "storyId": "C12",
+      "artId": "city-C12",
+      "points": 4,
+      "position": [
+        665,
+        500
+      ]
+    },
+    {
+      "id": "C13",
+      "name": "昆明",
+      "storyId": "C13",
+      "artId": "city-C13",
+      "points": 4,
+      "position": [
+        488,
+        594
+      ]
+    },
+    {
+      "id": "C14",
+      "name": "拉萨",
+      "storyId": "C14",
+      "artId": "city-C14",
+      "points": 4,
+      "position": [
+        270,
+        490
+      ]
+    },
+    {
+      "id": "C15",
+      "name": "乌鲁木齐",
+      "storyId": "C15",
+      "artId": "city-C15",
+      "points": 4,
+      "position": [
+        232,
+        222
+      ]
+    },
+    {
+      "id": "C16",
+      "name": "哈尔滨",
+      "storyId": "C16",
+      "artId": "city-C16",
+      "points": 4,
+      "position": [
+        904,
+        104
+      ]
+    },
+    {
+      "id": "C17",
+      "name": "沈阳",
+      "storyId": "C17",
+      "artId": "city-C17",
+      "points": 3,
+      "position": [
+        854,
+        176
+      ]
+    },
+    {
+      "id": "C18",
+      "name": "大连",
+      "storyId": "C18",
+      "artId": "city-C18",
+      "points": 3,
+      "position": [
+        828,
+        224
+      ]
+    },
+    {
+      "id": "C19",
+      "name": "青岛",
+      "storyId": "C19",
+      "artId": "city-C19",
+      "points": 2,
+      "position": [
+        808,
+        286
+      ]
+    },
+    {
+      "id": "C20",
+      "name": "厦门",
+      "storyId": "C20",
+      "artId": "city-C20",
+      "points": 4,
+      "position": [
+        760,
+        548
+      ]
+    },
+    {
+      "id": "C21",
+      "name": "福州",
+      "storyId": "C21",
+      "artId": "city-C21",
+      "points": 4,
+      "position": [
+        792,
+        534
+      ]
+    },
+    {
+      "id": "C22",
+      "name": "南昌",
+      "storyId": "C22",
+      "artId": "city-C22",
+      "points": 4,
+      "position": [
+        718,
+        484
+      ]
+    },
+    {
+      "id": "C23",
+      "name": "济南",
+      "storyId": "C23",
+      "artId": "city-C23",
+      "points": 1,
+      "position": [
+        764,
+        262
+      ]
+    },
+    {
+      "id": "C24",
+      "name": "郑州",
+      "storyId": "C24",
+      "artId": "city-C24",
+      "points": 2,
+      "position": [
+        680,
+        342
+      ]
+    },
+    {
+      "id": "C25",
+      "name": "太原",
+      "storyId": "C25",
+      "artId": "city-C25",
+      "points": 1,
+      "position": [
+        642,
+        292
+      ]
+    },
+    {
+      "id": "C26",
+      "name": "贵阳",
+      "storyId": "C26",
+      "artId": "city-C26",
+      "points": 4,
+      "position": [
+        560,
+        550
+      ]
+    },
+    {
+      "id": "C27",
+      "name": "海口",
+      "storyId": "C27",
+      "artId": "city-C27",
+      "points": 4,
+      "position": [
+        630,
+        682
+      ]
+    },
+    {
+      "id": "C28",
+      "name": "三亚",
+      "storyId": "C28",
+      "artId": "city-C28",
+      "points": 4,
+      "position": [
+        606,
+        694
+      ]
+    },
+    {
+      "id": "C29",
+      "name": "宁波",
+      "storyId": "C29",
+      "artId": "city-C29",
+      "points": 4,
+      "position": [
+        842,
+        462
+      ]
+    },
+    {
+      "id": "C30",
+      "name": "桂林",
+      "storyId": "C30",
+      "artId": "city-C30",
+      "points": 4,
+      "position": [
+        620,
+        588
+      ]
+    },
+    {
+      "id": "C31",
+      "name": "喀什",
+      "storyId": "C31",
+      "artId": "city-C31",
+      "points": 4,
+      "position": [
+        152,
+        300
+      ]
+    },
+    {
+      "id": "C32",
+      "name": "呼和浩特",
+      "storyId": "C32",
+      "artId": "city-C32",
+      "points": 3,
+      "position": [
+        640,
+        212
+      ]
+    },
+    {
+      "id": "C33",
+      "name": "天津",
+      "storyId": "C33",
+      "artId": "city-C33",
+      "points": 1,
+      "position": [
+        764,
+        242
+      ]
+    },
+    {
+      "id": "C34",
+      "name": "石家庄",
+      "storyId": "C34",
+      "artId": "city-C34",
+      "points": 1,
+      "position": [
+        688,
+        272
+      ]
+    },
+    {
+      "id": "C35",
+      "name": "秦皇岛",
+      "storyId": "C35",
+      "artId": "city-C35",
+      "points": 2,
+      "position": [
+        806,
+        204
+      ]
+    },
+    {
+      "id": "C36",
+      "name": "大同",
+      "storyId": "C36",
+      "artId": "city-C36",
+      "points": 2,
+      "position": [
+        628,
+        252
+      ]
+    },
+    {
+      "id": "C37",
+      "name": "洛阳",
+      "storyId": "C37",
+      "artId": "city-C37",
+      "points": 2,
+      "position": [
+        650,
+        334
+      ]
+    },
+    {
+      "id": "C38",
+      "name": "合肥",
+      "storyId": "C38",
+      "artId": "city-C38",
+      "points": 3,
+      "position": [
+        738,
+        396
+      ]
+    },
+    {
+      "id": "C39",
+      "name": "黄山",
+      "storyId": "C39",
+      "artId": "city-C39",
+      "points": 4,
+      "position": [
+        766,
+        436
+      ]
+    },
+    {
+      "id": "C40",
+      "name": "南通",
+      "storyId": "C40",
+      "artId": "city-C40",
+      "points": 3,
+      "position": [
+        818,
+        366
+      ]
+    },
+    {
+      "id": "C41",
+      "name": "温州",
+      "storyId": "C41",
+      "artId": "city-C41",
+      "points": 4,
+      "position": [
+        788,
+        490
+      ]
+    },
+    {
+      "id": "C42",
+      "name": "金华",
+      "storyId": "C42",
+      "artId": "city-C42",
+      "points": 4,
+      "position": [
+        788,
+        466
+      ]
+    },
+    {
+      "id": "C43",
+      "name": "台州",
+      "storyId": "C43",
+      "artId": "city-C43",
+      "points": 4,
+      "position": [
+        822,
+        486
+      ]
+    },
+    {
+      "id": "C44",
+      "name": "南宁",
+      "storyId": "C44",
+      "artId": "city-C44",
+      "points": 4,
+      "position": [
+        584,
+        644
+      ]
+    },
+    {
+      "id": "C45",
+      "name": "柳州",
+      "storyId": "C45",
+      "artId": "city-C45",
+      "points": 4,
+      "position": [
+        610,
+        620
+      ]
+    },
+    {
+      "id": "C46",
+      "name": "海东",
+      "storyId": "C46",
+      "artId": "city-C46",
+      "points": 4,
+      "position": [
+        476,
+        388
+      ]
+    },
+    {
+      "id": "C47",
+      "name": "西宁",
+      "storyId": "C47",
+      "artId": "city-C47",
+      "points": 4,
+      "position": [
+        470,
+        410
+      ]
+    },
+    {
+      "id": "C48",
+      "name": "银川",
+      "storyId": "C48",
+      "artId": "city-C48",
+      "points": 4,
+      "position": [
+        556,
+        346
+      ]
+    },
+    {
+      "id": "C49",
+      "name": "兰州",
+      "storyId": "C49",
+      "artId": "city-C49",
+      "points": 3,
+      "position": [
+        524,
+        394
+      ]
+    },
+    {
+      "id": "C50",
+      "name": "张掖",
+      "storyId": "C50",
+      "artId": "city-C50",
+      "points": 4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "id": "C51",
+      "name": "酒泉",
+      "storyId": "C51",
+      "artId": "city-C51",
+      "points": 4,
+      "position": [
+        392,
+        284
+      ]
+    },
+    {
+      "id": "C52",
+      "name": "伊宁",
+      "storyId": "C52",
+      "artId": "city-C52",
+      "points": 4,
+      "position": [
+        206,
+        262
+      ]
+    },
+    {
+      "id": "C53",
+      "name": "绵阳",
+      "storyId": "C53",
+      "artId": "city-C53",
+      "points": 3,
+      "position": [
+        486,
+        440
+      ]
+    },
+    {
+      "id": "C54",
+      "name": "攀枝花",
+      "storyId": "C54",
+      "artId": "city-C54",
+      "points": 4,
+      "position": [
+        448,
+        532
+      ]
+    },
+    {
+      "id": "C55",
+      "name": "大理",
+      "storyId": "C55",
+      "artId": "city-C55",
+      "points": 4,
+      "position": [
+        410,
+        566
+      ]
+    },
+    {
+      "id": "C56",
+      "name": "景洪",
+      "storyId": "C56",
+      "artId": "city-C56",
+      "points": 4,
+      "position": [
+        452,
+        622
+      ]
+    },
+    {
+      "id": "C57",
+      "name": "遵义",
+      "storyId": "C57",
+      "artId": "city-C57",
+      "points": 4,
+      "position": [
+        548,
+        520
+      ]
+    },
+    {
+      "id": "C58",
+      "name": "珠海",
+      "storyId": "C58",
+      "artId": "city-C58",
+      "points": 4,
+      "position": [
+        672,
+        652
+      ]
+    },
+    {
+      "id": "C59",
+      "name": "汕头",
+      "storyId": "C59",
+      "artId": "city-C59",
+      "points": 4,
+      "position": [
+        730,
+        594
+      ]
+    },
+    {
+      "id": "C60",
+      "name": "泉州",
+      "storyId": "C60",
+      "artId": "city-C60",
+      "points": 4,
+      "position": [
+        766,
+        560
+      ]
+    },
+    {
+      "id": "C61",
+      "name": "赣州",
+      "storyId": "C61",
+      "artId": "city-C61",
+      "points": 4,
+      "position": [
+        706,
+        530
+      ]
+    },
+    {
+      "id": "C62",
+      "name": "梧州",
+      "storyId": "C62",
+      "artId": "city-C62",
+      "points": 4,
+      "position": [
+        644,
+        640
+      ]
+    },
+    {
+      "id": "C63",
+      "name": "齐齐哈尔",
+      "storyId": "C63",
+      "artId": "city-C63",
+      "points": 4,
+      "position": [
+        876,
+        84
+      ]
+    },
+    {
+      "id": "C64",
+      "name": "延吉",
+      "storyId": "C64",
+      "artId": "city-C64",
+      "points": 4,
+      "position": [
+        914,
+        146
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "C01",
+      "to": "C25",
+      "color": "blue"
+    },
+    {
+      "from": "C01",
+      "to": "C23",
+      "color": "purple"
+    },
+    {
+      "from": "C25",
+      "to": "C07",
+      "color": "red"
+    },
+    {
+      "from": "C07",
+      "to": "C06",
+      "color": "blue"
+    },
+    {
+      "from": "C06",
+      "to": "C05",
+      "color": "green"
+    },
+    {
+      "from": "C23",
+      "to": "C24",
+      "color": "red"
+    },
+    {
+      "from": "C24",
+      "to": "C11",
+      "color": "green"
+    },
+    {
+      "from": "C11",
+      "to": "C10",
+      "color": "blue"
+    },
+    {
+      "from": "C23",
+      "to": "C10",
+      "color": "green"
+    },
+    {
+      "from": "C07",
+      "to": "C24",
+      "color": "purple"
+    },
+    {
+      "from": "C25",
+      "to": "C24",
+      "color": "yellow"
+    },
+    {
+      "from": "C01",
+      "to": "C33",
+      "color": "yellow"
+    },
+    {
+      "from": "C01",
+      "to": "C34",
+      "color": "red"
+    },
+    {
+      "from": "C02",
+      "to": "C40",
+      "color": "red"
+    },
+    {
+      "from": "C02",
+      "to": "C09",
+      "color": "blue"
+    },
+    {
+      "from": "C03",
+      "to": "C62",
+      "color": "red"
+    },
+    {
+      "from": "C03",
+      "to": "C61",
+      "color": "blue"
+    },
+    {
+      "from": "C03",
+      "to": "C58",
+      "color": "yellow"
+    },
+    {
+      "from": "C03",
+      "to": "C04",
+      "color": "purple"
+    },
+    {
+      "from": "C03",
+      "to": "C30",
+      "color": "green"
+    },
+    {
+      "from": "C04",
+      "to": "C59",
+      "color": "red"
+    },
+    {
+      "from": "C05",
+      "to": "C14",
+      "color": "blue"
+    },
+    {
+      "from": "C05",
+      "to": "C53",
+      "color": "yellow"
+    },
+    {
+      "from": "C05",
+      "to": "C54",
+      "color": "purple"
+    },
+    {
+      "from": "C06",
+      "to": "C53",
+      "color": "red"
+    },
+    {
+      "from": "C06",
+      "to": "C57",
+      "color": "yellow"
+    },
+    {
+      "from": "C06",
+      "to": "C11",
+      "color": "purple"
+    },
+    {
+      "from": "C07",
+      "to": "C49",
+      "color": "yellow"
+    },
+    {
+      "from": "C07",
+      "to": "C53",
+      "color": "green"
+    },
+    {
+      "from": "C08",
+      "to": "C29",
+      "color": "blue"
+    },
+    {
+      "from": "C08",
+      "to": "C09",
+      "color": "yellow"
+    },
+    {
+      "from": "C08",
+      "to": "C42",
+      "color": "purple"
+    },
+    {
+      "from": "C08",
+      "to": "C39",
+      "color": "green"
+    },
+    {
+      "from": "C09",
+      "to": "C10",
+      "color": "purple"
+    },
+    {
+      "from": "C09",
+      "to": "C40",
+      "color": "green"
+    },
+    {
+      "from": "C10",
+      "to": "C38",
+      "color": "red"
+    },
+    {
+      "from": "C10",
+      "to": "C40",
+      "color": "yellow"
+    },
+    {
+      "from": "C11",
+      "to": "C22",
+      "color": "red"
+    },
+    {
+      "from": "C11",
+      "to": "C12",
+      "color": "yellow"
+    },
+    {
+      "from": "C12",
+      "to": "C57",
+      "color": "red"
+    },
+    {
+      "from": "C12",
+      "to": "C30",
+      "color": "blue"
+    },
+    {
+      "from": "C12",
+      "to": "C61",
+      "color": "purple"
+    },
+    {
+      "from": "C12",
+      "to": "C22",
+      "color": "green"
+    },
+    {
+      "from": "C13",
+      "to": "C26",
+      "color": "blue"
+    },
+    {
+      "from": "C13",
+      "to": "C55",
+      "color": "yellow"
+    },
+    {
+      "from": "C13",
+      "to": "C56",
+      "color": "purple"
+    },
+    {
+      "from": "C13",
+      "to": "C54",
+      "color": "green"
+    },
+    {
+      "from": "C14",
+      "to": "C31",
+      "color": "yellow"
+    },
+    {
+      "from": "C14",
+      "to": "C47",
+      "color": "purple"
+    },
+    {
+      "from": "C14",
+      "to": "C55",
+      "color": "green"
+    },
+    {
+      "from": "C15",
+      "to": "C31",
+      "color": "red"
+    },
+    {
+      "from": "C15",
+      "to": "C52",
+      "color": "blue"
+    },
+    {
+      "from": "C15",
+      "to": "C51",
+      "color": "green"
+    },
+    {
+      "from": "C16",
+      "to": "C17",
+      "color": "red"
+    },
+    {
+      "from": "C16",
+      "to": "C63",
+      "color": "blue"
+    },
+    {
+      "from": "C16",
+      "to": "C64",
+      "color": "green"
+    },
+    {
+      "from": "C17",
+      "to": "C35",
+      "color": "blue"
+    },
+    {
+      "from": "C17",
+      "to": "C18",
+      "color": "yellow"
+    },
+    {
+      "from": "C17",
+      "to": "C64",
+      "color": "purple"
+    },
+    {
+      "from": "C18",
+      "to": "C19",
+      "color": "red"
+    },
+    {
+      "from": "C19",
+      "to": "C40",
+      "color": "blue"
+    },
+    {
+      "from": "C19",
+      "to": "C23",
+      "color": "yellow"
+    },
+    {
+      "from": "C19",
+      "to": "C33",
+      "color": "purple"
+    },
+    {
+      "from": "C20",
+      "to": "C61",
+      "color": "red"
+    },
+    {
+      "from": "C20",
+      "to": "C60",
+      "color": "blue"
+    },
+    {
+      "from": "C20",
+      "to": "C59",
+      "color": "purple"
+    },
+    {
+      "from": "C21",
+      "to": "C22",
+      "color": "blue"
+    },
+    {
+      "from": "C21",
+      "to": "C41",
+      "color": "purple"
+    },
+    {
+      "from": "C21",
+      "to": "C60",
+      "color": "green"
+    },
+    {
+      "from": "C22",
+      "to": "C61",
+      "color": "yellow"
+    },
+    {
+      "from": "C22",
+      "to": "C39",
+      "color": "purple"
+    },
+    {
+      "from": "C23",
+      "to": "C33",
+      "color": "blue"
+    },
+    {
+      "from": "C24",
+      "to": "C37",
+      "color": "blue"
+    },
+    {
+      "from": "C25",
+      "to": "C36",
+      "color": "purple"
+    },
+    {
+      "from": "C25",
+      "to": "C34",
+      "color": "green"
+    },
+    {
+      "from": "C26",
+      "to": "C30",
+      "color": "red"
+    },
+    {
+      "from": "C26",
+      "to": "C57",
+      "color": "green"
+    },
+    {
+      "from": "C27",
+      "to": "C44",
+      "color": "blue"
+    },
+    {
+      "from": "C27",
+      "to": "C28",
+      "color": "yellow"
+    },
+    {
+      "from": "C28",
+      "to": "C58",
+      "color": "green"
+    },
+    {
+      "from": "C29",
+      "to": "C43",
+      "color": "yellow"
+    },
+    {
+      "from": "C30",
+      "to": "C45",
+      "color": "purple"
+    },
+    {
+      "from": "C31",
+      "to": "C52",
+      "color": "purple"
+    },
+    {
+      "from": "C32",
+      "to": "C63",
+      "color": "red"
+    },
+    {
+      "from": "C32",
+      "to": "C36",
+      "color": "yellow"
+    },
+    {
+      "from": "C32",
+      "to": "C48",
+      "color": "purple"
+    },
+    {
+      "from": "C33",
+      "to": "C35",
+      "color": "red"
+    },
+    {
+      "from": "C34",
+      "to": "C37",
+      "color": "purple"
+    },
+    {
+      "from": "C37",
+      "to": "C38",
+      "color": "green"
+    },
+    {
+      "from": "C38",
+      "to": "C39",
+      "color": "yellow"
+    },
+    {
+      "from": "C39",
+      "to": "C42",
+      "color": "red"
+    },
+    {
+      "from": "C41",
+      "to": "C43",
+      "color": "red"
+    },
+    {
+      "from": "C41",
+      "to": "C42",
+      "color": "yellow"
+    },
+    {
+      "from": "C42",
+      "to": "C43",
+      "color": "green"
+    },
+    {
+      "from": "C44",
+      "to": "C62",
+      "color": "yellow"
+    },
+    {
+      "from": "C44",
+      "to": "C45",
+      "color": "green"
+    },
+    {
+      "from": "C45",
+      "to": "C62",
+      "color": "blue"
+    },
+    {
+      "from": "C46",
+      "to": "C47",
+      "color": "red"
+    },
+    {
+      "from": "C46",
+      "to": "C49",
+      "color": "purple"
+    },
+    {
+      "from": "C46",
+      "to": "C50",
+      "color": "green"
+    },
+    {
+      "from": "C47",
+      "to": "C50",
+      "color": "blue"
+    },
+    {
+      "from": "C48",
+      "to": "C49",
+      "color": "green"
+    },
+    {
+      "from": "C49",
+      "to": "C50",
+      "color": "red"
+    },
+    {
+      "from": "C49",
+      "to": "C53",
+      "color": "blue"
+    },
+    {
+      "from": "C50",
+      "to": "C51",
+      "color": "yellow"
+    },
+    {
+      "from": "C55",
+      "to": "C56",
+      "color": "red"
+    }
+  ]
+}
