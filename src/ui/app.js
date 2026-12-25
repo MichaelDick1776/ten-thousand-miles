@@ -42,6 +42,7 @@
   var pendingFocusAction = null;
   var locateState = { seat: null, prev: null };
   var activeRng = null; // 可选扩展提供的固定随机源（同一局内持续使用，重开时重建）
+  var pendingOverwrite = false; // 设置页：存在上一局记录时点“开始旅行”先弹覆盖确认
 
   // ───────────── 工具 ─────────────
 
@@ -200,6 +201,13 @@
     var p2 = plugin();
     if (p2 && typeof p2.onSetup === 'function') h += '<div id="pluginHost" class="plugin-host"></div>';
     h += '</div>';
+    if (pendingOverwrite && v.resume && v.resume.available) {
+      var sm2 = v.resume.summary || {};
+      h += '<div class="modal-layer" id="overwriteLayer" role="dialog" aria-modal="true" aria-label="确认覆盖上一局"><div class="dialog overwrite-dialog">';
+      h += '<h2>新开一局会覆盖上一局记录？</h2><div class="dlg-sub">' + esc(sm2.text || '上一局尚未结束') + '</div>';
+      h += '<div class="dlg-btns"><button type="button" class="dlg-btn secondary" data-action="overwrite-cancel">继续上一局</button><button type="button" class="dlg-btn warn" data-action="overwrite-confirm">覆盖并开新局</button></div>';
+      h += '</div></div>';
+    }
     h += '</section>';
     els.app.innerHTML = h;
     if (p2 && typeof p2.onSetup === 'function') p2.onSetup(els.app, ctrl, { rerender: render });
@@ -699,6 +707,28 @@
     handleAction(action, t, e);
   }
 
+  /** 设置页“开始旅行”实际开新局（评审扩展可注入固定随机源/固定手票）。 */
+  function startNewGameFromSetup() {
+    var p3 = plugin();
+    activeRng = null;
+    var f = (p3 && typeof p3.rngFactory === 'function') ? p3.rngFactory() : null;
+    if (f) { activeRng = (typeof f === 'function') ? f() : f; if (typeof activeRng === 'function') activeRng = activeRng(); }
+    if (activeRng) activeRng.__mapId = ctrl.view.mapId;
+    var r = ctrl.newGame({ rng: activeRng || undefined });
+    if (r.ok) {
+      resumeDismissed = false;
+      if (f && typeof p3.afterStart === 'function') p3.afterStart(ctrl);
+    }
+    render();
+  }
+
+  /** 系统是否开启“减弱动态效果”（U05.3：启用时出发后直接到结算）。 */
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) { return false; }
+  }
+
   function handleAction(action, t, e) {
     var parts = action.split(':');
     var verb = parts[0], arg = parts[1];
@@ -707,19 +737,13 @@
       case 'set-count': ctrl.setSetup({ count: Number(arg) }); render(); break;
       case 'set-mode': ctrl.setSetup({ mode: arg }); render(); break;
       case 'start-game': {
-        var p3 = plugin();
-        activeRng = null;
-        var f = (p3 && typeof p3.rngFactory === 'function') ? p3.rngFactory() : null;
-        if (f) { activeRng = (typeof f === 'function') ? f() : f; if (typeof activeRng === 'function') activeRng = activeRng(); }
-        if (activeRng) activeRng.__mapId = ctrl.view.mapId;
-        var r = ctrl.newGame({ rng: activeRng || undefined });
-        if (r.ok) {
-          resumeDismissed = false;
-          if (f && typeof p3.afterStart === 'function') p3.afterStart(ctrl);
-        }
-        render();
+        // 存在上一局记录且未选择“新开一局”时，先二次确认（U01：新局覆盖旧局需确认）
+        if (v.resume && v.resume.available && !resumeDismissed) { pendingOverwrite = true; render(); break; }
+        startNewGameFromSetup();
         break;
       }
+      case 'overwrite-cancel': pendingOverwrite = false; render(); break;
+      case 'overwrite-confirm': pendingOverwrite = false; resumeDismissed = false; startNewGameFromSetup(); break;
       case 'continue-save': ctrl.continueSaved(); resumeDismissed = false; render(); break;
       case 'dismiss-resume': resumeDismissed = true; render(); break;
       case 'roll': ctrl.roll(); render(); break;
@@ -730,7 +754,10 @@
       case 'hint': ctrl.cycleHint(); render(); break;
       case 'depart': {
         var d = ctrl.depart();
-        if (d.ok) startAnimationLoop();
+        if (d.ok) {
+          if (prefersReducedMotion()) { ctrl.skipAnimation(); render(); break; }
+          startAnimationLoop();
+        }
         render();
         break;
       }

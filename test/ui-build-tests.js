@@ -240,6 +240,160 @@ if (skipChrome) {
       try { fs.unlinkSync(page); fs.rmdirSync(tmp); } catch (e) { /* ignore */ }
     }
   });
+
+  // ── 以下为收尾回归：评审工具固定骰面序列 / 覆盖确认 / 减少动态效果 ──
+
+  function runDriver(htmlFile, driverBody, opts) {
+    opts = opts || {};
+    var prof = opts.profile || fs.mkdtempSync(path.join(os.tmpdir(), 'mfj-prof-'));
+    var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mfj-smoke-'));
+    var wrapper = '<pre id="driverLog" style="position:fixed;left:-9999px">pending</pre>\n<script>\n' +
+      "window.addEventListener('load', function () { setTimeout(function () {\n" +
+      "  var log = []; try {\n" + driverBody + "\n" +
+      "  } catch (e) { log.push(['__error__', String(e && e.stack || e)]); }\n" +
+      "  document.getElementById('driverLog').textContent = JSON.stringify(log);\n" +
+      "}, 300); });\n</script>\n";
+    var page = path.join(tmp, 'smoke.html');
+    fs.writeFileSync(page, read(htmlFile).replace('</body>', wrapper + '</body>'));
+    try {
+      var dom = cp.execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', '--user-data-dir=' + prof,
+        '--window-size=' + (opts.size || '1440,900'), '--virtual-time-budget=' + (opts.budget || 4000), '--dump-dom', 'file://' + page],
+        { encoding: 'utf8', timeout: 45000, maxBuffer: 30 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+      var m = /<pre id="driverLog"[^>]*>([\s\S]*?)<\/pre>/.exec(dom);
+      if (!m) throw new Error('驱动日志缺失');
+      var text = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+      var log = JSON.parse(text);
+      var err = null;
+      log.forEach(function (e) { if (e[0] === '__error__') err = e[1]; });
+      if (err) throw new Error('驱动异常: ' + err);
+      var by = {}; log.forEach(function (e) { by[e[0]] = e; });
+      return { log: log, by: by };
+    } finally {
+      try { fs.unlinkSync(page); fs.rmdirSync(tmp); } catch (e) { /* ignore */ }
+      if (!opts.profile) { try { fs.readdirSync(prof).forEach(function (f) { try { fs.unlinkSync(path.join(prof, f)); } catch (e) {} }); fs.rmdirSync(prof); } catch (e) {} }
+    }
+  }
+
+  test('评审工具：固定骰面按回合序列取用 —— QA-harbor 晴港 Q47 全程回放（DOM 级）', function () {
+    var driver = [
+      "var app = window.MFJ_APP;",
+      "function q(s){ return document.querySelector(s); }",
+      "function act(n){ var el=q('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); }",
+      "function slots(){ return app.view.publicView.offers.map(function(o){ return o?o.cityId:'null'; }).join(','); }",
+      "function pos(){ return app.view.publicView.players.map(function(p){ return p.name+'@'+p.cityId+':'+p.points; }).join(' ; '); }",
+      "function setIn(id,v){ var el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); }",
+      "var panel=q('#pluginPanel'); if(panel) panel.open=true;",
+      "var useBtn=[].slice.call(document.querySelectorAll('[data-rv]')).filter(function(el){ return el.getAttribute('data-rv')==='use-map:QA-harbor'; })[0];",
+      "if(!useBtn) throw new Error('no QA-harbor use button'); useBtn.click();",
+      "setIn('rvDice','blue,yellow; purple,purple; red,green; purple,purple; blue,yellow');",
+      "setIn('rvDeck','park books C01 stage clock'); setIn('rvGoals','C01 stage');",
+      "app.setSetup({ count: 2, names: ['小雨','爸爸'], mode: 'A' }); MFJ_UI.render();",
+      "panel=q('#pluginPanel'); if(panel) panel.open=true;",
+      "act('start-game');",
+      "log.push(['S', app.view.mapId, slots(), pos(), app.view.publicView.hand.total]);",
+      "act('roll'); log.push(['R1', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('pick:blue'); act('depart'); act('skip'); log.push(['T1', app.view.state.phase, slots(), pos()]);",
+      "act('next'); act('handoff-ready');",
+      "act('roll'); log.push(['R2', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('stop'); log.push(['T2', app.view.state.phase, app.view.modal, slots(), pos()]);",
+      "var hr=q('[data-action=\"handoff-ready\"]'); if(hr) hr.click();",
+      "act('roll'); log.push(['R3', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('pick:red'); act('depart'); act('skip'); log.push(['T3', slots(), pos()]);",
+      "act('next'); act('handoff-ready');",
+      "act('roll'); log.push(['R4', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('stop'); log.push(['T4', app.view.state.phase, app.view.modal, slots(), pos()]);",
+      "hr=q('[data-action=\"handoff-ready\"]'); if(hr) hr.click();",
+      "act('roll'); log.push(['R5', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('pick:blue'); act('depart'); act('skip');",
+      "log.push(['T5', app.view.state.phase, slots(), pos(), app.view.modal, app.view.toast && app.view.toast.text, app.view.publicView.winner && app.view.publicView.winner.seat, app.view.publicView.hand.tickets.join('')]);"
+    ].join('\n');
+    var r = runDriver(build.OUT.reviewDir, driver);
+    var by = r.by;
+    if (by.S[1] !== 'QA-harbor' || by.S[2] !== 'park,books,C01' || by.S[4] !== 0) throw new Error('开局异常 ' + JSON.stringify(by.S));
+    if (by.R1[1] !== 'PLAN' || by.R1[2] !== '01100') throw new Error('回合1 骰面异常 ' + JSON.stringify(by.R1));
+    if (by.T1[1] !== 'RESULT' || by.T1[2] !== 'stage,books,C01' || !/小雨@park:3/.test(by.T1[3])) throw new Error('回合1 结算异常 ' + JSON.stringify(by.T1));
+    if (by.R2[1] !== 'BLOCKED' || by.R2[2] !== '00020') throw new Error('回合2 骰面异常 ' + JSON.stringify(by.R2));
+    if (by.T2[1] !== 'ROLL' || by.T2[2] !== 'handoff' || !/小雨@park:3/.test(by.T2[4]) || !/爸爸@pier:0/.test(by.T2[4])) throw new Error('回合2 停留异常 ' + JSON.stringify(by.T2));
+    if (by.R3[1] !== 'PLAN' || by.R3[2] !== '10101') throw new Error('回合3 骰面异常 ' + JSON.stringify(by.R3));
+    if (by.T3[1] !== 'stage,clock,C01' || !/小雨@books:6/.test(by.T3[2])) throw new Error('回合3 结算异常 ' + JSON.stringify(by.T3));
+    if (by.R4[1] !== 'BLOCKED' || by.R4[2] !== '00040') throw new Error('回合4 骰面异常 ' + JSON.stringify(by.R4));
+    if (by.T4[1] !== 'ROLL' || by.T4[2] !== 'handoff' || !/爸爸@pier:0/.test(by.T4[4])) throw new Error('回合4 停留异常 ' + JSON.stringify(by.T4));
+    if (by.R5[1] !== 'PLAN' || by.R5[2] !== '01201') throw new Error('回合5 骰面异常 ' + JSON.stringify(by.R5));
+    if (by.T5[1] !== 'WON' || by.T5[2] !== 'stage,clock,null' || !/小雨@C01:10/.test(by.T5[3]) || by.T5[6] !== 1) throw new Error('回合5 胜利异常 ' + JSON.stringify(by.T5));
+  });
+
+  test('评审工具：parseDiceGroups / 数字段校验（纯函数）', function () {
+    var html = read(build.OUT.reviewDir);
+    // 通过 runDriver 在页面内直接调用插件导出函数，避免依赖 Node 解析浏览器脚本
+    var r = runDriver(build.OUT.reviewDir, [
+      "var T = window.MFJ_REVIEW_TOOLS;",
+      "log.push(['g1', JSON.stringify(T.parseDiceGroups('blue,yellow; purple,purple; 红,绿'))]);",
+      "log.push(['g2', JSON.stringify(T.parseDiceGroups('red,GO'))]);",
+      "log.push(['g3', T.parseDiceGroups('red') === null, T.parseDiceGroups('red,blue,green') === null, T.parseDiceGroups('红,紫\\n蓝,黄') !== null]);"
+    ].join('\n'));
+    if (r.by.g1[1] !== '[["blue","yellow"],["purple","purple"],["red","green"]]') throw new Error('多组解析异常 ' + r.by.g1[1]);
+    if (r.by.g2[1] !== '[["red","GO"]]') throw new Error('单组解析异常 ' + r.by.g2[1]);
+    if (r.by.g3[1] !== true || r.by.g3[2] !== true || r.by.g3[3] !== true) throw new Error('校验异常 ' + JSON.stringify(r.by.g3));
+    if (html.indexOf('parseDiceGroups') === -1) throw new Error('评审包缺少 parseDiceGroups');
+    if (read(build.OUT.releaseDir).indexOf('parseDiceGroups') !== -1) throw new Error('正式包含评审解析函数');
+  });
+
+  test('新局覆盖旧局先弹确认：取消保留上一局，确认才开新局（DOM 级，同浏览器档案两次打开）', function () {
+    var prof = fs.mkdtempSync(path.join(os.tmpdir(), 'mfj-prof-'));
+    try {
+      var first = runDriver(build.OUT.reviewDir, [
+        "var app = window.MFJ_APP;",
+        "function act(n){ var el=document.querySelector('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); }",
+        "act('start-game'); log.push(['started', app.view.screen, app.view.state && app.view.state.phase]);"
+      ].join('\n'), { profile: prof });
+      if (first.by.started[1] !== 'game' || first.by.started[2] !== 'ROLL') throw new Error('首次开局异常 ' + JSON.stringify(first.by.started));
+      var second = runDriver(build.OUT.reviewDir, [
+        "var app = window.MFJ_APP;",
+        "function q(s){ return document.querySelector(s); } function act(n){ var el=q('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); }",
+        "log.push(['setup', !!q('#setupScreen'), !!q('#resumeBox'), !!q('#overwriteLayer')]);",
+        "act('start-game'); log.push(['afterStart', !!q('#overwriteLayer'), app.view.screen, app.view.state && app.view.state.phase]);",
+        "var c=q('[data-action=\"overwrite-cancel\"]'); log.push(['confirmBtn', !!c]); if(c) c.click();",
+        "log.push(['afterCancel', !!q('#overwriteLayer'), app.view.screen, !!q('#resumeBox')]);",
+        "act('start-game'); var ok=q('[data-action=\"overwrite-confirm\"]'); log.push(['confirm2', !!ok]); if(ok) ok.click();",
+        "log.push(['afterConfirm', app.view.screen, app.view.state && app.view.state.phase]);"
+      ].join('\n'), { profile: prof });
+      var b = second.by;
+      if (b.setup[1] !== true || b.setup[2] !== true || b.setup[3] !== false) throw new Error('重开设置页异常 ' + JSON.stringify(b.setup));
+      if (b.afterStart[1] !== true || b.afterStart[2] !== 'setup') throw new Error('未弹覆盖确认 ' + JSON.stringify(b.afterStart));
+      if (b.confirmBtn[1] !== true) throw new Error('缺“继续上一局”按钮');
+      if (b.afterCancel[1] !== false || b.afterCancel[2] !== 'setup' || b.afterCancel[3] !== true) throw new Error('取消后状态异常 ' + JSON.stringify(b.afterCancel));
+      if (b.confirm2[1] !== true) throw new Error('第二次未弹确认');
+      if (b.afterConfirm[1] !== 'game' || b.afterConfirm[2] !== 'ROLL') throw new Error('确认后未开新局 ' + JSON.stringify(b.afterConfirm));
+      // 正式包也应具备覆盖确认（非评审专属）
+      if (read(build.OUT.releaseDir).indexOf('overwrite-confirm') === -1) throw new Error('正式包缺少覆盖确认');
+    } finally {
+      try { fs.readdirSync(prof).forEach(function (f) { try { fs.unlinkSync(path.join(prof, f)); } catch (e) {} }); fs.rmdirSync(prof); } catch (e) { /* ignore */ }
+    }
+  });
+
+  test('减少动态效果（prefers-reduced-motion）：出发后直接到结算，跳过动画入口不再需要（DOM 级）', function () {
+    var driver = [
+      "var app = window.MFJ_APP;",
+      "function q(s){ return document.querySelector(s); } function act(n){ var el=q('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); }",
+      "var useBtn=[].slice.call(document.querySelectorAll('[data-rv]')).filter(function(el){ return el.getAttribute('data-rv')==='use-map:V7-partial'; })[0]; useBtn.click();",
+      "var panel=q('#pluginPanel'); if(panel) panel.open=true;",
+      "function setIn(id,v){ var el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); }",
+      "setIn('rvDice','blue,red'); setIn('rvDeck','C07 C05 C11 C10 C25 C06 C23 C24'); setIn('rvGoals','C10 C06 C05 C11');",
+      "app.setSetup({ count: 2, names: ['小雨','爸爸'], mode: 'A' }); MFJ_UI.render();",
+      "window.matchMedia = function (qy) { return { matches: qy.indexOf('prefers-reduced-motion') !== -1, media: qy, addListener: function(){}, removeListener: function(){} }; };",
+      "act('start-game'); act('roll'); act('pick:blue');",
+      "log.push(['before', app.view.state.phase]);",
+      "act('depart');",
+      "log.push(['after', app.view.state.phase, app.view.modal, app.view.toast && app.view.toast.text, app.view.state.lastSettlement && app.view.state.lastSettlement.newPoints]);",
+      "act('next'); log.push(['next', app.view.state.phase, app.view.state.activeIndex, app.view.modal]);"
+    ].join('\n');
+    var r = runDriver(build.OUT.reviewDir, driver);
+    var b = r.by;
+    if (b.before[1] !== 'PLAN') throw new Error('出发前阶段异常 ' + JSON.stringify(b.before));
+    // 终点太原(C25)不在公开悬赏里：只到达、不得分（newPoints 仍为 0）
+    if (b.after[1] !== 'RESULT' || b.after[2] !== 'arrival' || !/抵达太原/.test(b.after[3]) || b.after[4] !== 0) throw new Error('减少动态效果未直接结算 ' + JSON.stringify(b.after));
+    if (b.next[1] !== 'ROLL' || b.next[2] !== 1 || b.next[3] !== 'handoff') throw new Error('下一位交接异常 ' + JSON.stringify(b.next));
+  });
 }
 
 console.log('\n========================================');

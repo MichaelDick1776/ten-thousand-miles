@@ -32,6 +32,24 @@
     });
     return out;
   }
+  /**
+   * 解析“按回合”的骰面输入：用 ; ； / | 或换行分组，每组两个面。
+   *   "blue,yellow; purple,purple; red,green" -> [['blue','yellow'],['purple','purple'],['red','green']]
+   * 只有一组时返回长度为 1 的数组（= 每回合重复）。任一组不是两个合法面则返回 null。
+   */
+  function parseDiceGroups(text) {
+    var s = String(text || '').trim();
+    if (!s) return null;
+    var valid = { red: 1, blue: 1, yellow: 1, purple: 1, green: 1, GO: 1 };
+    var groups = [];
+    var parts = s.split(/[;；\/|\n\r]+/).filter(function (x) { return String(x).trim() !== ''; });
+    for (var i = 0; i < parts.length; i++) {
+      var faces = parseFaces(parts[i]);
+      if (faces.length !== 2 || !valid[faces[0]] || !valid[faces[1]]) return null;
+      groups.push(faces);
+    }
+    return groups.length ? groups : null;
+  }
   /** "2,2,1,1,1" 或 "red:2,blue:2,yellow:1,purple:1,green:1" -> [2,2,1,1,1] 或 null */
   function parseTickets(text) {
     var s = String(text || '').trim();
@@ -56,14 +74,39 @@
       lastDice = val('rvDice'); lastTickets = val('rvTickets'); lastDeck = val('rvDeck'); lastGoals = val('rvGoals');
     }
   }
+  var gameRng = null; // 评审版：当前一局共用的固定随机源（跨回合保留骰面序列位置）
   function fixedRngFactory() {
-    syncFromDom();
-    var dice = lastDice.trim() ? parseFaces(lastDice) : null;
-    var deckOrder = lastDeck.trim() ? lastDeck.trim().split(/[\s,，]+/).filter(Boolean) : null;
-    var goalOrder = lastGoals.trim() ? lastGoals.trim().split(/[\s,，]+/).filter(Boolean) : null;
-    if (!dice && !deckOrder && !goalOrder) return null;
+    // app.js 在开新局（开始旅行/再来一局）时调用一次，取“创建 rng 的函数”；整局只创建一次。
     return function () {
-      return random.createRng({ dice: dice || undefined, deckOrder: deckOrder || undefined, goalOrder: goalOrder || undefined });
+      syncFromDom();
+      var diceText = lastDice.trim();
+      var groups = diceText ? parseDiceGroups(diceText) : null;
+      var deckOrder = lastDeck.trim() ? lastDeck.trim().split(/[\s,，]+/).filter(Boolean) : null;
+      var goalOrder = lastGoals.trim() ? lastGoals.trim().split(/[\s,，]+/).filter(Boolean) : null;
+      if (diceText && !groups) {
+        showMapError('骰面格式错误：每组 2 个面，多回合用分号分隔，例如 "blue,yellow; red,green"（面用 红/蓝/黄/紫/绿/GO 或英文）');
+      } else if (lastMapError.indexOf('骰面格式错误') === 0) {
+        showMapError('');
+      }
+      if (!groups && !deckOrder && !goalOrder) { gameRng = null; return null; }
+      var base = random.createRng({ deckOrder: deckOrder || undefined, goalOrder: goalOrder || undefined });
+      var src = diceText, idx = 0;
+      gameRng = {
+        seed: base.seed,
+        shuffle: base.shuffle,
+        deal: base.deal,
+        stats: base.stats,
+        dice: function () {
+          var txt = (document.getElementById('rvDice') ? val('rvDice') : lastDice).trim();
+          var g = txt ? parseDiceGroups(txt) : null;
+          if (!g) return base.dice();
+          if (txt !== src) { src = txt; idx = 0; } // 回合间改骰面：从下一回合起按新序列
+          var pick = g[Math.min(idx, g.length - 1)];
+          idx++;
+          return pick.slice();
+        }
+      };
+      return gameRng;
     };
   }
   // 面板输入变化时记录（重绘后保留）
@@ -121,12 +164,12 @@
     var h = '';
     h += '<details class="plugin-panel" id="pluginPanel"><summary>评审工具（仅评审版：固定骰面 / 手票 / 测试地图 / 存档注入）</summary>';
     h += '<div class="plugin-section"><h4>固定输入（点“开始旅行”时生效）</h4>';
-    h += '<div class="plugin-row"><label>骰面 <input type="text" id="rvDice" placeholder="red,GO 或 蓝,紫" value="' + esc(lastDice) + '" style="width:140px" aria-label="固定骰面，两个面，逗号分隔"></label></div>';
+    h += '<div class="plugin-row"><label>骰面 <input type="text" id="rvDice" placeholder="red,GO 或 蓝,紫; 红,绿 …" value="' + esc(lastDice) + '" style="width:200px" aria-label="固定骰面：每组两个面，多回合用分号分隔"></label></div>';
     h += '<div class="plugin-row"><label>手票 <input type="text" id="rvTickets" placeholder="2,2,1,1,1 或 red:2,..." value="' + esc(lastTickets) + '" style="width:170px" aria-label="固定手票五色数量"></label></div>';
     h += '<div class="plugin-row"><label>牌堆 <input type="text" id="rvDeck" placeholder="留空=按可发卡地点洗牌；如 C07 C05 C11 C10 …" value="' + esc(lastDeck) + '" style="width:100%" aria-label="固定牌堆顺序"></label></div>';
     h += '<div class="plugin-row"><label>终点 <input type="text" id="rvGoals" placeholder="留空=随机；按座位顺序，如 C06,C05" value="' + esc(lastGoals) + '" style="width:100%" aria-label="固定个人终点顺序"></label></div>';
     h += '<div class="plugin-row"><button type="button" class="plugin-btn" data-rv="fill-defaults">填入当前地图可发卡地点到“牌堆”</button><button type="button" class="plugin-btn" data-rv="clear-inputs">清空输入</button></div>';
-    h += '<div class="plugin-hint">固定骰面：每回合依次取一组，用尽后循环最后一组。牌堆：先列出的进入三张悬赏槽，其余按顺序补牌。终点：按座位顺序抽取，不够时其余随机。</div>';
+    h += '<div class="plugin-hint">固定骰面：每回合依次取一组，用尽后循环最后一组（多组用分号分隔，如 blue,yellow; purple,purple；面用 红/蓝/黄/紫/绿/GO 或英文；回合间改输入从下一回合起生效）。牌堆：先列出的进入三张悬赏槽，其余按顺序补牌。终点：按座位顺序抽取，不够时其余随机。</div>';
     h += '</div>';
 
     h += '<div class="plugin-section"><h4>V7 复盘夹具（Q10–Q12）</h4>';
@@ -290,7 +333,7 @@
     deviceOverride: function () { return window.MFJ_DEVICE_OVERRIDE; }
   };
   window.MFJ_REVIEW_TOOLS = {
-    parseFaces: parseFaces, parseTickets: parseTickets, injectTickets: injectTickets, fixedRngFactory: fixedRngFactory, applyFixedTickets: applyFixedTickets,
+    parseFaces: parseFaces, parseDiceGroups: parseDiceGroups, parseTickets: parseTickets, injectTickets: injectTickets, fixedRngFactory: fixedRngFactory, applyFixedTickets: applyFixedTickets,
     loadCustomMap: loadCustomMap, removeMap: removeMap, loadV7Review: loadV7Review
   };
   MFJ.reviewTools = window.MFJ_REVIEW_TOOLS;

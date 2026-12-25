@@ -260,7 +260,44 @@ function build() {
   return meta;
 }
 
+// ───────────── 只校验（不重写） ─────────────
+
+function check() {
+  var review = buildHtml('review');
+  var release = buildHtml('release');
+  var pwa = buildHtml('pwa');
+  var pwaHtml = pwa.html;
+  var cacheName = 'mfj-' + version.VERSION + '-' + sha256(pwaHtml + version.BUILD).slice(0, 10);
+  var expected = [
+    { path: OUT.reviewDir, kind: 'text', value: review.html },
+    { path: OUT.reviewSingle, kind: 'text', value: review.html },
+    { path: OUT.releaseDir, kind: 'text', value: release.html },
+    { path: OUT.releaseSingle, kind: 'text', value: release.html },
+    { path: path.join(OUT.pwaDir, 'index.html'), kind: 'text', value: pwaHtml },
+    { path: path.join(OUT.pwaDir, 'sw.js'), kind: 'contains', value: 'var CACHE = ' + JSON.stringify(cacheName) + ';' },
+    { path: path.join(OUT.pwaDir, 'manifest.webmanifest'), kind: 'exists' },
+    { path: path.join(OUT.pwaDir, 'icon-192.png'), kind: 'exists' },
+    { path: path.join(OUT.pwaDir, 'icon-512.png'), kind: 'exists' }
+  ];
+  var problems = [];
+  expected.forEach(function (e) {
+    if (!fs.existsSync(e.path)) { problems.push('缺少产物 ' + path.relative(ROOT, e.path)); return; }
+    if (e.kind === 'text' && fs.readFileSync(e.path, 'utf8') !== e.value) problems.push('内容与源码不一致 ' + path.relative(ROOT, e.path));
+    if (e.kind === 'contains' && fs.readFileSync(e.path, 'utf8').indexOf(e.value) === -1) problems.push('缓存名不一致 ' + path.relative(ROOT, e.path));
+  });
+  if (problems.length) {
+    console.log('build check FAILED: ' + problems.length + ' 项需要重新构建（node tools/build.js）');
+    problems.forEach(function (p) { console.log('  - ' + p); });
+    return false;
+  }
+  console.log('build check ok: ' + version.BUILD + '（产物与源码一致，未重写）');
+  return true;
+}
+
 if (require.main === module) {
+  if (process.argv.indexOf('--check') !== -1) {
+    process.exit(check() ? 0 : 1);
+  }
   var meta = build();
   console.log('build ok: ' + meta.buildId);
   console.log('  review  dir    ' + OUT.reviewDir + '  (' + meta.artifacts.review.bytes + ' B)');
@@ -270,4 +307,4 @@ if (require.main === module) {
   console.log('  pwa            ' + OUT.pwaDir + '  cache=' + meta.artifacts.pwa.cache);
 }
 
-module.exports = { build: build, buildHtml: buildHtml, OUT: OUT, REVIEW_ONLY_SCRIPTS: REVIEW_ONLY_SCRIPTS, REVIEW_ONLY_PACKS: REVIEW_ONLY_PACKS, SHARED_SCRIPTS: SHARED_SCRIPTS };
+module.exports = { build: build, check: check, buildHtml: buildHtml, OUT: OUT, REVIEW_ONLY_SCRIPTS: REVIEW_ONLY_SCRIPTS, REVIEW_ONLY_PACKS: REVIEW_ONLY_PACKS, SHARED_SCRIPTS: SHARED_SCRIPTS };

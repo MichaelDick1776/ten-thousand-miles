@@ -33,7 +33,7 @@ var tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mfj-shots-'));
 // 场景脚本：返回在页面内执行的 JS 字符串（可访问 window.MFJ_APP / window.MFJ_UI / window.MFJ_REVIEW_TOOLS）
 var SCENES = [
   { name: 'M-01-setup', device: 'M', size: [1440, 900], js: "" },
-  { name: 'M-01-setup-review-panel', device: 'M', size: [1440, 900], js: "document.getElementById('pluginPanel').open = true;" },
+  { name: 'M-01-setup-review-panel', device: 'M', size: [1440, 900], js: "function openPanel(){ var pp = document.getElementById('pluginPanel'); if (pp) pp.open = true; } openPanel(); window.addEventListener('resize', openPanel); window.addEventListener('blur', openPanel);" },
   { name: 'M-04-plan', device: 'M', size: [1440, 900], js: "useV7(); startV7();" },
   { name: 'M-00-selected', device: 'M', size: [1440, 900], js: "useV7(); startV7(); app.roll(); app.pickColor('blue'); app.pickColor('red'); app.pickColor('blue'); app.pickColor('green'); app.setFocusOffer(null); MFJ_UI.render();" },
   { name: 'M-12-hint3', device: 'M', size: [1440, 900], js: "useV7(); startV7(); app.roll(); app.pickColor('blue'); app.pickColor('red'); app.pickColor('blue'); app.setFocusOffer('C05'); app.cycleHint(); app.cycleHint(); app.cycleHint(); MFJ_UI.render();" },
@@ -46,8 +46,10 @@ var SCENES = [
   { name: 'M-13-won', device: 'M', size: [1440, 900], js: "useV7(); winSetup(); app.pickColor('green'); app.depart(); app.skipAnimation(); MFJ_UI.render();" },
   { name: 'M-06-blocked', device: 'M', size: [1440, 900], js: "useV7(); startV7(); app.roll(); MFJ_UI.render();" },
   { name: 'M-03-go', device: 'M', size: [1440, 900], js: "useV7(); startV7(); app.roll(); MFJ_UI.render();" },
-  { name: 'M-08-reveal', device: 'M', size: [1440, 900], js: "useV7(); startV7(); app.setSetup({mode:'B'}); app.backToSetup(); MFJ_UI.render(); useV7(); startV7('B'); app.openReveal(); MFJ_UI.render();" },
-  { name: 'M-09-reveal-shown', device: 'M', size: [1440, 900], js: "useV7(); startV7(); app.setSetup({mode:'B'}); app.backToSetup(); MFJ_UI.render(); useV7(); startV7('B'); app.openReveal(); app.revealPressStart(); app.view.reveal.startedAt -= 2100; app.revealTick(); MFJ_UI.render();" },
+  { name: 'M-08-reveal', device: 'M', size: [1440, 900], js: "useV7(); startV7('B'); app.openReveal(); MFJ_UI.render();" },
+  // M-09：Chrome --screenshot 会在截图前触发 visibilitychange→hidden，应用按规则（切后台立即遮盖）调用 revealRelease。
+  // 仅在本截图页面内把 revealRelease 临时置为空实现，以便拍到“按住 2 秒后显露”的静态对照画面；不改动应用源码或构建产物。
+  { name: 'M-09-reveal-shown', device: 'M', size: [1440, 900], js: "useV7(); startV7('B'); window.setInterval = function () { return 99999; }; app.openReveal(); app.revealPressStart(); app.view.reveal.startedAt -= 2100; app.revealTick(); app.revealRelease = function () { return { ok: true }; }; MFJ_UI.render();" },
   { name: 'M-20-moving', device: 'M', size: [1440, 900], js: "useV7(); startV7(); app.roll(); app.pickColor('blue'); app.pickColor('red'); app.pickColor('blue'); app.pickColor('green'); app.depart(); app.view.move.elapsed = 300; app.tick(0); MFJ_UI.render();" },
   { name: 'H-04-plan', device: 'H', size: [1180, 820], js: "useV7(); startV7();" },
   { name: 'H-10-arrival', device: 'H', size: [1180, 820], js: "useV7(); startV7(); app.roll(); app.pickColor('blue'); app.pickColor('red'); app.pickColor('blue'); app.pickColor('green'); app.depart(); app.skipAnimation(); MFJ_UI.render();" },
