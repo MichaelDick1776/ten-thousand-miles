@@ -4,7 +4,7 @@
  * 快照字段（T03）:
  *   schemaVersion, mapId, mapRevision, rulesVersion, gameId, turnId, revision, phase,
  *   mode, activeIndex, players, offers[3], deck, turn, winner, lastSettlement
- *   （复盘夹具另有 review:true 与玩家 initialPoints，仅评审/测试环境允许）
+ *   （review:true 快照可带玩家 initialPoints，只在显式 allowReview 的会话中允许）
  *
  * 关键行为:
  *   - 保存键按 mapId 分开：mfj.v1.save.<mapId>。不同地图出现同名城市 ID 时互不覆盖（Q51）。
@@ -115,7 +115,7 @@
 
   /**
    * 校验并重组快照为干净的 state 对象。
-   * opts.allowReview：是否允许 review:true 的夹具快照（评审/测试环境 true，正式发行 false）。
+   * opts.allowReview：是否允许 review:true 的夹具快照（默认 false；仅限可信的测试/验收会话开启）。
    * 返回 { ok, errors, state }。
    */
   function validateSnapshot(raw, map, opts) {
@@ -728,7 +728,7 @@
    *   opts.storage       storage-like 对象（getItem/setItem/removeItem）；缺省探测 localStorage，否则内存
    *   opts.loadMap       (mapId, revision) -> 已校验 map；缺省用 packs.loadExact
    *   opts.prefix        存储键前缀，默认 'mfj.v1.save.'
-   *   opts.allowReview   是否允许 review:true 夹具快照（默认 false；评审/测试传 true）
+   *   opts.allowReview   是否允许 review:true 夹具快照（默认 false；可信测试会话可传 true）
    */
   function createSession(opts) {
     opts = opts || {};
@@ -840,7 +840,7 @@
         return {
           ok: false,
           error: 'REVIEW_NOT_ALLOWED',
-          reason: '正式环境不允许载入复盘夹具快照（review:true）；请使用正式开局或评审/测试会话',
+          reason: '正式环境不允许载入复盘夹具快照（review:true）；请使用正式开局；测试会话需显式开启 allowReview',
           errors: [{ field: 'review', message: '快照字段 review：正式环境不允许载入复盘夹具快照（review:true）' }],
           savePreserved: true
         };

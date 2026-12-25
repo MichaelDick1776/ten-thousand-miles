@@ -1,13 +1,9 @@
 /*
- * MyFirstJourney v1.2 — 已知地图包注册表（数据驱动，不写任何规则分支）
+ * MyFirstJourney v1.2 — 地图包注册表（数据驱动，通用注册逻辑，不写任何规则分支与具体地图常量）
  *
- * 已注册:
- *   - CN64       生产中国地图（candidate：路网/分值已定，正式坐标、故事、插画待补，见 docs/MAP-LIMITATIONS.md）
- *   - QA-harbor  验收用虚构城市「晴港」测试图（testOnly）
- *   - V7-partial V7 单回合复测夹具（9 城 11 边，testOnly，仅供规则测试）
- *
- * 浏览器：构建时把 JSON 内联为 window.MFJ.rawPacks = { mapId: rawObject }（或按包名键）。
- * Node：通过 require() 读取 src/content/packs/*.json。
+ * 浏览器：构建时把地图 JSON 内联为 window.MFJ.rawPacks = { mapId: rawObject }，本模块从那里读取。
+ * Node：通过 require('./node-providers.js') 读取 src/content/packs/*.json（该文件不内联进浏览器产物）。
+ * 注册/移除接口供运行时载入额外或自定义 JSON 地图包；正式发行版只内联正式地图数据（Q56）。
  * 其他地图（地区、城市）只需注册数据，不改规则代码（T07）。
  */
 (function (root, factory) {
@@ -18,21 +14,16 @@
   if (isNode) {
     var loader = require('./map-loader.js');
     var version = require('../version.js');
-    api = factory(loader, version, {
-      'CN64': function () { return require('./packs/cn64.json'); },
-      'QA-harbor': function () { return require('./packs/qa-harbor.json'); },
-      'V7-partial': function () { return require('./packs/v7.json'); }
-    });
+    api = factory(loader, version, require('./node-providers.js'));
     module.exports = api;
   } else {
     api = factory(mfj.mapLoader, mfj.version, null);
     mfj.packs = api;
   }
-})(typeof self !== 'undefined' ? self : (typeof global !== 'undefined' ? global : this), function (loader, version, nodeRawProviders, hostRoot) {
+})(typeof self !== 'undefined' ? self : (typeof global !== 'undefined' ? global : this), function (loader, version, nodeRawProviders) {
   'use strict';
 
-  // 浏览器宿主（Node 下不用；此前的 `root` 形参会触发 DEP0016 兼容警告）
-  var root = hostRoot || (typeof self !== 'undefined' ? self : null);
+  var host = (typeof self !== 'undefined') ? self : ((typeof window !== 'undefined') ? window : null);
 
   // 原始（未校验）包源码登记：注册即可，校验发生在加载/开新局时。
   var rawRegistry = Object.create(null);
@@ -41,7 +32,17 @@
   // 清单顺序（测试版可列出全部；正式版按 release manifest 过滤 testOnly）。
   var manifestOrder = [];
 
-  function rawKey(mapId) { return mapId; }
+  function rawPacksHost() {
+    return (host && host.MFJ && host.MFJ.rawPacks) ? host.MFJ.rawPacks : null;
+  }
+
+  function providerRaw(mapId) {
+    if (nodeRawProviders && nodeRawProviders[mapId]) return nodeRawProviders[mapId]();
+    if (rawRegistry[mapId]) return rawRegistry[mapId];
+    var rp = rawPacksHost();
+    if (rp && Object.prototype.hasOwnProperty.call(rp, mapId)) return rp[mapId];
+    return null;
+  }
 
   function registerRawPack(raw, options) {
     options = options || {};
@@ -57,17 +58,23 @@
     return raw;
   }
 
+  /** 移除运行时注册/测试地图（正式内联包不受影响；移除当前地图后由界面切回正式地图）。 */
+  function removeRawPack(mapId) {
+    var removed = false;
+    if (rawRegistry[mapId]) { delete rawRegistry[mapId]; removed = true; }
+    var rp = rawPacksHost();
+    if (rp && Object.prototype.hasOwnProperty.call(rp, mapId)) { delete rp[mapId]; removed = true; }
+    var idx = manifestOrder.indexOf(mapId);
+    if (idx !== -1) { manifestOrder.splice(idx, 1); removed = true; }
+    for (var k in loadedRegistry) {
+      if (Object.prototype.hasOwnProperty.call(loadedRegistry, k) && k.indexOf(mapId + '@') === 0) delete loadedRegistry[k];
+    }
+    return removed;
+  }
+
   function loadKnown(mapId, opts) {
     opts = opts || {};
-    var raw = null;
-    if (nodeRawProviders && nodeRawProviders[mapId]) {
-      // 清掉 require 缓存以便测试修改包后重新读取
-      raw = nodeRawProviders[mapId]();
-    } else if (rawRegistry[mapId]) {
-      raw = rawRegistry[mapId];
-    } else if (root && root.MFJ && root.MFJ.rawPacks && root.MFJ.rawPacks[mapId]) {
-      raw = root.MFJ.rawPacks[mapId];
-    }
+    var raw = providerRaw(mapId);
     if (!raw) {
       throw new loader.MapValidationError([{
         package: mapId,
@@ -85,14 +92,7 @@
    * 找不到同版本时抛出带所需 mapId/revision 的错误，绝不静默换图（T07【恢复】/ Q52）。
    */
   function loadExact(mapId, revision, opts) {
-    var raw = null;
-    if (nodeRawProviders && nodeRawProviders[mapId]) {
-      raw = nodeRawProviders[mapId]();
-    } else if (rawRegistry[mapId]) {
-      raw = rawRegistry[mapId];
-    } else if (root && root.MFJ && root.MFJ.rawPacks && root.MFJ.rawPacks[mapId]) {
-      raw = root.MFJ.rawPacks[mapId];
-    }
+    var raw = providerRaw(mapId);
     if (!raw) {
       var err = new Error('缺少地图包 ' + mapId + '（需要版本 revision ' + revision + '）。请放回正确的地图包后再恢复存档；原存档保持不变。');
       err.code = 'MAP_PACKAGE_MISSING';
@@ -114,10 +114,7 @@
   }
 
   function hasRawPack(mapId) {
-    if (rawRegistry[mapId]) return true;
-    if (nodeRawProviders && nodeRawProviders[mapId]) return true;
-    if (root && root.MFJ && root.MFJ.rawPacks && root.MFJ.rawPacks[mapId]) return true;
-    return false;
+    return !!providerRaw(mapId);
   }
 
   /** 清单条目：mapId、revision、名称、scale、是否测试包。 */
@@ -128,18 +125,18 @@
         if (Object.prototype.hasOwnProperty.call(nodeRawProviders, k) && ids.indexOf(k) === -1) ids.push(k);
       }
     }
-    if (root && root.MFJ && root.MFJ.rawPacks) {
-      for (var k2 in root.MFJ.rawPacks) {
-        if (Object.prototype.hasOwnProperty.call(root.MFJ.rawPacks, k2) && ids.indexOf(k2) === -1) ids.push(k2);
+    var rp = rawPacksHost();
+    if (rp) {
+      for (var k2 in rp) {
+        if (Object.prototype.hasOwnProperty.call(rp, k2) && ids.indexOf(k2) === -1) ids.push(k2);
       }
+    }
+    for (var k3 in rawRegistry) {
+      if (Object.prototype.hasOwnProperty.call(rawRegistry, k3) && ids.indexOf(k3) === -1) ids.push(k3);
     }
     return ids.map(function (id) {
       var raw = null;
-      try {
-        if (nodeRawProviders && nodeRawProviders[id]) raw = nodeRawProviders[id]();
-        else if (rawRegistry[id]) raw = rawRegistry[id];
-        else if (root && root.MFJ && root.MFJ.rawPacks) raw = root.MFJ.rawPacks[id];
-      } catch (e) { raw = null; }
+      try { raw = providerRaw(id); } catch (e) { raw = null; }
       return {
         mapId: raw ? raw.mapId : id,
         revision: raw ? raw.revision : null,
@@ -162,7 +159,7 @@
     manifestOrder.length = 0;
   }
 
-  // 默认注册：校验通过才缓存（懒加载，调用 loadKnown 时）。
+  // 节点清单顺序（数据提供器存在时）；浏览器以 rawPacks 的键顺序为准。
   if (nodeRawProviders) {
     for (var id in nodeRawProviders) {
       if (Object.prototype.hasOwnProperty.call(nodeRawProviders, id)) manifestOrder.push(id);
@@ -171,6 +168,7 @@
 
   var api = {
     registerRawPack: registerRawPack,
+    removeRawPack: removeRawPack,
     loadKnown: loadKnown,
     loadExact: loadExact,
     hasRawPack: hasRawPack,

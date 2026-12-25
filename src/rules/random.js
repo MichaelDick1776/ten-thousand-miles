@@ -1,7 +1,7 @@
 /*
  * MyFirstJourney v1.2 — 可替换随机源 (T02 random)
  *
- * 正式局使用本机 Math.random；测试注入固定骰面 / 固定牌堆 / 固定终点抽取顺序。
+ * 正式局使用本机 Math.random；测试可注入指定骰面 / 指定牌堆 / 指定终点抽取顺序。
  * 规则引擎只通过 rng 对象调用：
  *   rng.dice()                    -> [face1, face2]（每个面为 red/blue/yellow/purple/green/GO）
  *   rng.shuffle(array)            -> 新数组（不改入参）
@@ -55,7 +55,7 @@
 
   /**
    * 创建可注入随机源。
-   * opts.dice        固定骰面数组 [face1, face2]；若为数组的数组则可按回合依次取，用尽后回落到 randFn。
+   * opts.dice / opts.diceQueue  指定骰面：单组 [face1, face2] 每回合重复，或队列 [[f1,f2], ...] 按回合依次取。
    * opts.dieRandom   (() => 0..1) 或 opts.seed：单枚骰子 6 面等概率。
    * opts.deckOrder   固定悬赏牌堆顺序（cityId 数组）；
    * opts.goalOrder   固定个人终点抽取顺序（cityId 数组）。

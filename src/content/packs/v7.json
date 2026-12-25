@@ -24,7 +24,7 @@
         577,
         68
       ],
-      "labelAnchor": "bottom",
+      "labelAnchor": "top",
       "artId": "v7-C01",
       "storyId": "v7-C01"
     },
@@ -36,7 +36,7 @@
         429,
         146
       ],
-      "labelAnchor": "bottom",
+      "labelAnchor": "top",
       "artId": "v7-C25",
       "storyId": "v7-C25"
     },
@@ -48,7 +48,7 @@
         335,
         240
       ],
-      "labelAnchor": "bottom",
+      "labelAnchor": "top-left",
       "artId": "v7-C07",
       "storyId": "v7-C07"
     },
@@ -72,7 +72,7 @@
         172,
         325
       ],
-      "labelAnchor": "bottom",
+      "labelAnchor": "bottom-left",
       "artId": "v7-C05",
       "storyId": "v7-C05"
     },
@@ -84,7 +84,7 @@
         607,
         174
       ],
-      "labelAnchor": "bottom",
+      "labelAnchor": "right",
       "artId": "v7-C23",
       "storyId": "v7-C23"
     },
@@ -96,7 +96,7 @@
         495,
         233
       ],
-      "labelAnchor": "bottom",
+      "labelAnchor": "top-left",
       "artId": "v7-C24",
       "storyId": "v7-C24"
     },
@@ -120,7 +120,7 @@
         715,
         296
       ],
-      "labelAnchor": "bottom",
+      "labelAnchor": "bottom-right",
       "artId": "v7-C10",
       "storyId": "v7-C10"
     }

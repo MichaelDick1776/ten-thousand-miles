@@ -204,7 +204,7 @@
       }
       var nb = map.next[tail][color];
       if (!nb) {
-        return { ok: false, error: 'NO_ROUTE_FOR_COLOR', reason: '这张' + COLOR_ZH[color] + '票接不上「' + cityName(map, tail) + '」，换一张试试', index: i, city: tail, color: color };
+        return { ok: false, error: 'NO_ROUTE_FOR_COLOR', reason: '这张' + COLOR_ZH[color] + '票接不上' + cityName(map, tail) + '，换一张试试', index: i, city: tail, color: color };
       }
       if (visited[nb]) {
         return { ok: false, error: 'REVISIT_CITY', reason: '本回合不能重复经过「' + cityName(map, nb) + '」（含立即折返）', index: i, city: nb, color: color };
@@ -586,7 +586,7 @@
     var tail = info.tail;
     var nb = map.next[tail][color];
     if (!nb) {
-      return fail('NO_ROUTE_FOR_COLOR', '这张' + COLOR_ZH[color] + '票接不上「' + cityName(map, tail) + '」，换一张试试', { cityId: tail, color: color });
+      return fail('NO_ROUTE_FOR_COLOR', '这张' + COLOR_ZH[color] + '票接不上' + cityName(map, tail) + '，换一张试试', { cityId: tail, color: color });
     }
     if (info.visited[nb]) {
       return fail('REVISIT_CITY', '本回合不能重复经过「' + cityName(map, nb) + '」（含立即折返），原路线保持不变', { cityId: nb, color: color });
