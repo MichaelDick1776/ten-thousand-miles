@@ -10,9 +10,9 @@
 |---|---|---|
 | `node test/run-node-tests.js` | **PASS 80 / FAIL 0 / TOTAL 80** | 规则引擎、地图加载校验（Q26/Q45/Q53）、Q01–Q19/Q25/Q30/Q33/Q34/Q37–Q44、Q47–Q52、存档导入导出/回退、确定性模拟 |
 | `node test/ui-controller-tests.js` | **PASS 19 / FAIL 0** | controller：开局、回合、跳过动画、主动停留、BLOCKED、GO、提示、选错色、城市卡、B 模式揭示（2 秒/3 秒/5 秒/换座）、保存恢复与 MOVING 中断、终局/平局、导入导出、切图、公开视图 |
-| `node test/ui-build-tests.js` | **PASS 15 / FAIL 0** | 产物路径、构建标识、Q56 正式/评审隔离、无外链/fetch/eval、manifest、sw.js 缓存名与 5 个资源、PNG 图标、正式包与评审包 file:// 打开、评审包 DOM 级完整一回合、**Q47 晴港固定骰面序列 DOM 回放**、`parseDiceGroups` 纯函数、覆盖确认（同档案两次打开）、`prefers-reduced-motion` 直接结算 |
+| `node test/ui-build-tests.js` | **PASS 16 / FAIL 0** | 产物路径、构建标识、Q56 正式/评审隔离、无外链/fetch/eval、manifest、sw.js 缓存名与 5 个资源、PNG 图标、正式包与评审包 file:// 打开、评审包 DOM 级完整一回合、**Q47 晴港固定骰面序列 DOM 回放**、`parseDiceGroups` 纯函数、覆盖确认（同档案两次打开）、`prefers-reduced-motion` 直接结算、**缺陷 D-1 回归：CDP 真实鼠标单击城市标签/圆点打开地理卡（正式包 CN64 + 评审包 QA-harbor 6 城 + V7 夹具成都 + 拖动不误开）** |
 | `node tools/build.js --check` | **build check ok**（exit 0） | 只校验产物与源码一致、不重写（`dist/*` 7 个文件 sha256 与 manifest 一致） |
-| `node tools/build.js` | build ok：review 322258 B / release 287114 B（gzip 73296 B）/ PWA cache `mfj-1.2.0-7eaf519a51` | 可复现构建 |
+| `node tools/build.js` | build ok：review 323111 B / release 287967 B（gzip 73713 B）/ PWA cache `mfj-1.2.0-a3c05c327f` | 可复现构建 |
 
 最终提示样例（tail）：
 
@@ -23,7 +23,7 @@ PASS: 80  FAIL: 0  TOTAL: 80
 
 UI controller tests: PASS 19  FAIL 0
 ========================================
-UI build tests: PASS 15  FAIL 0
+UI build tests: PASS 16  FAIL 0
 ========================================
 ```
 
@@ -37,8 +37,8 @@ UI build tests: PASS 15  FAIL 0
 | 外部 `<script src>` / `<link rel=stylesheet>` | 0 |
 | 正式包中出现评审/测试标记（`QA-harbor`、`V7-partial`、`rvDice`、`rvTickets`、`pluginPanel`、`MFJ_REVIEW_TOOLS`、`parseDiceGroups`、`fixedRngFactory`、`injectTickets`、`V7_FIXTURE`、`plugin-panel`、`评审工具`、`测试图` 等） | 0（Q56） |
 | 评审包包含（`MFJ_REVIEW_TOOLS`、`QA-harbor`、`V7-partial`、`pluginPanel`、`rvDice` 等） | 有 |
-| 单文件 HTML 大小 | 评审 322258 B（gzip 84141 B）；正式 287114 B（gzip 73296 B）；PWA index 287403 B |
-| 正式/评审 sha256 | 正式 `dc40f792…a22e39386`；评审 `3d47fe3d…23cb41da`（与 `dist/build-manifest.json` 一致） |
+| 单文件 HTML 大小 | 评审 323111 B（gzip 84595 B）；正式 287967 B（gzip 73713 B）；PWA index 288256 B |
+| 正式/评审 sha256 | 正式 `a3840fe5…b61ba5a4f`；评审 `7c70a12f…d58834a5a`（与 `dist/build-manifest.json` 一致） |
 | 包内规则/界面源码硬编码地名检查 | 通过（Q45：“同一规则代码无需改动即可加载两包”；无 北京/C01/CN64 分支） |
 
 ## 3. 界面截图（`docs/screenshots/`，22 张，全部互不相同）
@@ -73,6 +73,7 @@ UI build tests: PASS 15  FAIL 0
 - 覆盖确认：存在上一局记录时点“开始旅行”弹确认；取消保留上一局，确认才开新局（同浏览器档案两次打开）。
 - 减少动态效果：`matchMedia('(prefers-reduced-motion: reduce)')` 为真时出发直接到结算（RESULT/arrival），不播放动画。
 - 另行探查（scratch 驱动）：`localStorage['mfj.v1.save.CN64']` 在 `file://` 下可写入；刷新后出现“找到上一局记录 / 继续上一局”；CN64 固定牌堆+骰面 Q47 路径；B 模式按住 2 秒显露与松手隐藏。
+- **缺陷 D-1 回归（CDP 真实鼠标，`test/support/map-click-cdp.js`）**：正式包 CN64 单击北京标签 → 地理卡 C01；评审包 QA-harbor 6 城标签（pier/park/books/C01/stage/clock）与灯塔圆点全部 `modal=city`；从城市标签起手拖动 → 平移生效且 `modal=null`，复位后单击仍可开卡；触摸 tap 打开；触摸后仅移动鼠标不开卡、鼠标单击可开卡；V7 夹具单击成都（C05）标签打开，关闭后 `modal=null / PLAN / 手票 22111` 不变。
 - PWA Service Worker：本机未启动 HTTPS 本地服务器验证 `navigator.serviceWorker.ready` 与“已可离线使用”浮层；`sw.js` 的缓存名、5 个资源和同源相对路径由构建测试静态检查。
 
 ## 5. 需真机复测项（本环境无法覆盖）

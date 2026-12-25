@@ -7,16 +7,16 @@
 
 | 包 | 路径 | 大小 | 用途 |
 |---|---|---:|---|
-| 正式发行包（单文件） | `dist/山河之旅.html` | 287114 B | Mac 双击直接打开；发给家庭 |
-| 正式发行包（目录版） | `dist/release/index.html` | 287114 B | 与单文件内容一致（字节相同） |
-| 评审包（单文件） | `dist/山河之旅-评审版.html` | 322258 B | **测试用**：多出评审工具面板、QA-harbor 晴港、V7-partial 夹具 |
-| 评审包（目录版） | `dist/review/index.html` | 322258 B | 与评审单文件字节相同 |
-| iPad 同源 HTTPS 离线安装版（PWA） | `dist/release-pwa/`（index.html + manifest.webmanifest + sw.js + icon-192.png + icon-512.png） | 287403 B | iPad 添加到主屏幕后离线使用（基于正式包内容，不含任何测试入口） |
+| 正式发行包（单文件） | `dist/山河之旅.html` | 287967 B | Mac 双击直接打开；发给家庭 |
+| 正式发行包（目录版） | `dist/release/index.html` | 287967 B | 与单文件内容一致（字节相同） |
+| 评审包（单文件） | `dist/山河之旅-评审版.html` | 323111 B | **测试用**：多出评审工具面板、QA-harbor 晴港、V7-partial 夹具 |
+| 评审包（目录版） | `dist/review/index.html` | 323111 B | 与评审单文件字节相同 |
+| iPad 同源 HTTPS 离线安装版（PWA） | `dist/release-pwa/`（index.html + manifest.webmanifest + sw.js + icon-192.png + icon-512.png） | 288256 B | iPad 添加到主屏幕后离线使用（基于正式包内容，不含任何测试入口） |
 | 构建清单 | `dist/build-manifest.json` | — | buildId、版本、sha256、gzip、包清单、PWA 缓存名 |
 
-- 正式包 sha256：`dc40f7929a26f09f58e2ee9f6947cc531e5dc4f53043ab64e5c1effa22e39386`（gzip 73296 B）
-- 评审包 sha256：`3d47fe3d30e6d9d65afc600ef61b65762630e922cf6e148d11d1a70323cb41da`（gzip 84141 B）
-- PWA 缓存名：`mfj-1.2.0-7eaf519a51`
+- 正式包 sha256：`a3840fe58d01aca8d73d3aab7cadf21dac9e332a9517b09d1ff5525b61ba5a4f`（gzip 73713 B）
+- 评审包 sha256：`7c70a12f07e3b4fd7293554cc3fba2e472978dd51fba9c347f58812d58834a5a`（gzip 84595 B）
+- PWA 缓存名：`mfj-1.2.0-a3c05c327f`
 - 重新构建：`node tools/build.js`；只校验不重写：`node tools/build.js --check`
 
 ### 两包差异（Q45 / Q56）
@@ -166,3 +166,10 @@
 - **测试地图**：`QA-harbor`、`V7-partial` 均为 `testOnly: true`，正式包与 PWA 包中不存在（Q56 已验证）。
 - **评审固定输入**：固定骰面“用尽后循环最后一组”；固定牌堆必须是当前地图可发卡地点的排列；固定终点必须在可发卡地点且互不重复；手票仅注入 1 号座位。
 - **无音效/语音**（默认关闭且未提供音频资源）；无远程字体、无网络请求、无分析统计。
+
+## 6. 已修复缺陷
+
+- **D-1（P1，测试小弟 1.2.0 / c8d2083 报告）**：鼠标单击地图城市标签/圆点打不开地理卡。
+  - 原因：`svg.setPointerCapture(e.pointerId)` 生效后，随后的 `pointerup` 与 `click` 的 target 被重定向为 `#mapSvg`，`onMapClick` 里 `e.target.closest('[data-city]')` 取不到城市。
+  - 修复（`src/ui/app.js`）：`onMapPointerDown` 记录按下时命中的 `[data-city]` 元素与时间（`mapClickCity` / `mapClickCityAt`）；`onMapClick` 在 `e.target` 不是城市时回退到该命中（须为 1.5 秒内同一次按压）；拖动（超过 7px，或双指）会清空记录并抑制随后的 click，不会误开卡。
+  - 回归：`test/ui-build-tests.js` 新增 CDP 真实鼠标输入用例（`test/support/map-click-cdp.js`）：正式包 CN64 单击北京标签、统一评审包 QA-harbor 6 城标签 + 灯塔圆点、触摸 tap 后仅移动鼠标不开卡、触摸后鼠标单击、从城市起手拖动平移且不开卡、V7 夹具单击成都标签且关闭后规划/手票不变。

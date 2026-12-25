@@ -394,6 +394,29 @@ if (skipChrome) {
     if (b.after[1] !== 'RESULT' || b.after[2] !== 'arrival' || !/抵达太原/.test(b.after[3]) || b.after[4] !== 0) throw new Error('减少动态效果未直接结算 ' + JSON.stringify(b.after));
     if (b.next[1] !== 'ROLL' || b.next[2] !== 1 || b.next[3] !== 'handoff') throw new Error('下一位交接异常 ' + JSON.stringify(b.next));
   });
+
+  // ── 缺陷 D-1 回归：真实鼠标（CDP Input.dispatchMouseEvent，非 dispatchEvent）单击地图城市 ──
+  // 背景：svg.setPointerCapture 会把随后 click 的 target 重定向为 #mapSvg，onMapClick 需回退到 pointerdown 命中。
+  test('缺陷 D-1：真实鼠标单击城市标签/圆点打开地理卡（正式包 CN64 + 评审包 QA-harbor 6 城），拖动不误开（CDP 真实输入）', function () {
+    var script = path.join(__dirname, 'support', 'map-click-cdp.js');
+    var txt = cp.execFileSync(process.execPath, [script, build.OUT.releaseSingle, build.OUT.reviewSingle], { encoding: 'utf8', timeout: 120000, maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+    var all;
+    try { all = JSON.parse(txt.trim().split('\n').pop()); } catch (e) { throw new Error('CDP 结果解析失败: ' + txt.slice(-400)); }
+    if (all.__err) throw new Error('CDP 驱动异常: ' + all.__err);
+    if (all.startPhase !== 'ROLL') throw new Error('正式包未进入 ROLL: ' + all.startPhase);
+    if (all.releaseC01 !== 'city/C01') throw new Error('正式包鼠标单击北京标签未打开地理卡: ' + all.releaseC01);
+    if (!all.releaseDragStartCity.changed || all.releaseDragStartCity.modal !== null) throw new Error('从城市起手拖动异常: ' + JSON.stringify(all.releaseDragStartCity));
+    if (all.releaseC01AfterDrag !== 'city/C01') throw new Error('拖动复位后单击异常: ' + all.releaseC01AfterDrag);
+    ['pier', 'park', 'books', 'C01', 'stage', 'clock'].forEach(function (id) {
+      if (all.harborLabels[id] !== 'city/' + id) throw new Error('QA-harbor 鼠标单击 ' + id + ' 异常: ' + all.harborLabels[id]);
+    });
+    if (all.harborSpotC01 !== 'city/C01') throw new Error('QA-harbor 圆点单击异常: ' + all.harborSpotC01);
+    if (all.touchPark !== 'city/park') throw new Error('触摸 tap 异常: ' + all.touchPark);
+    if (all.afterTouchMoveOnly !== null) throw new Error('触摸后仅移动鼠标不应打开城市卡: ' + all.afterTouchMoveOnly);
+    if (all.mouseAfterTouch !== 'city/park') throw new Error('触摸后鼠标单击异常: ' + all.mouseAfterTouch);
+    if (all.v7C05 !== 'city/C05') throw new Error('V7 夹具单击成都标签异常: ' + all.v7C05);
+    if (all.v7AfterClose !== 'null:PLAN:22111') throw new Error('关闭地理卡后规划/手票异常: ' + all.v7AfterClose);
+  });
 }
 
 console.log('\n========================================');

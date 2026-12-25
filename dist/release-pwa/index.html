@@ -4668,6 +4668,10 @@ button.goal-row.secret{color:#164F46;font-weight:750}
   var mapMoved = false;
   var mapGestureDist = 0;
   var suppressClickUntil = 0;
+  // pointerdown 命中的 [data-city] 元素：setPointerCapture 后 pointerup/click 的 target 会变成 svg，
+  // 记录按下时的命中（含时间，仅用于紧随其后的 click），供 onMapClick 兜底识别城市（D-1：鼠标单击城市标签/圆点打不开地理卡）。
+  var mapClickCity = null;
+  var mapClickCityAt = 0;
   var revealHold = { active: false };
   var rafHandle = null;
   var lastRafTs = 0;
@@ -5549,6 +5553,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     if (!mapT.fitted) fitMap();
     else applyViewportTransform();
     mapPointers.clear();
+    mapClickCity = null;
     svg.addEventListener('pointerdown', onMapPointerDown);
     svg.addEventListener('pointermove', onMapPointerMove);
     svg.addEventListener('pointerup', onMapPointerUp);
@@ -5571,12 +5576,14 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     mapPointers.set(e.pointerId, p);
     try { if (svg && svg.setPointerCapture) svg.setPointerCapture(e.pointerId); } catch (err) {}
     if (mapPointers.size === 1) {
+      mapClickCity = (e.target && e.target.closest) ? e.target.closest('[data-city]') : null;
+      mapClickCityAt = Date.now();
       mapDrag = { startX: p.x, startY: p.y, lastX: p.x, lastY: p.y, moved: false };
       mapMoved = false;
     } else if (mapPointers.size === 2) {
       var pts = []; mapPointers.forEach(function (pt) { pts.push(pt); });
       mapGestureDist = dist(pts[0], pts[1]) || 1;
-      mapDrag = null; mapMoved = true;
+      mapDrag = null; mapMoved = true; mapClickCity = null;
     }
   }
   function onMapPointerMove(e) {
@@ -5611,14 +5618,17 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     try { if (svg && svg.releasePointerCapture) svg.releasePointerCapture(e.pointerId); } catch (err) {}
     if (mapPointers.size < 2) mapGestureDist = 0;
     if (mapPointers.size === 0) {
-      if (wasDrag) suppressClickUntil = Date.now() + 250;
+      if (wasDrag) { suppressClickUntil = Date.now() + 250; mapClickCity = null; }
       mapDrag = null;
       if (svg) svg.classList.remove('dragging');
     }
   }
   function onMapClick(e) {
-    if (Date.now() < suppressClickUntil || mapMoved) { mapMoved = false; return; }
-    var el = e.target.closest ? e.target.closest('[data-city]') : null;
+    if (Date.now() < suppressClickUntil || mapMoved) { mapMoved = false; mapClickCity = null; return; }
+    // 正常情况 e.target 带 data-city；setPointerCapture 生效时 click 被重定向到 svg，退回按下时的命中元素（须为同一次按压）。
+    var el = (e.target && e.target.closest) ? e.target.closest('[data-city]') : null;
+    if (!el && mapClickCity && Date.now() - mapClickCityAt < 1500) el = mapClickCity;
+    mapClickCity = null;
     if (!el) return;
     var card = ctrl.openCity(el.getAttribute('data-city'));
     if (card) { revealHold.active = false; render(); }

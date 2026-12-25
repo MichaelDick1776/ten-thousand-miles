@@ -45,7 +45,8 @@ src/
 test/
   run-node-tests.js         Node 9+ 规则/地图/存档/模拟测试（80 PASS）
   ui-controller-tests.js    controller 测试（19 PASS）
-  ui-build-tests.js         构建隔离 + headless Chrome DOM 级测试（15 PASS）
+  ui-build-tests.js         构建隔离 + headless Chrome DOM 级测试 + CDP 真实鼠标测试（16 PASS）
+  support/map-click-cdp.js  D-1 回归：CDP 真实鼠标单击城市标签/圆点、拖动、触摸（无 npm 依赖）
   fixtures/harbor-replay.json  Q47 固定回放（同 10-Harbor-Replay.json）
 tools/
   build.js                  node tools/build.js [--check]：生成/校验 review、release、release-pwa 与 manifest
@@ -66,7 +67,7 @@ node tools/build.js             # 生成 dist/review、dist/release、dist/relea
 node tools/build.js --check     # 只校验产物与源码一致（不重写）
 node test/run-node-tests.js     # 规则引擎/地图/存档/模拟：PASS 80 FAIL 0
 node test/ui-controller-tests.js # controller：PASS 19 FAIL 0
-node test/ui-build-tests.js     # 构建隔离 + headless Chrome DOM 级：PASS 15 FAIL 0
+node test/ui-build-tests.js     # 构建隔离 + headless Chrome DOM 级 + CDP 真实鼠标：PASS 16 FAIL 0
 node tools/screenshots.js       # 可选：重新生成 docs/screenshots/（需要本机 Chrome）
 ```
 
