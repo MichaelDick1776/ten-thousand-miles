@@ -6111,9 +6111,10 @@ button.goal-row.secret{color:#164F46;font-weight:750}
       var isActive = showRoles && i === activeIdx;
       var isNext = showRoles && i === nextIdx;
       var where;
-      // B 模式（轮流查看）：玩家栏与地图任何档位都不得出现任何人的个人终点城市名/ID；只显示所在城市
+      // B 模式（轮流查看）：玩家栏不显示个人终点（终局获胜者已在结算面板公示，其终点与所在城市一致）
       if (pv.mode === 'A') where = esc(p.cityName) + ' → ' + esc(p.goalCityName);
-      else where = esc(p.cityName);
+      else if (pv.phase === 'WON' && pv.winner && pv.winner.seat === p.seat) where = esc(p.cityName) + ' → 个人终点 · ' + esc(p.goalCityName);
+      else where = esc(p.cityName) + ' → 终点保密';
       var tc = (p.ticketCount === undefined ? 0 : p.ticketCount);
       h += '<button type="button" class="seat-card' + (isActive ? ' active' : '') + (v.locatedPlayer === i ? ' located' : '') + '" data-action="locate:' + i + '" aria-pressed="' + (v.locatedPlayer === i) + '" aria-label="' + esc((i + 1) + ' 号 ' + p.name + '，在' + p.cityName + '，' + p.points + ' 分，' + tc + ' 张票' + (isActive ? '，当前回合' : isNext ? '，下一位' : '') + '，点击定位') + '">';
       h += seatBadge(p.seat);
