@@ -142,6 +142,24 @@ test('A7 CN64 省名数据：每个省名都有对应底图形状；锚点位于
   });
 });
 
+test('A8 路线几何纯函数：贝塞尔端点不变；直线不弯；交叉判定；共享端点夹角；弧长中点', function () {
+  var RG = require(path.join(ROOT, 'src/ui/route-geometry.js'));
+  var P = RG.bezierPath([0, 0], [100, 0], 0, 8);
+  eq(P.length, 2, 'bend=0 为直线（两点）');
+  var Q = RG.bezierPath([0, 0], [100, 0], 20, 16);
+  eq(Q[0], [0, 0], '弯曲路线起点不变');
+  eq(Q[Q.length - 1], [100, 0], '弯曲路线终点不变');
+  assertTrue(Math.max.apply(null, Q.map(function (q) { return Math.abs(q[1]); })) > 5, '弯曲路线确实偏离直线');
+  assertTrue(RG.segmentsCross([0, 0], [10, 10], [0, 10], [10, 0]), '十字交叉应判为相交');
+  assertTrue(!RG.segmentsCross([0, 0], [10, 0], [10, 0], [10, 10]), '共享端点不算交叉');
+  assertTrue(!RG.segmentsCross([0, 0], [10, 0], [0, 5], [10, 5]), '平行不相交');
+  approx(RG.sharedEndAngle([[0, 0], [10, 0]], [[0, 0], [0, 10]], [0, 0]), 90, 1e-6, '共享端点正交夹角 90 度');
+  approx(RG.sharedEndAngle([[0, 0], [10, 0]], [[0, 0], [10, 0.01]], [0, 0]), 0.0573, 0.01, '近乎重合的夹角接近 0');
+  eq(RG.sharedEndAngle([[0, 0], [10, 0]], [[5, 5], [10, 5]], [0, 0]), null, '不以该节点为端点时返回 null');
+  var mid = RG.pathMidpoint([[0, 0], [10, 0], [10, 10]]);
+  approx(mid[0], 10, 1e-9, '弧长中点 x'); approx(mid[1], 0, 1e-9, '弧长中点 y');
+});
+
 // ───────────── B. 浏览器 DOM 级（headless Chrome + CDP 真实输入） ─────────────
 
 console.log('\n== B. 浏览器 DOM 级（headless Chrome + CDP）');
