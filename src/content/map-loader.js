@@ -531,6 +531,9 @@
       // 三档细节（全部为可选数据；渲染器只按字段内容工作，不按地图名/scale 分支）
       backdrop: isPlainObject(pkg.backdrop) ? JSON.parse(JSON.stringify(pkg.backdrop)) : null,
       lod: isPlainObject(pkg.lod) ? { regionAt: pkg.lod.regionAt, closeAt: pkg.lod.closeAt, hysteresis: pkg.lod.hysteresis } : null,
+      // 显示层缩放上限（可选；规则引擎不读取）：maxRatio = 最大缩放 ÷ 适配全图缩放；非法值忽略，界面按默认 8 倍
+      zoom: (isPlainObject(pkg.zoom) && typeof pkg.zoom.maxRatio === 'number' && isFinite(pkg.zoom.maxRatio) && pkg.zoom.maxRatio > 1)
+        ? { maxRatio: pkg.zoom.maxRatio } : null,
       labelPriority: isPlainObject(pkg.labelPriority) ? JSON.parse(JSON.stringify(pkg.labelPriority)) : null,
       labelRules: isPlainObject(pkg.labelRules) ? JSON.parse(JSON.stringify(pkg.labelRules)) : null,
       landmarks: isPlainObject(pkg.landmarks) ? JSON.parse(JSON.stringify(pkg.landmarks)) : null,

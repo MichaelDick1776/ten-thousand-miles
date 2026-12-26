@@ -961,6 +961,9 @@ button.goal-row.secret{color:#164F46;font-weight:750}
       // 三档细节（全部为可选数据；渲染器只按字段内容工作，不按地图名/scale 分支）
       backdrop: isPlainObject(pkg.backdrop) ? JSON.parse(JSON.stringify(pkg.backdrop)) : null,
       lod: isPlainObject(pkg.lod) ? { regionAt: pkg.lod.regionAt, closeAt: pkg.lod.closeAt, hysteresis: pkg.lod.hysteresis } : null,
+      // 显示层缩放上限（可选；规则引擎不读取）：maxRatio = 最大缩放 ÷ 适配全图缩放；非法值忽略，界面按默认 8 倍
+      zoom: (isPlainObject(pkg.zoom) && typeof pkg.zoom.maxRatio === 'number' && isFinite(pkg.zoom.maxRatio) && pkg.zoom.maxRatio > 1)
+        ? { maxRatio: pkg.zoom.maxRatio } : null,
       labelPriority: isPlainObject(pkg.labelPriority) ? JSON.parse(JSON.stringify(pkg.labelPriority)) : null,
       labelRules: isPlainObject(pkg.labelRules) ? JSON.parse(JSON.stringify(pkg.labelRules)) : null,
       landmarks: isPlainObject(pkg.landmarks) ? JSON.parse(JSON.stringify(pkg.landmarks)) : null,
@@ -5871,6 +5874,8 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     var cssH = (mapT.fit && mapT.fit.screenH) || (svgSize().h || vh);
     // 当前视口在地图坐标中的范围（用于“视野内”裁量与按需创建近景地标）
     var inv = 1 / zoom;
+    // 屏幕固定尺寸标记：以地图坐标 (x,y) 为原点，外层乘 1/缩放比，使内部半径/线宽/旗帜保持屏幕像素大小；位置仍随地图移动
+    var at = function (x, y, inner) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + inv.toFixed(6) + ')">' + inner + '</g>'; };
     var view = {
       x0: -mapT.tx * inv, y0: -mapT.ty * inv,
       x1: (cssW - mapT.tx) * inv, y1: (cssH - mapT.ty) * inv
@@ -6012,11 +6017,11 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     var glow = [], dots = [], labels = [], flags = [], hit = [];
     d.cities.forEach(function (c) {
       var r = c.isOffer ? dotROffer : dotR;
-      if (c.isOffer) glow.push('<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (c.offerFocus ? dotROffer + 9 : dotROffer + 4) + '" fill="' + (c.offerFocus ? '#fff3a7' : 'rgba(255,246,196,.6)') + '"' + (c.offerFocus ? ' stroke="#e89321" stroke-width="3"' : '') + '/>');
-      else if (c.isLegalStop || c.offerFocus) glow.push('<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (dotR + 8) + '" fill="#fff3a7" stroke="#e89321" stroke-width="3"/>');
-      else if (c.isTail) glow.push('<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (dotR + 5) + '" fill="none" stroke="#FFB535" stroke-width="3"/>');
-      dots.push('<circle class="city-dot' + (c.isOffer ? ' offer' : '') + '" data-city-dot="' + esc(c.id) + '" cx="' + c.x + '" cy="' + c.y + '" r="' + r + '" fill="' + (c.isOffer ? '#ffbf3e' : '#fffcf0') + '" stroke="' + (c.isOffer ? '#975b21' : '#294f50') + '" stroke-width="3.5"/>');
-      if (c.isOffer) dots.push('<path transform="translate(' + c.x + ' ' + c.y + ') scale(' + (dense ? 0.8 : 1) + ')" fill="#814511" d="M0-10 2.8-3.3 10-3.3 4.2 1.7 6 9 0 4.7-6 9-4.2 1.7-10-3.3-2.8-3.3Z"/>');
+      if (c.isOffer) glow.push(at(c.x, c.y, '<circle r="' + (c.offerFocus ? dotROffer + 9 : dotROffer + 4) + '" fill="' + (c.offerFocus ? '#fff3a7' : 'rgba(255,246,196,.6)') + '"' + (c.offerFocus ? ' stroke="#e89321" stroke-width="3"' : '') + '/>'));
+      else if (c.isLegalStop || c.offerFocus) glow.push(at(c.x, c.y, '<circle r="' + (dotR + 8) + '" fill="#fff3a7" stroke="#e89321" stroke-width="3"/>'));
+      else if (c.isTail) glow.push(at(c.x, c.y, '<circle r="' + (dotR + 5) + '" fill="none" stroke="#FFB535" stroke-width="3"/>'));
+      dots.push(at(c.x, c.y, '<circle class="city-dot' + (c.isOffer ? ' offer' : '') + '" data-city-dot="' + esc(c.id) + '" r="' + r + '" fill="' + (c.isOffer ? '#ffbf3e' : '#fffcf0') + '" stroke="' + (c.isOffer ? '#975b21' : '#294f50') + '" stroke-width="3.5"/>'));
+      if (c.isOffer) dots.push(at(c.x, c.y, '<path transform="scale(' + (dense ? 0.8 : 1) + ')" fill="#814511" d="M0-10 2.8-3.3 10-3.3 4.2 1.7 6 9 0 4.7-6 9-4.2 1.7-10-3.3-2.8-3.3Z"/>'));
       var pl = placed[c.id];
       if (pl) {
         var txt = (c.isOffer ? '★ ' : '') + c.name;
@@ -6025,11 +6030,10 @@ button.goal-row.secret{color:#164F46;font-weight:750}
           '<text x="' + pl.cx.toFixed(1) + '" y="' + (pl.cy + (pl.h * 0.36)).toFixed(1) + '" text-anchor="middle" font-size="' + (pl.h * 0.62).toFixed(1) + '" font-weight="800" fill="#203E40">' + esc(txt) + '</text></g>');
       }
       c.flags.forEach(function (seat, fi) {
-        var fx = c.x + r + 4 + fi * 17, fy = c.y + r + 4;
-        flags.push('<g transform="translate(' + fx + ' ' + fy + ')"><path d="M0 0v-22" stroke="#1c4141" stroke-width="3"/><path d="M2-22h17l-4 6 4 6H2Z" fill="' + seatColor(seat) + '" stroke="#fff" stroke-width="1.6"/><text x="8.5" y="-11" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">' + seat + '</text></g>');
+        flags.push(at(c.x, c.y, '<g transform="translate(' + (r + 4 + fi * 17) + ' ' + (r + 4) + ')"><path d="M0 0v-22" stroke="#1c4141" stroke-width="3"/><path d="M2-22h17l-4 6 4 6H2Z" fill="' + seatColor(seat) + '" stroke="#fff" stroke-width="1.6"/><text x="8.5" y="-11" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">' + seat + '</text></g>'));
       });
-      // 交互热区（城市点 + 标签框），最上层。标签避让后若标签位置变化，热区随实际标签；未显示标签时仅圆点热区
-      hit.push('<circle class="spot" data-city="' + esc(c.id) + '" cx="' + c.x + '" cy="' + c.y + '" r="' + (dense ? 28 : 34) + '" fill="transparent" role="button" tabindex="-1" aria-label="' + esc(c.name) + '"/>');
+      // 交互热区（城市点 + 标签框），最上层。热区直径约 44 屏幕像素，与视觉圆点分离；标签避让后若标签位置变化，热区随实际标签；未显示标签时仅圆点热区
+      hit.push(at(c.x, c.y, '<circle class="spot" data-city="' + esc(c.id) + '" r="22" fill="transparent" role="button" tabindex="-1" aria-label="' + esc(c.name) + '"/>'));
       if (pl) hit.push('<rect class="spot-label" data-city="' + esc(c.id) + '" x="' + (pl.rect.x0).toFixed(1) + '" y="' + (pl.rect.y0).toFixed(1) + '" width="' + pl.w.toFixed(1) + '" height="' + pl.h.toFixed(1) + '" rx="' + (12 * (pl.w / 77)).toFixed(1) + '" fill="transparent"/>');
     });
 
@@ -6074,7 +6078,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
       var oy = belowLabel ? 52 : -52;
       if (p.sameCityCount > 1) oy = belowLabel ? 50 : -50;
       var r = p.sameCityCount > 1 ? 16 : 18;
-      pieceHtml.push('<g class="marker" transform="translate(' + p.x + ' ' + p.y + ')" data-piece-seat="' + p.seat + '" aria-label="' + p.seat + ' 号棋子">' +
+      pieceHtml.push('<g class="marker" transform="translate(' + p.x + ' ' + p.y + ') scale(' + inv.toFixed(6) + ')" data-piece-seat="' + p.seat + '" aria-label="' + p.seat + ' 号棋子">' +
         '<path d="M0 0 L' + (off - 9) + ' ' + oy + ' L' + (off + 9) + ' ' + oy + 'Z" fill="' + seatColor(p.seat) + '" stroke="#FFFDF5" stroke-width="3" stroke-linejoin="round"/>' +
         '<g transform="translate(' + off + ' ' + oy + ')">' + (p.isActive ? '<circle r="' + (r + 8) + '" fill="none" stroke="' + seatColor(p.seat) + '" stroke-width="3" opacity=".5"/>' : '') +
         '<circle r="' + r + '" fill="' + seatColor(p.seat) + '" stroke="#FFFDF5" stroke-width="3.5"/><text y="' + (r * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + (r + 1) + '" font-weight="800" fill="#fff">' + p.seat + '</text></g></g>');
@@ -6088,7 +6092,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
       d.cities.forEach(function (c) {
         if (!inView(c.x, c.y, 0)) return;
         var deg = (map.next && map.next[c.id]) ? ((map.next[c.id].red ? 1 : 0) + (map.next[c.id].blue ? 1 : 0) + (map.next[c.id].yellow ? 1 : 0) + (map.next[c.id].purple ? 1 : 0) + (map.next[c.id].green ? 1 : 0)) : 0;
-        if (deg >= 4) edgeNodes.push('<circle class="fork-node" cx="' + c.x + '" cy="' + c.y + '" r="' + ((c.isOffer ? dotROffer : dotR) + 6) + '" fill="none" stroke="#203E40" stroke-width="' + (1.8 * inv).toFixed(2) + '" stroke-dasharray="' + (3 * inv).toFixed(2) + ' ' + (3 * inv).toFixed(2) + '" opacity="0.55"/>');
+        if (deg >= 4) edgeNodes.push(at(c.x, c.y, '<circle class="fork-node" r="' + ((c.isOffer ? dotROffer : dotR) + 6) + '" fill="none" stroke="#203E40" stroke-width="1.8" stroke-dasharray="3 3" opacity="0.55"/>'));
       });
     }
 
@@ -6779,6 +6783,12 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     vp.setAttribute('transform', 'translate(' + mapT.tx.toFixed(2) + ' ' + mapT.ty.toFixed(2) + ') scale(' + mapT.scale.toFixed(4) + ')');
   }
   function fitScale() { return mapT.fit ? mapT.fit.scale : mapT.scale; }
+  /** 最大缩放比：适配全图缩放 × 地图包 zoom.maxRatio（显示层可选，缺省 8 倍）。 */
+  function maxScale() {
+    var zc = ctrl && ctrl.view && ctrl.view.map && ctrl.view.map.zoom;
+    var ratio = (zc && zc.maxRatio) || 8;
+    return fitScale() * ratio;
+  }
   /** 把当前视口（地图坐标 x/y/w/h）与缩放比告诉控制器 → 更新三档档位（带阈值缓冲）与视口。 */
   function notifyView() {
     if (!ctrl) return;
@@ -6801,7 +6811,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
   function zoomMapAt(factor, px, py) {
     if (!mapT.fitted) fitMap();
     var fs = fitScale();
-    var ns = Math.max(fs * 0.85, Math.min(fs * 4, mapT.scale * factor));
+    var ns = Math.max(fs * 0.85, Math.min(maxScale(), mapT.scale * factor));
     var k = ns / mapT.scale;
     mapT.tx = px - (px - mapT.tx) * k;
     mapT.ty = py - (py - mapT.ty) * k;
@@ -6815,7 +6825,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
   function zoomAbout(factor, px, py) {
     if (!mapT.fitted) fitMap();
     var fs = fitScale();
-    var ns = Math.max(fs * 0.85, Math.min(fs * 4, mapT.scale * factor));
+    var ns = Math.max(fs * 0.85, Math.min(maxScale(), mapT.scale * factor));
     if (ns === mapT.scale) return;
     var k = ns / mapT.scale;
     mapT.tx = px - (px - mapT.tx) * k;
@@ -6861,7 +6871,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     if (!mapT.fitted) fitMap();
     var s = svgSize();
     var fs = fitScale();
-    mapT.scale = Math.min(fs * 4, Math.max(mapT.scale, fs * (factor || 1.35)));
+    mapT.scale = Math.min(maxScale(), Math.max(mapT.scale, fs * (factor || 1.35)));
     mapT.tx = s.w / 2 - c.position[0] * mapT.scale;
     mapT.ty = s.h / 2 - c.position[1] * mapT.scale;
     clampMapT();
