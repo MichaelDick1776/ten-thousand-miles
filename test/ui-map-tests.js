@@ -143,8 +143,9 @@ function checkDomResult(d) {
   approx((mapAfter.x - mapBefore.x) * za.scale, 0, 0.5, '锚点光标下的地图点横向不漂移（px）');
   approx((mapAfter.y - mapBefore.y) * za.scale, 0, 0.5, '锚点光标下的地图点纵向不漂移（px）');
   var k = za.scale / zb.scale;
+  // 城市点/标记为屏幕固定尺寸：缩放后直径保持不变（位置仍随地图移动，由下方坐标断言覆盖）
   ['C28', 'C16'].forEach(function (id) {
-    approx(z.after.dots[id].w / z.before.dots[id].w, k, 0.002, '节点 ' + id + ' 直径随缩放比例放大');
+    approx(z.after.dots[id].w / z.before.dots[id].w, 1, 0.002, '节点 ' + id + ' 屏幕直径缩放后保持不变');
   });
   approx(z.after.backdrop.w / z.before.backdrop.w, k, 0.002, '底图宽度随缩放比例放大');
   approx(z.after.backdrop.h / z.before.backdrop.h, k, 0.002, '底图高度随缩放比例放大');
