@@ -170,6 +170,20 @@
         });
       }
     }
+    // 省级底图名称（可选）：[{ id, name, x, y }]；id 对应 backdrop.shapes 的省份 id，(x,y) 为标签中心（地图坐标）
+    if (pkg.backdrop !== undefined && pkg.backdrop.regionLabels !== undefined) {
+      if (!Array.isArray(pkg.backdrop.regionLabels)) {
+        push('backdrop.regionLabels', 'backdrop.regionLabels 必须是数组（[{ id, name, x, y }]）');
+      } else {
+        pkg.backdrop.regionLabels.forEach(function (rl, ri) {
+          var w = 'backdrop.regionLabels[' + ri + ']';
+          if (!isPlainObject(rl)) { push(w, '省名标签必须是对象'); return; }
+          if (typeof rl.id !== 'string' || !rl.id) push(w + '.id', '省名标签缺少 id');
+          if (typeof rl.name !== 'string' || !rl.name) push(w + '.name', '省名标签缺少 name');
+          if (!isFiniteNumber(rl.x) || !isFiniteNumber(rl.y)) push(w, '省名标签 x/y 必须是有限数');
+        });
+      }
+    }
     if (pkg.lod !== undefined) {
       if (!isPlainObject(pkg.lod)) { push('lod', 'lod 必须是对象 { regionAt, closeAt, hysteresis }'); }
       else {

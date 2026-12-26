@@ -97,6 +97,51 @@ test('A4 layoutLabels：must 标签优先保留；非 must 超出 maxExtra 被�
   });
 });
 
+test('A5 省名显隐：近景档全部隐藏；全局档只显示屏幕面积够大的省；区域档阈值更低', function () {
+  eq(lod.regionLabelVisible('close', 1e9), false, '近景档隐藏省名');
+  eq(lod.regionLabelVisible('global', 5999), false, '全局档低于面积阈值隐藏');
+  eq(lod.regionLabelVisible('global', 6000), true, '全局档达到面积阈值显示');
+  eq(lod.regionLabelVisible('region', 1499), false, '区域档低于阈值隐藏');
+  eq(lod.regionLabelVisible('region', 1500), true, '区域档达到阈值显示');
+  approx(lod.polygonArea([[0, 0], [10, 0], [10, 10], [0, 10]]), 100, 1e-9, '正方形面积（鞋带公式）');
+  approx(lod.polygonArea([[0, 0], [10, 0]]), 0, 1e-9, '不足 3 点面积为 0');
+});
+
+test('A6 省名避让：高优先级先放；与障碍/已放置标签相交则跳过；越出视口则跳过', function () {
+  var placed = lod.placeRegionLabels([
+    { id: 'a', x: 50, y: 50, w: 40, h: 20, priority: 10 },
+    { id: 'b', x: 55, y: 52, w: 40, h: 20, priority: 5 },
+    { id: 'c', x: 200, y: 50, w: 40, h: 20, priority: 1 },
+    { id: 'd', x: -5, y: 5, w: 10, h: 10, priority: 99 }
+  ], { bounds: { x0: 0, y0: 0, x1: 300, y1: 300 }, obstructions: [{ x0: 190, y0: 40, x1: 210, y1: 60 }] });
+  assertTrue(!!placed.a, '高优先级省名应放置');
+  assertTrue(!placed.b, '与已放置省名相交应跳过');
+  assertTrue(!placed.c, '与障碍相交应跳过');
+  assertTrue(!placed.d, '越出视口应跳过');
+});
+
+test('A7 CN64 省名数据：每个省名都有对应底图形状；锚点位于该省内部；名称唯一', function () {
+  var pack = JSON.parse(require('fs').readFileSync(path.join(ROOT, 'src/content/packs/cn64.json'), 'utf8'));
+  var labels = pack.backdrop.regionLabels || [];
+  assertTrue(labels.length >= 30, '省名数量应覆盖各省，实际 ' + labels.length);
+  var names = {};
+  function inside(pt, ring) {
+    var c = false;
+    for (var i = 0, k = ring.length - 1; i < ring.length; k = i++) {
+      var a = ring[i], b = ring[k];
+      if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+    }
+    return c;
+  }
+  labels.forEach(function (rl) {
+    assertTrue(!names[rl.name], '省名重复：' + rl.name);
+    names[rl.name] = true;
+    var rings = pack.backdrop.shapes.filter(function (sh) { return sh.id === rl.id || sh.id.indexOf(rl.id + '-') === 0; });
+    assertTrue(rings.length > 0, '省名 ' + rl.name + ' 缺少底图形状 ' + rl.id);
+    assertTrue(rings.some(function (sh) { return inside([rl.x, rl.y], sh.points); }), '省名 ' + rl.name + ' 锚点不在该省内部');
+  });
+});
+
 // ───────────── B. 浏览器 DOM 级（headless Chrome + CDP 真实输入） ─────────────
 
 console.log('\n== B. 浏览器 DOM 级（headless Chrome + CDP）');
@@ -189,6 +234,10 @@ function checkDomResult(d) {
   assertTrue(L.close4.landmarks > 0 && L.close4.landmarks <= 12, '最大缩放近景档地标仍受上限约束');
   eq(L.close4.dots, 64, '三档都保留全部 64 节点（点层不裁）');
   eq(L.close4.edges, 106, '三档都保留完整 106 路线');
+  assertTrue(L.fit.provinceLabels >= 1, '全局档显示大省名称（实际 ' + L.fit.provinceLabels + '）');
+  assertTrue(L['region1.6'].provinceLabels > L.fit.provinceLabels, '区域档省名多于全局档（实际 ' + L['region1.6'].provinceLabels + ' vs ' + L.fit.provinceLabels + '）');
+  eq(L.close.provinceLabels, 0, '近景档隐藏省名（避免遮挡城市点与路线）');
+  eq(L.close4.provinceLabels, 0, '最大缩放近景档仍隐藏省名');
 
   // ── 4b) 滞回（通过真实缩放函数驱动） ──
   var H = d.hysteresis;

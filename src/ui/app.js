@@ -592,6 +592,40 @@
       if (pl) hit.push('<rect class="spot-label" data-city="' + esc(c.id) + '" x="' + (pl.rect.x0).toFixed(1) + '" y="' + (pl.rect.y0).toFixed(1) + '" width="' + pl.w.toFixed(1) + '" height="' + pl.h.toFixed(1) + '" rx="' + (12 * (pl.w / 77)).toFixed(1) + '" fill="transparent"/>');
     });
 
+    // ── 省级底图名称（数据驱动）：全局档只显示屏幕面积够大的省；区域档显示视口内的省；近景档全部隐藏（避免遮挡城市点与路线）。
+    //    名称位于底图之上、路线与城市点之下；与城市标签、城市点、棋子、界面控件不相交才放置；文字屏幕尺寸固定，位置随地图移动。
+    var regionHtml = [];
+    var regionList = (map.backdrop && map.backdrop.regionLabels) || [];
+    if (LOD && regionList.length && level !== 'close') {
+      var areaById = {};
+      (map.backdrop.shapes || []).forEach(function (sh) {
+        var base = sh.id.replace(/-\d+$/, '');
+        areaById[base] = (areaById[base] || 0) + LOD.polygonArea(sh.points);
+      });
+      var regionItems = [], regionByid = {};
+      regionList.forEach(function (rl) {
+        var screenArea = (areaById[rl.id] || 0) * zoom * zoom;
+        if (!LOD.regionLabelVisible(level, screenArea)) return;
+        if (level !== 'global' && !inView(rl.x, rl.y, 40)) return;
+        var lw = rl.name.length * 14 + 14, lh = 22; // 屏幕 px
+        regionItems.push({ id: rl.id, x: rl.x, y: rl.y, w: lw * inv, h: lh * inv, priority: screenArea });
+        regionByid[rl.id] = rl;
+      });
+      var regionObs = mapObstructions.slice();
+      d.cities.forEach(function (c) {
+        var rr = (c.isOffer ? dotROffer : dotR) + 6;
+        regionObs.push({ x0: c.x - rr * inv, y0: c.y - rr * inv, x1: c.x + rr * inv, y1: c.y + rr * inv });
+      });
+      Object.keys(placed).forEach(function (cid) { if (placed[cid] && placed[cid].rect) regionObs.push(placed[cid].rect); });
+      var regionRects = LOD.placeRegionLabels(regionItems, { bounds: mapBounds, obstructions: regionObs });
+      regionItems.forEach(function (it) {
+        if (!regionRects[it.id]) return;
+        var rl = regionByid[it.id];
+        regionHtml.push(at(rl.x, rl.y, '<text class="province-label" data-region="' + esc(it.id) + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800" letter-spacing="1" fill="#5B4A1E" stroke="#FFF8DD" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + esc(rl.name) + '</text>'));
+      });
+    }
+    if (regionHtml.length) pieces.push('<g class="province-label-layer" data-level="' + level + '">' + regionHtml.join('') + '</g>');
+
     // ── 近景档：地标（按视口按需创建/解码本地资源；缺资源用首字占位） ──
     var landmarkHtml = [];
     var landmarkShown = 0;
@@ -1797,7 +1831,7 @@
         dots: svg.querySelectorAll('.dot-layer circle').length, edges: svg.querySelectorAll('.edge-layer .edge').length,
         edgeOpacity: getComputedStyle(svg.querySelector('.edge-layer')).opacity,
         planSteps: svg.querySelectorAll('.plan-step').length, planSegs: svg.querySelectorAll('.plan-seg').length,
-        backdrop: svg.querySelectorAll('.backdrop-layer polygon').length, forks: svg.querySelectorAll('.fork-node').length,
+        backdrop: svg.querySelectorAll('.backdrop-layer polygon').length, provinceLabels: svg.querySelectorAll('.province-label').length, forks: svg.querySelectorAll('.fork-node').length,
         svgW: svg.clientWidth, svgH: svg.clientHeight, dpr: dpr(), stageScale: stageScale
       };
     },

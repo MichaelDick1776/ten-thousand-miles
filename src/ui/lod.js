@@ -167,6 +167,50 @@
     return out;
   }
 
+  /* ── 省级底图名称（数据驱动；只按屏幕面积与档位决定显隐，不按省名分支） ── */
+  var REGION_MIN_SCREEN_AREA = { global: 6000, region: 1500 }; // 屏幕像素²：全局档只显示足够大的省，区域档显示视口内的省，近景档全部隐藏
+
+  /** 多边形面积（地图坐标，鞋带公式绝对值）。points: [[x,y],...] */
+  function polygonArea(points) {
+    if (!points || points.length < 3) return 0;
+    var A = 0;
+    for (var i = 0; i < points.length; i++) {
+      var a = points[i], b = points[(i + 1) % points.length];
+      A += a[0] * b[1] - b[0] * a[1];
+    }
+    return Math.abs(A) / 2;
+  }
+
+  /** 省名在某档是否显示：屏幕面积够大才显示；近景档一律隐藏，避免遮挡城市点与路线。 */
+  function regionLabelVisible(level, screenArea) {
+    if (level === 'close') return false;
+    var min = (level === 'global') ? REGION_MIN_SCREEN_AREA.global : REGION_MIN_SCREEN_AREA.region;
+    return num(screenArea, 0) >= min;
+  }
+
+  /**
+   * 省名避让布局（地图坐标）。items: [{ id, x, y, w, h, priority }]，(x,y) 为中心；
+   * opts: { bounds?, obstructions?: [rect] }；按 priority 从高到低贪心放置，与障碍/已放置标签不相交才放。
+   * 返回 { [id]: rect }（只含放置成功的）。
+   */
+  function placeRegionLabels(items, opts) {
+    opts = opts || {};
+    var bounds = opts.bounds || null;
+    var obstructions = opts.obstructions || [];
+    var list = (items || []).slice().sort(function (a, b) { return num(b.priority, 0) - num(a.priority, 0) || (a.id < b.id ? -1 : 1); });
+    var placedRects = [];
+    var out = {};
+    list.forEach(function (it) {
+      var r = { x0: it.x - it.w / 2, y0: it.y - it.h / 2, x1: it.x + it.w / 2, y1: it.y + it.h / 2 };
+      if (bounds && (r.x0 < bounds.x0 || r.y0 < bounds.y0 || r.x1 > bounds.x1 || r.y1 > bounds.y1)) return;
+      for (var j = 0; j < obstructions.length; j++) if (rectsIntersect(r, obstructions[j], 0)) return;
+      for (var k = 0; k < placedRects.length; k++) if (rectsIntersect(r, placedRects[k], 1)) return;
+      placedRects.push(r);
+      out[it.id] = r;
+    });
+    return out;
+  }
+
   return {
     LEVELS: LEVELS,
     LEVEL_ZH: LEVEL_ZH,
@@ -183,6 +227,10 @@
     labelPriority: labelPriority,
     anchorRect: anchorRect,
     rectsIntersect: rectsIntersect,
-    layoutLabels: layoutLabels
+    layoutLabels: layoutLabels,
+    REGION_MIN_SCREEN_AREA: REGION_MIN_SCREEN_AREA,
+    polygonArea: polygonArea,
+    regionLabelVisible: regionLabelVisible,
+    placeRegionLabels: placeRegionLabels
   };
 });
