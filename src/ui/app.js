@@ -689,8 +689,9 @@
       var isActive = showRoles && i === activeIdx;
       var isNext = showRoles && i === nextIdx;
       var where;
+      // B 模式（轮流查看）：玩家栏与地图任何档位都不得出现任何人的个人终点城市名/ID；只显示所在城市
       if (pv.mode === 'A') where = esc(p.cityName) + ' → ' + esc(p.goalCityName);
-      else where = esc(p.cityName) + (isActive ? ' → 终点保密' : '');
+      else where = esc(p.cityName);
       var tc = (p.ticketCount === undefined ? 0 : p.ticketCount);
       h += '<button type="button" class="seat-card' + (isActive ? ' active' : '') + (v.locatedPlayer === i ? ' located' : '') + '" data-action="locate:' + i + '" aria-pressed="' + (v.locatedPlayer === i) + '" aria-label="' + esc((i + 1) + ' 号 ' + p.name + '，在' + p.cityName + '，' + p.points + ' 分，' + tc + ' 张票' + (isActive ? '，当前回合' : isNext ? '，下一位' : '') + '，点击定位') + '">';
       h += seatBadge(p.seat);
