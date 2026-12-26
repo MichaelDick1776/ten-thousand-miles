@@ -126,6 +126,8 @@
     var maxExtra = (opts.maxExtra === undefined) ? Infinity : opts.maxExtra;
     var gap = (opts.gap === undefined) ? 18 : opts.gap;
     var pad = (opts.pad === undefined) ? 2 : opts.pad;
+    // hideConflicts（全局档）：必显标签找不到无冲突位置时隐藏（按密度隐藏）；其他档强制显示
+    var hideConflicts = !!opts.hideConflicts;
     var list = (items || []).map(function (it, idx) { return { it: it, idx: idx }; });
     list.sort(function (a, b) {
       var am = a.it.must ? 1 : 0, bm = b.it.must ? 1 : 0;
@@ -155,9 +157,24 @@
         if (!bad) { chosen = { rect: r, anchor: anchors[k] }; break; }
       }
       if (!chosen && it.must) {
-        // 优先标签始终显示：冲突时退回首选锚点
-        var pref = it.anchor || 'top';
-        chosen = { rect: anchorRect(pref, it.x, it.y, w, h, g), anchor: pref };
+        // 必显标签：先把间距逐级放大（仍逐个尝试全部锚点）寻找无冲突位置，都失败才退回首选锚点
+        var mults = [1.6, 2.4, 3.2];
+        for (var mi = 0; mi < mults.length && !chosen; mi++) {
+          var gg = g * mults[mi];
+          for (var ka = 0; ka < anchors.length && !chosen; ka++) {
+            var rr = anchorRect(anchors[ka], it.x, it.y, w, h, gg);
+            if (bounds && (rr.x0 < bounds.x0 || rr.y0 < bounds.y0 || rr.x1 > bounds.x1 || rr.y1 > bounds.y1)) continue;
+            var hit = false;
+            for (var jj = 0; jj < obstructions.length && !hit; jj++) if (rectsIntersect(rr, obstructions[jj], pad)) hit = true;
+            for (var pp = 0; pp < placed.length && !hit; pp++) if (rectsIntersect(rr, placed[pp], pad)) hit = true;
+            if (!hit) chosen = { rect: rr, anchor: anchors[ka] };
+          }
+        }
+        // 优先标签始终显示（非 hideConflicts）：仍冲突时退回首选锚点
+        if (!hideConflicts) {
+          var pref = it.anchor || 'top';
+          chosen = { rect: anchorRect(pref, it.x, it.y, w, h, g), anchor: pref };
+        }
       }
       if (!chosen) { out[it.id] = null; continue; }
       placed.push(chosen.rect);

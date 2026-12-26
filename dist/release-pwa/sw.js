@@ -1,6 +1,6 @@
 /* 山河之旅 v1.2 离线缓存 Service Worker（版本化缓存；全部资源预缓存成功后 ready） */
 'use strict';
-var CACHE = "mfj-1.2.0-19dfc57059";
+var CACHE = "mfj-1.2.0-38e70dc81a";
 var ASSETS = ["./index.html","./manifest.webmanifest","./sw.js","./icon-192.png","./icon-512.png"];
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) { return cache.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));

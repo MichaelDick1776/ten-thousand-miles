@@ -549,11 +549,11 @@
       if (level === 'global') must = flags.current || flags.offer || flags.start || flags.planned || onRoute;
       else if (level === 'region') must = flags.current || flags.offer || flags.tail || onRoute || !!c.isLegalStop;
       else must = flags.current || flags.offer || flags.tail || onRoute || !!c.isLegalStop;
-      var visible = level !== 'global' || must || inView(c.x, c.y, 0);
+      var visible = (level === 'global') ? (must || inView(c.x, c.y, 0)) : inView(c.x, c.y, 60);
       labelItems.push({ id: c.id, x: c.x, y: c.y, w: lg.w, h: lg.h, priority: prio, anchor: c.labelAnchor, must: must, gap: lg.gap, visible: visible });
     });
     // 视口（屏幕 px）与障碍
-    var bounds = { x0: 6 + (0 - mapT.tx), y0: 6 + (0 - mapT.ty), x1: cssW - 6, y1: cssH - 6 };
+    var bounds = { x0: 6, y0: 6, x1: cssW - 6, y1: cssH - 6 };
     // layoutLabels 期望的是“标签框”所在坐标系：这里用地图坐标，尺寸已是地图单位；bounds/obstructions 需换算到地图坐标
     var mapBounds = { x0: (screenToMap(bounds).x0), y0: screenToMap(bounds).y0, x1: screenToMap(bounds).x1, y1: screenToMap(bounds).y1 };
     var mapObstructions = screenObstructions.map(function (r) { var m = screenToMap(r); return { x0: (m.x0 - 4 * inv), y0: (m.y0 - 4 * inv), x1: (m.x1 + 4 * inv), y1: (m.y1 + 4 * inv) }; });
@@ -564,9 +564,49 @@
       { x0: 0, y0: cssH - 56, x1: Math.min(300, cssW * 0.5), y1: cssH }   // 左下：地图标题
     ];
     chromeRects.forEach(function (r) { var m = screenToMap(r); mapObstructions.push({ x0: m.x0 - 2 * inv, y0: m.y0 - 2 * inv, x1: m.x1 + 2 * inv, y1: m.y1 + 2 * inv }); });
+    // 城市名避让障碍（地图坐标）：城市点、规划编号
+    var markerObs = [];
+    d.cities.forEach(function (c) { var rr = (c.isOffer ? dotROffer : dotR) * inv; markerObs.push({ x0: c.x - rr, y0: c.y - rr, x1: c.x + rr, y1: c.y + rr }); });
+    for (var pi = 0; pi + 1 < routePath.length; pi++) {
+      var pa = byId[routePath[pi]], pb = byId[routePath[pi + 1]];
+      if (!pa || !pb) continue;
+      var pmx = (pa.x + pb.x) / 2, pmy = (pa.y + pb.y) / 2, pr = 13 * inv;
+      markerObs.push({ x0: pmx - pr, y0: pmy - pr, x1: pmx + pr, y1: pmy + pr });
+    }
+    // ── 省级底图名称（数据驱动）：全局档只显示屏幕面积够大的省；区域档显示视口内的省；近景档全部隐藏（避免遮挡城市点与路线）。
+    //    名称位于底图之上、路线与城市点之下；与城市标签、城市点、棋子、界面控件不相交才放置；文字屏幕尺寸固定，位置随地图移动。
+    var regionHtml = [];
+    var provinceObs = [];
+    var regionList = (map.backdrop && map.backdrop.regionLabels) || [];
+    if (LOD && regionList.length && level !== 'close') {
+      var areaById = {};
+      (map.backdrop.shapes || []).forEach(function (sh) {
+        var base = sh.id.replace(/-\d+$/, '');
+        areaById[base] = (areaById[base] || 0) + LOD.polygonArea(sh.points);
+      });
+      var regionItems = [], regionByid = {};
+      regionList.forEach(function (rl) {
+        var screenArea = (areaById[rl.id] || 0) * zoom * zoom;
+        if (!LOD.regionLabelVisible(level, screenArea)) return;
+        if (level !== 'global' && !inView(rl.x, rl.y, 40)) return;
+        var lw = rl.name.length * 14 + 14, lh = 22; // 屏幕 px
+        regionItems.push({ id: rl.id, x: rl.x, y: rl.y, w: lw * inv, h: lh * inv, priority: screenArea });
+        regionByid[rl.id] = rl;
+      });
+      var regionObs = mapObstructions.concat(markerObs);
+      var regionRects = LOD.placeRegionLabels(regionItems, { bounds: mapBounds, obstructions: regionObs });
+      Object.keys(regionRects).forEach(function (k) { provinceObs.push(regionRects[k]); });
+      regionItems.forEach(function (it) {
+        if (!regionRects[it.id]) return;
+        var rl = regionByid[it.id];
+        regionHtml.push(at(rl.x, rl.y, '<text class="province-label" data-region="' + esc(it.id) + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800" letter-spacing="1" fill="#5B4A1E" stroke="#FFF8DD" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + esc(rl.name) + '</text>'));
+      });
+    }
+    if (regionHtml.length) pieces.push('<g class="province-label-layer" data-level="' + level + '">' + regionHtml.join('') + '</g>');
+
     var visibleItems = labelItems.filter(function (it) { return it.visible; });
     var maxExtra = LOD ? LOD.maxExtraLabels(level, map) : 5;
-    var placed = LOD ? LOD.layoutLabels(visibleItems, { bounds: mapBounds, obstructions: mapObstructions, maxExtra: maxExtra, gap: 0, pad: 1.5 * inv }) : {};
+    var placed = LOD ? LOD.layoutLabels(visibleItems, { bounds: mapBounds, obstructions: mapObstructions.concat(markerObs, provinceObs), maxExtra: maxExtra, gap: 0, pad: 1.5 * inv, hideConflicts: level !== 'close' }) : {};
     // 为不可见（全局档非优先）的城市也允许兜底：不显示标签
 
     var glow = [], dots = [], labels = [], flags = [], hit = [];
@@ -591,40 +631,6 @@
       hit.push(at(c.x, c.y, '<circle class="spot" data-city="' + esc(c.id) + '" r="22" fill="transparent" role="button" tabindex="-1" aria-label="' + esc(c.name) + '"/>'));
       if (pl) hit.push('<rect class="spot-label" data-city="' + esc(c.id) + '" x="' + (pl.rect.x0).toFixed(1) + '" y="' + (pl.rect.y0).toFixed(1) + '" width="' + pl.w.toFixed(1) + '" height="' + pl.h.toFixed(1) + '" rx="' + (12 * (pl.w / 77)).toFixed(1) + '" fill="transparent"/>');
     });
-
-    // ── 省级底图名称（数据驱动）：全局档只显示屏幕面积够大的省；区域档显示视口内的省；近景档全部隐藏（避免遮挡城市点与路线）。
-    //    名称位于底图之上、路线与城市点之下；与城市标签、城市点、棋子、界面控件不相交才放置；文字屏幕尺寸固定，位置随地图移动。
-    var regionHtml = [];
-    var regionList = (map.backdrop && map.backdrop.regionLabels) || [];
-    if (LOD && regionList.length && level !== 'close') {
-      var areaById = {};
-      (map.backdrop.shapes || []).forEach(function (sh) {
-        var base = sh.id.replace(/-\d+$/, '');
-        areaById[base] = (areaById[base] || 0) + LOD.polygonArea(sh.points);
-      });
-      var regionItems = [], regionByid = {};
-      regionList.forEach(function (rl) {
-        var screenArea = (areaById[rl.id] || 0) * zoom * zoom;
-        if (!LOD.regionLabelVisible(level, screenArea)) return;
-        if (level !== 'global' && !inView(rl.x, rl.y, 40)) return;
-        var lw = rl.name.length * 14 + 14, lh = 22; // 屏幕 px
-        regionItems.push({ id: rl.id, x: rl.x, y: rl.y, w: lw * inv, h: lh * inv, priority: screenArea });
-        regionByid[rl.id] = rl;
-      });
-      var regionObs = mapObstructions.slice();
-      d.cities.forEach(function (c) {
-        var rr = (c.isOffer ? dotROffer : dotR) + 6;
-        regionObs.push({ x0: c.x - rr * inv, y0: c.y - rr * inv, x1: c.x + rr * inv, y1: c.y + rr * inv });
-      });
-      Object.keys(placed).forEach(function (cid) { if (placed[cid] && placed[cid].rect) regionObs.push(placed[cid].rect); });
-      var regionRects = LOD.placeRegionLabels(regionItems, { bounds: mapBounds, obstructions: regionObs });
-      regionItems.forEach(function (it) {
-        if (!regionRects[it.id]) return;
-        var rl = regionByid[it.id];
-        regionHtml.push(at(rl.x, rl.y, '<text class="province-label" data-region="' + esc(it.id) + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800" letter-spacing="1" fill="#5B4A1E" stroke="#FFF8DD" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + esc(rl.name) + '</text>'));
-      });
-    }
-    if (regionHtml.length) pieces.push('<g class="province-label-layer" data-level="' + level + '">' + regionHtml.join('') + '</g>');
 
     // ── 近景档：地标（按视口按需创建/解码本地资源；缺资源用首字占位） ──
     var landmarkHtml = [];
@@ -1824,6 +1830,21 @@
     mapStats: function () {
       var svg = $('mapSvg');
       if (!svg) return null;
+      // 城市名质量（真实 DOM 几何）：视口内城市名/城市点数量；城市名与城市点、其他城市名、规划编号、省名的重叠对数
+      var sr = svg.getBoundingClientRect();
+      var inSvg = function (b) { var cx = b.left + b.width / 2, cy = b.top + b.height / 2; return cx >= sr.left + 6 && cx <= sr.right - 6 && cy >= sr.top + 6 && cy <= sr.bottom - 6; };
+      var overlap = function (a, b) { return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5; };
+      var cityLabels = [].slice.call(svg.querySelectorAll('.city-label')).map(function (el) { return { id: el.getAttribute('data-city'), r: el.querySelector('rect').getBoundingClientRect() }; });
+      var cityDots = [].slice.call(svg.querySelectorAll('.city-dot')).map(function (el) { return { id: el.getAttribute('data-city-dot'), r: el.getBoundingClientRect() }; });
+      var planMarks = [].slice.call(svg.querySelectorAll('.plan-step')).map(function (el) { return { id: 'plan' + el.getAttribute('data-step'), r: el.getBoundingClientRect() }; });
+      var provinceNames = [].slice.call(svg.querySelectorAll('.province-label')).map(function (el) { return { id: 'prov' + el.getAttribute('data-region'), r: el.getBoundingClientRect() }; });
+      var overlaps = 0, overlapList = [];
+      for (var i = 0; i < cityLabels.length; i++) {
+        for (var j = i + 1; j < cityLabels.length; j++) if (overlap(cityLabels[i].r, cityLabels[j].r)) { overlaps++; overlapList.push(cityLabels[i].id + '~' + cityLabels[j].id); }
+        cityDots.forEach(function (dt) { if (dt.id !== cityLabels[i].id && overlap(cityLabels[i].r, dt.r)) { overlaps++; overlapList.push(cityLabels[i].id + '~dot' + dt.id); } });
+        planMarks.forEach(function (pm) { if (overlap(cityLabels[i].r, pm.r)) { overlaps++; overlapList.push(cityLabels[i].id + '~' + pm.id); } });
+        provinceNames.forEach(function (pn) { if (overlap(cityLabels[i].r, pn.r)) { overlaps++; overlapList.push(cityLabels[i].id + '~' + pn.id); } });
+      }
       return {
         level: svg.getAttribute('data-level'), viewport: svg.querySelector('#mapViewport') ? svg.querySelector('#mapViewport').getAttribute('transform') : null,
         labels: svg.querySelectorAll('.city-label').length, landmarks: svg.querySelectorAll('.landmark').length,
@@ -1832,6 +1853,9 @@
         edgeOpacity: getComputedStyle(svg.querySelector('.edge-layer')).opacity,
         planSteps: svg.querySelectorAll('.plan-step').length, planSegs: svg.querySelectorAll('.plan-seg').length,
         backdrop: svg.querySelectorAll('.backdrop-layer polygon').length, provinceLabels: svg.querySelectorAll('.province-label').length, forks: svg.querySelectorAll('.fork-node').length,
+        cityLabelsInView: cityLabels.filter(function (l) { return inSvg(l.r); }).length,
+        cityDotsInView: cityDots.filter(function (dt) { return inSvg(dt.r); }).length,
+        labelOverlaps: overlaps, labelOverlapList: overlapList,
         svgW: svg.clientWidth, svgH: svg.clientHeight, dpr: dpr(), stageScale: stageScale
       };
     },

@@ -106,7 +106,7 @@ chain = chain.then(function () { return startFromSetup(); })
   // ══════════ 4a) 正式包 CN64：三档细节与滞回、各档标签/地标数量 ══════════
   .then(function () {
     return ev('(function(){' +
-      ' function snap(tag, fn){ MFJ_UI.resetMapView(); fn(); var st=__T.st(), s=MFJ_UI.mapStats(); return {tag:tag, level:s.level, dataLevel:s.level, chip:(document.getElementById("lodChip")||{}).textContent, ratio:st.viewRatio, viewLod:st.viewLod, labels:s.labels, landmarks:s.landmarks, assets:s.landmarkAssets, placeholders:s.landmarkPlaceholders, forks:s.forks, backdrop:s.backdrop, provinceLabels:s.provinceLabels, dots:s.dots, edges:s.edges, edgeOpacity:s.edgeOpacity}; }' +
+      ' function snap(tag, fn){ MFJ_UI.resetMapView(); fn(); var st=__T.st(), s=MFJ_UI.mapStats(); return {tag:tag, level:s.level, dataLevel:s.level, chip:(document.getElementById("lodChip")||{}).textContent, ratio:st.viewRatio, viewLod:st.viewLod, labels:s.labels, landmarks:s.landmarks, assets:s.landmarkAssets, placeholders:s.landmarkPlaceholders, forks:s.forks, backdrop:s.backdrop, provinceLabels:s.provinceLabels, cityLabelsInView:s.cityLabelsInView, cityDotsInView:s.cityDotsInView, labelOverlaps:s.labelOverlaps, labelOverlapList:s.labelOverlapList, dots:s.dots, edges:s.edges, edgeOpacity:s.edgeOpacity}; }' +
       ' var cx=Math.round(__T.rect().x+__T.rect().w/2), cy=Math.round(__T.rect().y+__T.rect().h/2);' +
       ' var seq=[];' +
       ' seq.push(snap("fit", function(){}));' +

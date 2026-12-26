@@ -23051,7 +23051,7 @@
   "labelRules": {
     "maxExtraLabels": {
       "global": 5,
-      "region": 20,
+      "region": 64,
       "close": 64
     },
     "maxLandmarks": {

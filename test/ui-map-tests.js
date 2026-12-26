@@ -229,7 +229,7 @@ function checkDomResult(d) {
   eq(L.close.placeholders, L.close.landmarks, '当前无正式地标资源：全部为占位（素材缺口，见 docs/MAP-LIMITATIONS.md）');
   eq(L.close.assets, 0, '当前无正式地标素材（不阻塞测试版）');
   eq(L.close.edgeOpacity, '0.95', '近景档路网清晰');
-  assertTrue(L.close.labels >= 1 && L.close.labels <= 12, '近景档标签数量合理（视口内），实际 ' + L.close.labels);
+  assertTrue(L.close.labels >= 1 && L.close.labels <= 64, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 64）');
   eq(L.close4.level, 'close', '最大缩放仍为近景档');
   assertTrue(L.close4.landmarks > 0 && L.close4.landmarks <= 12, '最大缩放近景档地标仍受上限约束');
   eq(L.close4.dots, 64, '三档都保留全部 64 节点（点层不裁）');
@@ -238,6 +238,14 @@ function checkDomResult(d) {
   assertTrue(L['region1.6'].provinceLabels > L.fit.provinceLabels, '区域档省名多于全局档（实际 ' + L['region1.6'].provinceLabels + ' vs ' + L.fit.provinceLabels + '）');
   eq(L.close.provinceLabels, 0, '近景档隐藏省名（避免遮挡城市点与路线）');
   eq(L.close4.provinceLabels, 0, '最大缩放近景档仍隐藏省名');
+  // ── 4c) 城市名：各档不重叠；区域/近景档视口内城市名可读（不被 LOD 或避让误丢）──
+  ['fit', 'zoom1.3', 'region1.6', 'close', 'close4'].forEach(function (k) {
+    eq(L[k].labelOverlaps, 0, '城市名与城市点/他名/规划编号/省名互不重叠（' + k + '）: ' + JSON.stringify(L[k].labelOverlapList));
+  });
+  ['region1.6', 'close', 'close4'].forEach(function (k) {
+    var need = Math.max(1, Math.floor(L[k].cityDotsInView * 0.5));
+    assertTrue(L[k].cityLabelsInView >= need, k + ' 档视口内城市名应可读（名 ' + L[k].cityLabelsInView + ' / 点 ' + L[k].cityDotsInView + '）');
+  });
 
   // ── 4b) 滞回（通过真实缩放函数驱动） ──
   var H = d.hysteresis;
