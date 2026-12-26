@@ -5489,9 +5489,10 @@ button.goal-row.secret{color:#164F46;font-weight:750}
   var mapT = { scale: 1, tx: 0, ty: 0, fitted: false, mapId: null, fit: null };
   var mapDrag = null;
   var mapPointers = new Map();
+  var mapGestureEndAt = 0;       // 最近一次拖动/双指手势的结束时刻（仅用于判定其后 250ms 内的“人为结束”click 不属于点城）
+  var mapClickAt = 0;            // 最近一次地图内按下（pointerdown）的时间：没有对应按下的 click 不当成点城
   var mapMoved = false;
   var mapGesture = null; // { dist, midX, midY }
-  var suppressClickUntil = 0;
   // pointerdown 命中的 [data-city] 元素：setPointerCapture 后 pointerup/click 的 target 会变成 svg，
   // 记录按下时的命中（含时间，仅用于紧随其后的 click），供 onMapClick 兜底识别城市（D-1：鼠标单击城市标签/圆点打不开地理卡）。
   var mapClickCity = null;
@@ -5811,13 +5812,45 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     mapRefreshScheduled = false;
     refreshMapOnly();
   }
+  /**
+   * 就地刷新地图内容：保留现有 <svg> 元素（及其指针捕获与事件监听），只替换内部图层。
+   * 若每次平移/缩放都重建 <svg>，指针捕获会随旧节点丢失：拖到地图外松手收不到 pointerup，
+   * 下一次点击会被当成上一次拖动的延续（平移跳动且不开城市卡）。
+   */
+  function updateMapSvgInPlace(svg, html) {
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var fresh = tmp.firstElementChild;
+    if (!fresh) return false;
+    var dragging = svg.classList && svg.classList.contains('dragging');
+    for (var i = 0; i < fresh.attributes.length; i++) {
+      var at = fresh.attributes[i];
+      if (at.name !== 'id') svg.setAttribute(at.name, at.value);
+    }
+    svg.innerHTML = fresh.innerHTML;
+    if (dragging && svg.classList) svg.classList.add('dragging');
+    return true;
+  }
   function refreshMapOnly() {
     var host = $('mapSvgHost');
     if (!host || !ctrl || !ctrl.view || !ctrl.view.state || !ctrl.view.publicView) return;
     var v = ctrl.view;
-    host.innerHTML = buildMapHtml(v, v.publicView, v.diagram);
+    var html = buildMapHtml(v, v.publicView, v.diagram);
+    var svg = $('mapSvg');
+    if (svg && svg.parentNode === host && updateMapSvgInPlace(svg, html)) {
+      // 地标资源按需解码失败时落回占位（有正式资源时）
+      var imgs = svg.querySelectorAll('.landmark image');
+      for (var i = 0; i < imgs.length; i++) {
+        (function (img) {
+          img.addEventListener('error', function () { img.style.display = 'none'; });
+          img.addEventListener('load', function () { img.setAttribute('data-loaded', '1'); });
+        })(imgs[i]);
+      }
+    } else {
+      host.innerHTML = html;
+      bindMapEvents();
+    }
     applyViewportTransform();
-    bindMapEvents();
   }
 
   function labelGeom(c, zoom, dense) {
@@ -6808,10 +6841,12 @@ button.goal-row.secret{color:#164F46;font-weight:750}
   function clampMapT() {
     var s = svgSize(); var vb = mapViewBox();
     var w = vb[2] * mapT.scale, h = vb[3] * mapT.scale;
-    var minTx = s.w - w * 0.85, maxTx = s.w * 0.15;
-    var minTy = s.h - h * 0.85, maxTy = s.h * 0.15;
-    if (w < s.w) { var c1 = (s.w - w) / 2; minTx = Math.min(minTx, c1); maxTx = Math.max(maxTx, c1); }
-    if (h < s.h) { var c2 = (s.h - h) / 2; minTy = Math.min(minTy, c2); maxTy = Math.max(maxTy, c2); }
+    // 平移范围：整张地图（含 100% 边缘城市）都能拖到视口内；允许 15% 视口的越界余量以便拖动手感，
+    // 不能按地图尺寸比例限制（否则放大后 85% 以外的边缘城市永远拖不进视口，锚点缩放也会被卡住偏移）。
+    var mx = s.w * 0.15, my = s.h * 0.15;
+    var minTx, maxTx, minTy, maxTy;
+    if (w <= s.w) { var c1 = (s.w - w) / 2; minTx = c1 - mx; maxTx = c1 + mx; } else { minTx = s.w - w - mx; maxTx = mx; }
+    if (h <= s.h) { var c2 = (s.h - h) / 2; minTy = c2 - my; maxTy = c2 + my; } else { minTy = s.h - h - my; maxTy = my; }
     mapT.tx = Math.max(minTx, Math.min(maxTx, mapT.tx));
     mapT.ty = Math.max(minTy, Math.min(maxTy, mapT.ty));
   }
@@ -6922,15 +6957,19 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     var svg = $('mapSvg');
     var p = toSvgLocal(e);
+    // 上一次拖动/捏合在别处留下的 pointerup 没收到时（例如松手在窗外），上一轮可能残留指针；
+    // 新的一次按下是全新的手势起点，清掉旧的按压状态，避免把本次点击当成继续拖动。
     if (mapPointers.size === 0) {
       mapMoved = false;
-      suppressClickUntil = 0;
+      mapDrag = null;
+      mapGestureEndAt = 0;
     }
     mapPointers.set(e.pointerId, p);
     try { if (svg && svg.setPointerCapture) svg.setPointerCapture(e.pointerId); } catch (err) {}
     if (mapPointers.size === 1) {
+      mapClickAt = Date.now();
       mapClickCity = (e.target && e.target.closest) ? e.target.closest('[data-city]') : null;
-      mapClickCityAt = Date.now();
+      mapClickCityAt = mapClickAt;
       mapDrag = { startX: p.x, startY: p.y, lastX: p.x, lastY: p.y, moved: false };
       mapGesture = null;
     } else if (mapPointers.size === 2) {
@@ -6942,7 +6981,10 @@ button.goal-row.secret{color:#164F46;font-weight:750}
   function onMapPointerMove(e) {
     if (!mapPointers.has(e.pointerId)) return;
     var p = toSvgLocal(e);
-    mapPointers.set(e.pointerId, p);
+    // 单指拖到地图外（例如拖进玩家栏/回合区）：平移仍跟随指针（保持捕获直至松手），
+    // 但不再按地图内坐标约束；松手时统一收尾并抑制随后的 click。
+    var outside = mapPointers.size === 1 && (p.x < 0 || p.y < 0 || p.x > svgSize().w || p.y > svgSize().h);
+    if (!outside) mapPointers.set(e.pointerId, p);
     if (mapPointers.size >= 2) {
       var pts = []; mapPointers.forEach(function (pt) { pts.push(pt); });
       var d = dist(pts[0], pts[1]) || 1;
@@ -6968,24 +7010,37 @@ button.goal-row.secret{color:#164F46;font-weight:750}
   function onMapPointerUp(e) {
     var svg = $('mapSvg');
     var wasDrag = (mapDrag && mapDrag.moved) || mapMoved || mapPointers.size >= 2;
-    if (mapPointers.has(e.pointerId)) mapPointers.delete(e.pointerId);
+    // 没有按下记录却收到 pointerup：说明这是本轮手势最后一次 pointerup 的重复送达
+    // （releasePointerCapture 触发的 lostpointercapture 紧跟在 pointerup 之后）。
+    // 此时按下表已空，不能把它当成一次“手势结束”再重置状态。
+    var ghostUp = !mapPointers.has(e.pointerId);
+    if (ghostUp) return;
+    mapPointers.delete(e.pointerId);
     try { if (svg && svg.releasePointerCapture) svg.releasePointerCapture(e.pointerId); } catch (err) {}
     if (mapPointers.size < 2) mapGesture = null;
     if (mapPointers.size === 1) {
       // 双指变单指：继续拖动需要重新判定移动距离（避免松手后跳动）；并总是抑制随后的 click（双指结束不触发点城）
       var rest = null; mapPointers.forEach(function (pt) { rest = pt; });
       mapDrag = { startX: rest.x, startY: rest.y, lastX: rest.x, lastY: rest.y, moved: true };
-      suppressClickUntil = Date.now() + 350;
+      mapGestureEndAt = Date.now();
       mapClickCity = null;
     }
     if (mapPointers.size === 0) {
-      if (wasDrag) { suppressClickUntil = Date.now() + 250; mapClickCity = null; }
+      if (wasDrag) { mapGestureEndAt = Date.now(); mapClickCity = null; }
+      // 无论是否拖动，手势结束后都复位“已移动”标记：否则拖动后未触发 click 的情况下，下一次单击会被误吞。
+      mapMoved = false;
       mapDrag = null; mapGesture = null;
       if (svg) svg.classList.remove('dragging');
     }
   }
   function onMapClick(e) {
-    if (Date.now() < suppressClickUntil || mapMoved) { mapMoved = false; mapClickCity = null; return; }
+    // 拖动/捏合刚结束 250ms 内由这次手势本身产生的 click（如果浏览器仍派发）一律忽略；
+    // 之后新的单击（含刚落鼠标再点的第一次点击）正常打开城市卡。
+    if ((mapGestureEndAt && Date.now() - mapGestureEndAt < 250) || mapMoved) { mapMoved = false; mapClickCity = null; return; }
+    // 没有紧邻的地图内按下（或按下已过期）：这是上一轮拖动被忽略后才迟到的一次 click（在元素外松手时浏览器会在同一位置补发 click），
+    // 不是用户此刻的点城，忽略。真实单击总是 pointerdown → pointerup → click 连续发生。
+    if (!mapClickAt || Date.now() - mapClickAt > 1200) { mapClickCity = null; return; }
+    mapClickAt = 0;
     // 正常情况 e.target 带 data-city；setPointerCapture 生效时 click 被重定向到 svg，退回按下时的命中元素（须为同一次按压）。
     var el = (e.target && e.target.closest) ? e.target.closest('[data-city]') : null;
     if (!el && mapClickCity && Date.now() - mapClickCityAt < 1500) el = mapClickCity;
@@ -7115,9 +7170,15 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     var host = $('mapSvgHost');
     if (!host) return;
     var v = ctrl.view;
-    host.innerHTML = buildMapHtml(v, v.publicView, v.diagram);
+    var html = buildMapHtml(v, v.publicView, v.diagram);
+    var svg = $('mapSvg');
+    if (svg && svg.parentNode === host && updateMapSvgInPlace(svg, html)) {
+      // 保留 <svg> 节点与监听；仅更新图层
+    } else {
+      host.innerHTML = html;
+      bindMapEvents();
+    }
     applyViewportTransform();
-    bindMapEvents();
   }
   function updateDockDuringMove() {
     var v = ctrl.view;
