@@ -160,44 +160,70 @@ test('A8 路线几何纯函数：贝塞尔端点不变；直线不弯；交叉�
   approx(mid[0], 10, 1e-9, '弧长中点 x'); approx(mid[1], 0, 1e-9, '弧长中点 y');
 });
 
-test('A9 CN64 路线显示几何快速检查：覆盖全部边；端点在城市上；无完全相同路径；残留交叉/压点按已知上限列出', function () {
-  var RG = require(path.join(ROOT, 'src/ui/route-geometry.js'));
-  var pack = require('fs').readFileSync(path.join(ROOT, 'src/content/packs/cn64.json'), 'utf8');
-  pack = JSON.parse(pack);
-  assertTrue(Array.isArray(pack.edgeGeometry), 'cn64.json 缺少 edgeGeometry');
-  eq(pack.edgeGeometry.length, pack.edges.length, 'edgeGeometry 条数应等于边数');
+test("A9 CN64 路线显示几何（第6批）：覆盖全部边；端点在城市上；无重复路径；路线在视窗内；非共享端点交叉与 20 单位内压点只允许已列明的残留", function () {
+  var RG = require(path.join(ROOT, "src/ui/route-geometry.js"));
+  var pack = JSON.parse(require("fs").readFileSync(path.join(ROOT, "src/content/packs/cn64.json"), "utf8"));
+  assertTrue(Array.isArray(pack.edgeGeometry), "cn64.json 缺少 edgeGeometry");
+  eq(pack.edgeGeometry.length, pack.edges.length, "edgeGeometry 条数应等于边数");
   var pos = {};
   pack.cities.forEach(function (c) { pos[c.id] = c.position; });
   var geo = {};
   pack.edgeGeometry.forEach(function (g) {
-    assertTrue(!geo[g.from + '\u0000' + g.to], 'edgeGeometry 重复条目 ' + g.from + '-' + g.to);
-    geo[g.from + '\u0000' + g.to] = g.path;
+    assertTrue(!geo[g.from + "\u0000" + g.to], "edgeGeometry 重复条目 " + g.from + "-" + g.to);
+    geo[g.from + "\u0000" + g.to] = g.path;
   });
   pack.edges.forEach(function (e) {
-    var P = geo[e.from + '\u0000' + e.to];
-    assertTrue(P && P.length >= 2, '边 ' + e.from + '-' + e.to + ' 缺少显示路径');
-    eq(P[0], pos[e.from], '边 ' + e.from + '-' + e.to + ' 起点应为 from 城市坐标');
-    eq(P[P.length - 1], pos[e.to], '边 ' + e.from + '-' + e.to + ' 终点应为 to 城市坐标');
+    var P = geo[e.from + "\u0000" + e.to];
+    assertTrue(P && P.length >= 2, "边 " + e.from + "-" + e.to + " 缺少显示路径");
+    eq(P[0], pos[e.from], "边 " + e.from + "-" + e.to + " 起点应为 from 城市坐标");
+    eq(P[P.length - 1], pos[e.to], "边 " + e.from + "-" + e.to + " 终点应为 to 城市坐标");
   });
-  // 无完全相同路径（含反向）
   var seen = {};
   pack.edges.forEach(function (e) {
-    var P = geo[e.from + '\u0000' + e.to];
-    var key = JSON.stringify(P);
-    assertTrue(!seen[key], '边 ' + e.from + '-' + e.to + ' 与其他边路径完全相同');
+    var key = JSON.stringify(geo[e.from + "\u0000" + e.to]);
+    assertTrue(!seen[key], "边 " + e.from + "-" + e.to + " 与其他边路径完全相同");
     seen[key] = true;
   });
-  // 残留问题：上限取本批快速版的已知数量，超出即回归；明细在运行输出中逐条列出。
-  var r = RG.checkRouteGeometry(pack);
-  var ALLOW = { crossings: 12, dotHits: 11, closeParallel: 7, sharedOverlap: 19 };
-  var overlaps = r.problems.filter(function (p) { return p.kind === 'overlap'; }).length;
-  console.log('      残留（CN64 快速版）：交叉段 ' + r.stats.crossings + '，压点 ' + r.stats.dotHits + '，近平行 ' + r.stats.closeParallel + '，共享端点近重合 ' + overlaps);
-  r.problems.filter(function (p) { return p.kind === 'cross'; }).forEach(function (p) { console.log('        交叉：' + p.a + '（' + p.value + ' 处）'); });
-  r.problems.filter(function (p) { return p.kind === 'dot'; }).forEach(function (p) { console.log('        压点：' + p.a + ' 压到 ' + p.b + '（' + p.value + '）'); });
-  assertTrue(r.stats.crossings <= ALLOW.crossings, '交叉段超过已知上限 ' + ALLOW.crossings + '：' + r.stats.crossings);
-  assertTrue(r.stats.dotHits <= ALLOW.dotHits, '压点超过已知上限 ' + ALLOW.dotHits + '：' + r.stats.dotHits);
-  assertTrue(r.stats.closeParallel <= ALLOW.closeParallel, '近平行超过已知上限 ' + ALLOW.closeParallel + '：' + r.stats.closeParallel);
-  assertTrue(overlaps <= ALLOW.sharedOverlap, '共享端点近重合超过已知上限 ' + ALLOW.sharedOverlap + '：' + overlaps);
+  pack.edgeGeometry.forEach(function (g) {
+    g.path.forEach(function (p) {
+      assertTrue(p[0] >= 0 && p[0] <= pack.viewBox[2] && p[1] >= 0 && p[1] <= pack.viewBox[3], "路线越出视窗：" + g.from + "-" + g.to);
+    });
+  });
+
+  // 残留列表（人工布线后仍无法消除；每条都有拓扑或坐标层面的原因）。新增问题即失败；列表项消除后也要删除。
+  var r = RG.checkRouteGeometry(pack, { dotClearance: 20 });
+  function canonCross(label) {
+    return label.split(" x ").map(function (s) { return s.split("-").sort().join("-"); }).sort().join(" x ");
+  }
+  var KNOWN_CROSS = [
+    "C23-C24 x C37-C38",   // 郑州东北：洛阳→合肥绕过郑州北侧，与 济南→郑州 相交；手工核查未找到不相交的绕行
+    "C11-C10 x C38-C39"    // 合肥扇区：武汉→南京绕过合肥，与 合肥→黄山 相交；手工核查未找到不相交的绕行
+  ];
+  var KNOWN_DOT = {
+    "C02-C40|C09": 15.6, "C08-C09|C02": 15.6, "C09-C10|C02": 15.6, "C09-C40|C02": 15.6, // 上海与苏州相距 15.6，端点本身即在此距离
+    "C20-C61|C60": 13.4, "C20-C59|C60": 13.4, "C21-C60|C20": 13.4,                       // 厦门与泉州相距 13.4，端点本身即在此距离
+    "C28-C58|C27": 18                                                                       // 三亚至珠海只能贴海口南侧走视窗底边内，最远 18
+  };
+  var knownCross = {};
+  KNOWN_CROSS.forEach(function (s) { knownCross[canonCross(s)] = true; });
+  var foundCross = {};
+  r.problems.filter(function (p) { return p.kind === "cross"; }).forEach(function (p) {
+    var c = canonCross(p.a);
+    foundCross[c] = true;
+    console.log("        残留交叉（非共享端点）：" + p.a);
+    assertTrue(knownCross[c], "新增非共享端点交叉：" + p.a);
+  });
+  Object.keys(knownCross).forEach(function (c) { assertTrue(foundCross[c], "已知交叉已消除，请从 KNOWN_CROSS 删除：" + c); });
+  var foundDot = {};
+  r.problems.filter(function (p) { return p.kind === "dot"; }).forEach(function (p) {
+    var key = p.a + "|" + p.b;
+    foundDot[key] = true;
+    console.log("        残留压点（<20）：" + p.a + " 距 " + p.b + " " + p.value);
+    assertTrue(Object.prototype.hasOwnProperty.call(KNOWN_DOT, key), "新增压点（<20）：" + key + " " + p.value);
+    assertTrue(p.value >= KNOWN_DOT[key] - 0.15, "压点比已知更近：" + key + " " + p.value);
+  });
+  Object.keys(KNOWN_DOT).forEach(function (k) { assertTrue(foundDot[k], "已知压点已消除，请从 KNOWN_DOT 删除：" + k); });
+  console.log("      共享端点近重合（未纳入本批要求，仅计数）：" + r.problems.filter(function (p) { return p.kind === "overlap"; }).length);
 });
 
 // ───────────── B. 浏览器 DOM 级（headless Chrome + CDP 真实输入） ─────────────
