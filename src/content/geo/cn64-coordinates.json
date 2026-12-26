@@ -1,0 +1,1112 @@
+{
+  "schemaVersion": 1,
+  "mapId": "CN64",
+  "revision": "candidate-2",
+  "generatedFor": "7C1 真实城市坐标与台北 C65",
+  "retrieved": "2026-12-27",
+  "coordinateSource": {
+    "primary": "DataV areas_v3 行政区划边界（阿里云 DataV）：https://geo.datav.aliyun.com/areas_v3/bound/{adcode}_full.json 的 properties.center（行政中心点，经纬度）；台湾省取 100000_full 中 710000 的 center",
+    "coordinateSystem": "按 WGS84 处理；DataV/高德体系数据可能为 GCJ-02 偏移坐标（偏移约 0.3–0.7 km，本图约 0.05–0.1 px，未做还原）。此项为推断，未核实。",
+    "crossCheck": "zh.wikipedia.org coordinates（action=query&prop=coordinates）：覆盖 32 城，最大偏差 12.8 km（桂林），其余 31 城偏差 ≤ 10.1 km；其余 33 城（C01北京、C06重庆、C07西安、C08杭州、C11武汉、C12长沙、C13昆明、C14拉萨、C17沈阳、C20厦门、C21福州、C22南昌、C25太原、C27海口、C28三亚、C29宁波、C31喀什、C33天津、C36大同、C38合肥、C39黄山、C42金华、C43台州、C46海东、C47西宁、C50张掖、C51酒泉、C54攀枝花、C56景洪、C57遵义、C61赣州、C64延吉、C65台北）仅有单一来源",
+    "note": "坐标为在线数据快照，未与官方（自然资源部/国家统计局）原始数据逐点比对；不是正式发行版的地理数据。"
+  },
+  "containmentCheck": {
+    "method": "每城经纬度行政中心点，对其所在省级边界多边形做点在多边形内判断（射线法，含多部件）；城市级单元同时检查；台北按台湾省多边形",
+    "result": "65 城中 65 城通过（所有城市点均在对应省界内）",
+    "pixelSpaceTest": "test/run-node-tests.js（CN64 真实坐标组）在投影后像素空间对 backdrop.shapes 重做同一检查，并用 projection 参数从 lon/lat 复算 position"
+  },
+  "uncertain": [
+    {
+      "id": "C46",
+      "name": "海东",
+      "reason": "DataV 行政中心点为 (102.10, 36.50)。据模型记忆，海东市政府驻地（乐都区）约在 102.4°E，两者相差约 0.3°（约 25–30 km）；DataV 点是否为驻地未经核实。未找到可交叉核实的在线来源，需人工核实。"
+    },
+    {
+      "id": "C65",
+      "name": "台北",
+      "reason": "取 DataV 台湾省行政中心点 (121.51, 25.04)。据模型记忆，台北市政府约在 121.57°E, 25.04°N，两者相差约 5 km；未做在线交叉核实。"
+    }
+  ],
+  "unverifiedBySecondSource": [
+    "C01北京",
+    "C06重庆",
+    "C07西安",
+    "C08杭州",
+    "C11武汉",
+    "C12长沙",
+    "C13昆明",
+    "C14拉萨",
+    "C17沈阳",
+    "C20厦门",
+    "C21福州",
+    "C22南昌",
+    "C25太原",
+    "C27海口",
+    "C28三亚",
+    "C29宁波",
+    "C31喀什",
+    "C33天津",
+    "C36大同",
+    "C38合肥",
+    "C39黄山",
+    "C42金华",
+    "C43台州",
+    "C46海东",
+    "C47西宁",
+    "C50张掖",
+    "C51酒泉",
+    "C54攀枝花",
+    "C56景洪",
+    "C57遵义",
+    "C61赣州",
+    "C64延吉",
+    "C65台北"
+  ],
+  "excludedFromBackdrop": [
+    "100000_JD（九段线/界线要素，非省级行政区）",
+    "南海诸岛（海南省下的远岛部件）",
+    "台湾省东北部小岛（经度 > 122.05°E，含钓鱼岛周边岛屿部件）"
+  ],
+  "cities": [
+    {
+      "id": "C01",
+      "name": "北京",
+      "adcode": "110000",
+      "unit": "北京市",
+      "lon": 116.405285,
+      "lat": 39.904989,
+      "position": [
+        690.1,
+        277.3
+      ],
+      "provinceId": "beijing",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C02",
+      "name": "上海",
+      "adcode": "310000",
+      "unit": "上海市",
+      "lon": 121.472644,
+      "lat": 31.231706,
+      "position": [
+        785.3,
+        425.1
+      ],
+      "provinceId": "shanghai",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 0.3
+    },
+    {
+      "id": "C03",
+      "name": "广州",
+      "adcode": "440100",
+      "unit": "广州市",
+      "lon": 113.280637,
+      "lat": 23.125178,
+      "position": [
+        673.1,
+        587.5
+      ],
+      "provinceId": "guangdong",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 2.3
+    },
+    {
+      "id": "C04",
+      "name": "深圳",
+      "adcode": "440300",
+      "unit": "深圳市",
+      "lon": 114.085947,
+      "lat": 22.547,
+      "position": [
+        687.5,
+        596.6
+      ],
+      "provinceId": "guangdong",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 8.3
+    },
+    {
+      "id": "C05",
+      "name": "成都",
+      "adcode": "510100",
+      "unit": "成都市",
+      "lon": 104.065735,
+      "lat": 30.659462,
+      "position": [
+        519.7,
+        456.4
+      ],
+      "provinceId": "sichuan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 0.2
+    },
+    {
+      "id": "C06",
+      "name": "重庆",
+      "adcode": "500000",
+      "unit": "重庆市",
+      "lon": 106.504962,
+      "lat": 29.533155,
+      "position": [
+        557.6,
+        476.9
+      ],
+      "provinceId": "chongqing",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C07",
+      "name": "西安",
+      "adcode": "610100",
+      "unit": "西安市",
+      "lon": 108.948024,
+      "lat": 34.263161,
+      "position": [
+        592.3,
+        389.1
+      ],
+      "provinceId": "shanxiHZ",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C08",
+      "name": "杭州",
+      "adcode": "330100",
+      "unit": "杭州市",
+      "lon": 120.153576,
+      "lat": 30.287459,
+      "position": [
+        768,
+        445.4
+      ],
+      "provinceId": "zhejiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C09",
+      "name": "苏州",
+      "adcode": "320500",
+      "unit": "苏州市",
+      "lon": 120.619585,
+      "lat": 31.299379,
+      "position": [
+        772.2,
+        426
+      ],
+      "provinceId": "jiangsu",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 0.3
+    },
+    {
+      "id": "C10",
+      "name": "南京",
+      "adcode": "320100",
+      "unit": "南京市",
+      "lon": 118.767413,
+      "lat": 32.041544,
+      "position": [
+        742.3,
+        416.7
+      ],
+      "provinceId": "jiangsu",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 1.1
+    },
+    {
+      "id": "C11",
+      "name": "武汉",
+      "adcode": "420100",
+      "unit": "武汉市",
+      "lon": 114.298572,
+      "lat": 30.584355,
+      "position": [
+        677.4,
+        451.1
+      ],
+      "provinceId": "hubei",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C12",
+      "name": "长沙",
+      "adcode": "430100",
+      "unit": "长沙市",
+      "lon": 112.982279,
+      "lat": 28.19409,
+      "position": [
+        660.7,
+        496.4
+      ],
+      "provinceId": "hunan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C13",
+      "name": "昆明",
+      "adcode": "530100",
+      "unit": "昆明市",
+      "lon": 102.712251,
+      "lat": 25.040609,
+      "position": [
+        496.4,
+        558.3
+      ],
+      "provinceId": "yunnan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C14",
+      "name": "拉萨",
+      "adcode": "540100",
+      "unit": "拉萨市",
+      "lon": 91.132212,
+      "lat": 29.660361,
+      "position": [
+        318.3,
+        459.7
+      ],
+      "provinceId": "xizang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C15",
+      "name": "乌鲁木齐",
+      "adcode": "650100",
+      "unit": "乌鲁木齐市",
+      "lon": 87.617733,
+      "lat": 43.792818,
+      "position": [
+        309.4,
+        195.1
+      ],
+      "provinceId": "xinjiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 8.6
+    },
+    {
+      "id": "C16",
+      "name": "哈尔滨",
+      "adcode": "230100",
+      "unit": "哈尔滨市",
+      "lon": 126.642464,
+      "lat": 45.756967,
+      "position": [
+        805.3,
+        149.3
+      ],
+      "provinceId": "heilongjiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 10.1
+    },
+    {
+      "id": "C17",
+      "name": "沈阳",
+      "adcode": "210100",
+      "unit": "沈阳市",
+      "lon": 123.429096,
+      "lat": 41.796767,
+      "position": [
+        778.9,
+        228.7
+      ],
+      "provinceId": "liaoning",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C18",
+      "name": "大连",
+      "adcode": "210200",
+      "unit": "大连市",
+      "lon": 121.618622,
+      "lat": 38.91459,
+      "position": [
+        763.9,
+        285.3
+      ],
+      "provinceId": "liaoning",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 1.9
+    },
+    {
+      "id": "C19",
+      "name": "青岛",
+      "adcode": "370200",
+      "unit": "青岛市",
+      "lon": 120.355173,
+      "lat": 36.082982,
+      "position": [
+        754.6,
+        339.6
+      ],
+      "provinceId": "shandong",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 2
+    },
+    {
+      "id": "C20",
+      "name": "厦门",
+      "adcode": "350200",
+      "unit": "厦门市",
+      "lon": 118.11022,
+      "lat": 24.490474,
+      "position": [
+        750.5,
+        554.4
+      ],
+      "provinceId": "fujian",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C21",
+      "name": "福州",
+      "adcode": "350100",
+      "unit": "福州市",
+      "lon": 119.306239,
+      "lat": 26.075302,
+      "position": [
+        766,
+        523.3
+      ],
+      "provinceId": "fujian",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C22",
+      "name": "南昌",
+      "adcode": "360100",
+      "unit": "南昌市",
+      "lon": 115.892151,
+      "lat": 28.676493,
+      "position": [
+        705.7,
+        483.3
+      ],
+      "provinceId": "jiangxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C23",
+      "name": "济南",
+      "adcode": "370100",
+      "unit": "济南市",
+      "lon": 117.000923,
+      "lat": 36.675807,
+      "position": [
+        705.4,
+        335.4
+      ],
+      "provinceId": "shandong",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 4.9
+    },
+    {
+      "id": "C24",
+      "name": "郑州",
+      "adcode": "410100",
+      "unit": "郑州市",
+      "lon": 113.665412,
+      "lat": 34.757975,
+      "position": [
+        661,
+        375.6
+      ],
+      "provinceId": "henan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 3.1
+    },
+    {
+      "id": "C25",
+      "name": "太原",
+      "adcode": "140100",
+      "unit": "太原市",
+      "lon": 112.549248,
+      "lat": 37.857014,
+      "position": [
+        640.4,
+        320
+      ],
+      "provinceId": "shanxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C26",
+      "name": "贵阳",
+      "adcode": "520100",
+      "unit": "贵阳市",
+      "lon": 106.713478,
+      "lat": 26.578343,
+      "position": [
+        561.8,
+        530.7
+      ],
+      "provinceId": "guizhou",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 0.9
+    },
+    {
+      "id": "C27",
+      "name": "海口",
+      "adcode": "460100",
+      "unit": "海口市",
+      "lon": 110.33119,
+      "lat": 20.031971,
+      "position": [
+        626.6,
+        646
+      ],
+      "provinceId": "hainan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C28",
+      "name": "三亚",
+      "adcode": "460200",
+      "unit": "三亚市",
+      "lon": 109.508268,
+      "lat": 18.247872,
+      "position": [
+        613.7,
+        678.2
+      ],
+      "provinceId": "hainan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C29",
+      "name": "宁波",
+      "adcode": "330200",
+      "unit": "宁波市",
+      "lon": 121.549792,
+      "lat": 29.868388,
+      "position": [
+        790.6,
+        449.5
+      ],
+      "provinceId": "zhejiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C30",
+      "name": "桂林",
+      "adcode": "450300",
+      "unit": "桂林市",
+      "lon": 110.299121,
+      "lat": 25.274215,
+      "position": [
+        621,
+        552.2
+      ],
+      "provinceId": "guangxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 12.8
+    },
+    {
+      "id": "C31",
+      "name": "喀什",
+      "adcode": "653100",
+      "unit": "喀什地区",
+      "lon": 75.989138,
+      "lat": 39.467664,
+      "position": [
+        139.6,
+        236.3
+      ],
+      "provinceId": "xinjiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C32",
+      "name": "呼和浩特",
+      "adcode": "150100",
+      "unit": "呼和浩特市",
+      "lon": 111.670801,
+      "lat": 40.818311,
+      "position": [
+        624.4,
+        266.4
+      ],
+      "provinceId": "neimenggu",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 7.2
+    },
+    {
+      "id": "C33",
+      "name": "天津",
+      "adcode": "120000",
+      "unit": "天津市",
+      "lon": 117.190182,
+      "lat": 39.125596,
+      "position": [
+        702.6,
+        290.3
+      ],
+      "provinceId": "tianjin",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C34",
+      "name": "石家庄",
+      "adcode": "130100",
+      "unit": "石家庄市",
+      "lon": 114.502461,
+      "lat": 38.045474,
+      "position": [
+        667.5,
+        314.2
+      ],
+      "provinceId": "hebei",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 1
+    },
+    {
+      "id": "C35",
+      "name": "秦皇岛",
+      "adcode": "130300",
+      "unit": "秦皇岛市",
+      "lon": 119.586579,
+      "lat": 39.942531,
+      "position": [
+        733.3,
+        270.9
+      ],
+      "provinceId": "hebei",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 1.4
+    },
+    {
+      "id": "C36",
+      "name": "大同",
+      "adcode": "140200",
+      "unit": "大同市",
+      "lon": 113.295259,
+      "lat": 40.09031,
+      "position": [
+        647.4,
+        278.1
+      ],
+      "provinceId": "shanxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C37",
+      "name": "洛阳",
+      "adcode": "410300",
+      "unit": "洛阳市",
+      "lon": 112.434468,
+      "lat": 34.663041,
+      "position": [
+        643.2,
+        378.8
+      ],
+      "provinceId": "henan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 5.2
+    },
+    {
+      "id": "C38",
+      "name": "合肥",
+      "adcode": "340100",
+      "unit": "合肥市",
+      "lon": 117.283042,
+      "lat": 31.86119,
+      "position": [
+        720.4,
+        422.9
+      ],
+      "provinceId": "anhui",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C39",
+      "name": "黄山",
+      "adcode": "341000",
+      "unit": "黄山市",
+      "lon": 118.317325,
+      "lat": 29.709239,
+      "position": [
+        741.2,
+        459.9
+      ],
+      "provinceId": "anhui",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C40",
+      "name": "南通",
+      "adcode": "320600",
+      "unit": "南通市",
+      "lon": 120.864608,
+      "lat": 32.016212,
+      "position": [
+        773.8,
+        412.4
+      ],
+      "provinceId": "jiangsu",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 4.9
+    },
+    {
+      "id": "C41",
+      "name": "温州",
+      "adcode": "330300",
+      "unit": "温州市",
+      "lon": 120.672111,
+      "lat": 28.000575,
+      "position": [
+        782.5,
+        485.4
+      ],
+      "provinceId": "zhejiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 2.8
+    },
+    {
+      "id": "C42",
+      "name": "金华",
+      "adcode": "330700",
+      "unit": "金华市",
+      "lon": 119.649506,
+      "lat": 29.089524,
+      "position": [
+        763.5,
+        468.2
+      ],
+      "provinceId": "zhejiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C43",
+      "name": "台州",
+      "adcode": "331000",
+      "unit": "台州市",
+      "lon": 121.428599,
+      "lat": 28.661378,
+      "position": [
+        792.4,
+        471.6
+      ],
+      "provinceId": "zhejiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C44",
+      "name": "南宁",
+      "adcode": "450100",
+      "unit": "南宁市",
+      "lon": 108.320004,
+      "lat": 22.82402,
+      "position": [
+        590,
+        597.7
+      ],
+      "provinceId": "guangxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 4.8
+    },
+    {
+      "id": "C45",
+      "name": "柳州",
+      "adcode": "450200",
+      "unit": "柳州市",
+      "lon": 109.411703,
+      "lat": 24.314617,
+      "position": [
+        607.2,
+        570.2
+      ],
+      "provinceId": "guangxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 2.1
+    },
+    {
+      "id": "C46",
+      "name": "海东",
+      "adcode": "630200",
+      "unit": "海东市",
+      "lon": 102.10327,
+      "lat": 36.502916,
+      "position": [
+        492.5,
+        348.4
+      ],
+      "provinceId": "qinghai",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C47",
+      "name": "西宁",
+      "adcode": "630100",
+      "unit": "西宁市",
+      "lon": 101.778916,
+      "lat": 36.623178,
+      "position": [
+        488,
+        346
+      ],
+      "provinceId": "qinghai",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C48",
+      "name": "银川",
+      "adcode": "640100",
+      "unit": "银川市",
+      "lon": 106.278179,
+      "lat": 38.46637,
+      "position": [
+        551.9,
+        312.7
+      ],
+      "provinceId": "ningxia",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 4.7
+    },
+    {
+      "id": "C49",
+      "name": "兰州",
+      "adcode": "620100",
+      "unit": "兰州市",
+      "lon": 103.823557,
+      "lat": 36.058039,
+      "position": [
+        517.1,
+        357.1
+      ],
+      "provinceId": "gansu",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 0.8
+    },
+    {
+      "id": "C50",
+      "name": "张掖",
+      "adcode": "620700",
+      "unit": "张掖市",
+      "lon": 100.455472,
+      "lat": 38.932897,
+      "position": [
+        471,
+        302.8
+      ],
+      "provinceId": "gansu",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C51",
+      "name": "酒泉",
+      "adcode": "620900",
+      "unit": "酒泉市",
+      "lon": 98.510795,
+      "lat": 39.744023,
+      "position": [
+        445,
+        286.3
+      ],
+      "provinceId": "gansu",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C52",
+      "name": "伊宁",
+      "adcode": "654000",
+      "unit": "伊犁哈萨克自治州",
+      "lon": 81.317946,
+      "lat": 43.92186,
+      "position": [
+        229.8,
+        176
+      ],
+      "provinceId": "xinjiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 3.8
+    },
+    {
+      "id": "C53",
+      "name": "绵阳",
+      "adcode": "510700",
+      "unit": "绵阳市",
+      "lon": 104.741722,
+      "lat": 31.46402,
+      "position": [
+        530.1,
+        441.7
+      ],
+      "provinceId": "sichuan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 6.1
+    },
+    {
+      "id": "C54",
+      "name": "攀枝花",
+      "adcode": "510400",
+      "unit": "攀枝花市",
+      "lon": 101.716007,
+      "lat": 26.580446,
+      "position": [
+        481,
+        530
+      ],
+      "provinceId": "sichuan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C55",
+      "name": "大理",
+      "adcode": "532900",
+      "unit": "大理白族自治州",
+      "lon": 100.225668,
+      "lat": 25.589449,
+      "position": [
+        456,
+        547
+      ],
+      "provinceId": "yunnan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 12.6
+    },
+    {
+      "id": "C56",
+      "name": "景洪",
+      "adcode": "532800",
+      "unit": "西双版纳傣族自治州",
+      "lon": 100.797941,
+      "lat": 22.001724,
+      "position": [
+        462.6,
+        611.9
+      ],
+      "provinceId": "yunnan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C57",
+      "name": "遵义",
+      "adcode": "520300",
+      "unit": "遵义市",
+      "lon": 106.937265,
+      "lat": 27.706626,
+      "position": [
+        565,
+        510.1
+      ],
+      "provinceId": "guizhou",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C58",
+      "name": "珠海",
+      "adcode": "440400",
+      "unit": "珠海市",
+      "lon": 113.553986,
+      "lat": 22.224979,
+      "position": [
+        679,
+        603.2
+      ],
+      "provinceId": "guangdong",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 5.6
+    },
+    {
+      "id": "C59",
+      "name": "汕头",
+      "adcode": "440500",
+      "unit": "汕头市",
+      "lon": 116.708463,
+      "lat": 23.37102,
+      "position": [
+        729.9,
+        577.3
+      ],
+      "provinceId": "guangdong",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 3.3
+    },
+    {
+      "id": "C60",
+      "name": "泉州",
+      "adcode": "350500",
+      "unit": "泉州市",
+      "lon": 118.589421,
+      "lat": 24.908853,
+      "position": [
+        757.3,
+        545.8
+      ],
+      "provinceId": "fujian",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 9.5
+    },
+    {
+      "id": "C61",
+      "name": "赣州",
+      "adcode": "360700",
+      "unit": "赣州市",
+      "lon": 114.940278,
+      "lat": 25.85097,
+      "position": [
+        695.9,
+        536
+      ],
+      "provinceId": "jiangxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C62",
+      "name": "梧州",
+      "adcode": "450400",
+      "unit": "梧州市",
+      "lon": 111.297604,
+      "lat": 23.474803,
+      "position": [
+        639.4,
+        583.6
+      ],
+      "provinceId": "guangxi",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 1.9
+    },
+    {
+      "id": "C63",
+      "name": "齐齐哈尔",
+      "adcode": "230200",
+      "unit": "齐齐哈尔市",
+      "lon": 123.95792,
+      "lat": 47.342081,
+      "position": [
+        766.6,
+        127.9
+      ],
+      "provinceId": "heilongjiang",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": 3.2
+    },
+    {
+      "id": "C64",
+      "name": "延吉",
+      "adcode": "222400",
+      "unit": "延边朝鲜族自治州",
+      "lon": 129.513228,
+      "lat": 42.904823,
+      "position": [
+        853.3,
+        191.5
+      ],
+      "provinceId": "jilin",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C65",
+      "name": "台北",
+      "adcode": "710000",
+      "unit": "台湾省（行政中心点）",
+      "lon": 121.509062,
+      "lat": 25.044332,
+      "position": [
+        804.5,
+        536.2
+      ],
+      "provinceId": "taiwan",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    }
+  ]
+}

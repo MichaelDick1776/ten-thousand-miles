@@ -127,17 +127,17 @@ function assertNoSecret(view, label) {
 // ───────────────────────────── A. 地图包 ─────────────────────────────
 
 group('A1 CN64 地图包');
-test('CN64 加载：64 城 / 106 边 / 颜色分布 / 连通性 / 度数 / 直径', function () {
+test('CN64 加载：65 城 / 108 边 / 颜色分布 / 连通性 / 度数 / 直径', function () {
   var raw = CN64_RAW;
   assert.strictEqual(raw.mapId, 'CN64');
   assert.strictEqual(raw.status, 'candidate');
   assert.strictEqual(CN64.status, 'candidate');
-  assert.strictEqual(CN64.cities.length, 64);
-  assert.strictEqual(CN64.edges.length, 106);
+  assert.strictEqual(CN64.cities.length, 65);
+  assert.strictEqual(CN64.edges.length, 108);
   var byColor = { red: 0, blue: 0, yellow: 0, purple: 0, green: 0 };
   CN64.edges.forEach(function (e) { byColor[e.color] += 1; });
-  assert.deepStrictEqual(byColor, { red: 22, blue: 21, yellow: 21, purple: 21, green: 21 });
-  assert.strictEqual(CN64.dealableCityIds.length, 63);
+  assert.deepStrictEqual(byColor, { red: 23, blue: 21, yellow: 22, purple: 21, green: 21 });
+  assert.strictEqual(CN64.dealableCityIds.length, 64);
   assert.strictEqual(CN64.startId, 'C01');
   assert.strictEqual(CN64.citiesById.C01.points, 0);
   assert.strictEqual(CN64.citiesById.C01.name, '北京');
@@ -171,14 +171,77 @@ test('CN64 加载：64 城 / 106 边 / 颜色分布 / 连通性 / 度数 / 直�
   assert.strictEqual(hist[1], 4);
   assert.strictEqual(hist[2], 7);
   assert.strictEqual(hist[3], 10);
-  // 所有 64 城都有坐标（候选代理坐标，见 docs/MAP-LIMITATIONS.md）、故事/插画引用
+  // 所有 65 城都有坐标（DataV 行政中心点经 Albers 投影，见 src/content/geo/cn64-coordinates.json）、故事/插画引用
   CN64.cities.forEach(function (c) {
     assert.ok(Array.isArray(c.position) && c.position.length === 2, c.id + ' 缺坐标');
     assert.ok(c.storyId && c.artId, c.id + ' 缺 storyId/artId');
   });
   // 起点不发卡：除北京外都发卡
   assert.strictEqual(CN64.dealableCityIds.indexOf('C01'), -1);
-  assert.strictEqual(CN64.totalCardPoints, 216);
+  assert.strictEqual(CN64.totalCardPoints, 219);
+});
+
+test('CN64 真实坐标：Albers 复算一致、城市点落在省界内（投影后像素空间）、C65 接入、规则层不写死城市数', function () {
+  var fs = require('fs');
+  var geoFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/content/geo/cn64-coordinates.json'), 'utf8'));
+  var proj = CN64_RAW.projection;
+  assert.strictEqual(proj.type, 'albers-equal-area-conic');
+  assert.deepStrictEqual(proj.standardParallels, [25, 47]);
+  assert.strictEqual(proj.centralMeridian, 105);
+  assert.strictEqual(proj.latitudeOfOrigin, 0);
+  assert.strictEqual(geoFile.mapId, 'CN64');
+  assert.strictEqual(geoFile.revision, CN64_RAW.revision);
+  assert.strictEqual(geoFile.cities.length, CN64_RAW.cities.length);
+  // WGS84 Albers 等面积圆锥（Snyder 公式），从经纬度复算像素坐标
+  var A6 = 6378137, F6 = 1 / 298.257223563, E2 = F6 * (2 - F6), E6 = Math.sqrt(E2), D = Math.PI / 180;
+  function qf(phi) { var s = Math.sin(phi); return (1 - E2) * (s / (1 - E2 * s * s) - (1 / (2 * E6)) * Math.log((1 - E6 * s) / (1 + E6 * s))); }
+  function mf(phi) { return Math.cos(phi) / Math.sqrt(1 - E2 * Math.pow(Math.sin(phi), 2)); }
+  var m1 = mf(25 * D), m2 = mf(47 * D), q1 = qf(25 * D), q2 = qf(47 * D), q0 = qf(0);
+  var nn = (m1 * m1 - m2 * m2) / (q2 - q1), CC = m1 * m1 + nn * q1, rho0 = A6 * Math.sqrt(CC - nn * q0) / nn;
+  function albers(lon, lat) {
+    var rho = A6 * Math.sqrt(CC - nn * qf(lat * D)) / nn, th = nn * ((lon - proj.centralMeridian) * D);
+    return [rho * Math.sin(th), rho0 - rho * Math.cos(th)];
+  }
+  var fit = proj.fit;
+  var geoById = {};
+  geoFile.cities.forEach(function (g) {
+    geoById[g.id] = g;
+    var p = albers(g.lon, g.lat);
+    var px = fit.offsetX + (p[0] - fit.minX_m) * fit.scalePxPerMeter;
+    var py = fit.offsetY + (fit.maxY_m - p[1]) * fit.scalePxPerMeter;
+    // 偏移量与 minX/maxY 按 0.1 px / 1 m 取整存入包，允许 0.15 px 误差
+    assert.ok(Math.abs(px - g.position[0]) <= 0.15 && Math.abs(py - g.position[1]) <= 0.15, g.id + ' 坐标与投影复算不一致：' + px.toFixed(2) + ',' + py.toFixed(2));
+  });
+  // 城市点在投影后的省界多边形内（使用包内 backdrop.shapes，与渲染一致）
+  var byBase = {};
+  CN64_RAW.backdrop.shapes.forEach(function (s) { var b = s.id.replace(/-\d+$/, ''); (byBase[b] = byBase[b] || []).push(s.points); });
+  function pipPts(pt, pts) {
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+      if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  CN64_RAW.cities.forEach(function (c) {
+    var g = geoById[c.id];
+    assert.ok(g && g.provinceId, c.id + ' 缺少省级归属');
+    var polys = byBase[g.provinceId] || [];
+    assert.ok(polys.some(function (pts) { return pipPts(c.position, pts); }), c.id + ' ' + c.name + ' 不在省界 ' + g.provinceId + ' 内');
+  });
+  // C65 台北：普通城市节点；两条待确定候选边
+  var c65 = CN64.citiesById.C65;
+  assert.strictEqual(c65.name, '台北');
+  assert.strictEqual(c65.artId, 'city-C65');
+  assert.strictEqual(c65.storyId, 'C65');
+  var c65Edges = CN64_RAW.edges.filter(function (e) { return e.from === 'C65' || e.to === 'C65'; });
+  assert.strictEqual(c65Edges.length, 2);
+  c65Edges.forEach(function (e) { assert.strictEqual(e.status, 'candidate-pending', 'C65 边须标注待下一批确定'); });
+  // 规则引擎不写死城市数量（64/65 字面量）
+  ['src/rules/engine.js', 'src/rules/session.js', 'src/rules/random.js'].forEach(function (rel) {
+    var src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(!/\b(64|65)\b/.test(src), rel + ' 含城市数量字面量 64/65');
+  });
 });
 
 test('CN64 出线速查与 06-Map-Notes 一致（C01 四色出口）', function () {
@@ -498,11 +561,11 @@ test('Q01 2/3/4 人开局：全员起点、0 分、三悬赏、票为零、固�
     // 个人终点互不相同
     var goals = s.players.map(function (p) { return p.goalCityId; });
     assert.strictEqual(new Set(goals).size, n);
-    // 卡片守恒：牌堆 + 三槽 + 已领 = 63 个可发卡地点，无重复
+    // 卡片守恒：牌堆 + 三槽 + 已领 = 64 个可发卡地点，无重复
     var all = s.offers.filter(Boolean).concat(s.deck).concat(s.players.reduce(function (acc, p) { return acc.concat(p.earnedCardIds); }, []));
-    assert.strictEqual(all.length, 63);
-    assert.strictEqual(new Set(all).size, 63);
-    assert.strictEqual(s.deck.length, 60);
+    assert.strictEqual(all.length, 64);
+    assert.strictEqual(new Set(all).size, 64);
+    assert.strictEqual(s.deck.length, 61);
     // 悬赏与终点独立：终点可以与悬赏同城，抽取互不影响（D03）
     // 轮转顺序：固定座位 0→1→…→n-1→0
     var cur = s;
@@ -2227,7 +2290,7 @@ test('Q49 码头至花园蓝线改绿线：原蓝票不能从码头出发，绿�
   var cnAgain = packs.loadKnown('CN64');
   assert.strictEqual(cnAgain.next.C01.blue, 'C25');
   assert.strictEqual(cnAgain.next.C25.blue, 'C01');
-  assert.strictEqual(cnAgain.revision, 'candidate-1');
+  assert.strictEqual(cnAgain.revision, 'candidate-2');
 });
 
 test('Q50 测试图设为 region 并更换区域标签与底图：正常展示新标签、故事、地标、票色、缩放数据；无中国默认文案', function () {
@@ -2432,7 +2495,7 @@ test('快照字段完整（T03）；未提交规划每步保存并可恢复；�
   });
   assert.strictEqual(snap.snapshot.rulesVersion, '1.2');
   assert.strictEqual(snap.snapshot.mapId, 'CN64');
-  assert.strictEqual(snap.snapshot.mapRevision, 'candidate-1');
+  assert.strictEqual(snap.snapshot.mapRevision, 'candidate-2');
   assert.strictEqual(snap.snapshot.offers.length, 3);
   // GO 选择后保存
   var c = sess.apply(s.state, { type: A.CHOOSE_COLOR, color: 'purple' }, ctxOf(CN64));
@@ -2725,8 +2788,8 @@ test('所有模块在无 require/module 的浏览器 <script> 环境下挂到 wi
   };
   var w = sandbox;
   var cn = w.MFJ.packs.loadKnown('CN64');
-  assert.strictEqual(cn.cities.length, 64);
-  assert.strictEqual(cn.edges.length, 106);
+  assert.strictEqual(cn.cities.length, 65);
+  assert.strictEqual(cn.edges.length, 108);
   var harbor = w.MFJ.packs.loadExact('QA-harbor', 'test-1');
   assert.strictEqual(harbor.cities.length, 6);
   // 正式清单只含非 testOnly

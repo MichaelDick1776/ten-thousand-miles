@@ -102,14 +102,14 @@ test('PWA 预缓存：构建后 sw.js 的 ASSETS 包含全部城市 Logo、fallb
   assert.ok(meta.artifacts.cityLogos && meta.artifacts.cityLogos.count === 65, 'build-manifest 记录 Logo 数量');
 });
 
-test('界面代码：城市占位不再使用 charAt(0) 首字或 glyph；地图包未加入 C65（台北节点留待下一批）', function () {
+test('界面代码：城市占位不再使用 charAt(0) 首字或 glyph；地图包含 C65 台北（artId city-C65）', function () {
   var app = read(path.join(ROOT, 'src', 'ui', 'app.js'));
   assert.ok(app.indexOf('charAt(0)') === -1, 'app.js 仍含 charAt(0)');
   assert.ok(app.indexOf('.glyph') === -1, 'app.js 仍读取 glyph');
   var cn64 = JSON.parse(read(path.join(ROOT, 'src', 'content', 'packs', 'cn64.json')));
   var ids = cn64.cities.map(function (c) { return c.artId; });
-  assert.ok(ids.indexOf('city-C65') === -1, 'CN64 不应包含 city-C65');
-  assert.strictEqual(cn64.cities.length, 64, 'CN64 城市数组保持 64');
+  assert.ok(ids.indexOf('city-C65') !== -1, 'CN64 应包含 city-C65');
+  assert.strictEqual(cn64.cities.length, 65, 'CN64 城市数组为 65');
 });
 
 console.log('\nRESULT: PASS ' + passed + ' / FAIL ' + failed);
