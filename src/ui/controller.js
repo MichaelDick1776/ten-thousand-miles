@@ -309,6 +309,11 @@
     function dispatch(action, o) {
       o = o || {};
       if (!view.state) return { ok: false, error: 'NO_GAME', reason: '没有进行中的对局' };
+      // 既有赢家：除完成本次已提交移动动画（SKIP / FINISH_ANIMATION，由动画层直接收尾）外，任何动作都不再受理
+      // （双保险；规则层同样会拒绝。尤其防止异常局面被放回 ROLL 后还能掷骰）
+      if (view.state.winner && !(action && (action.type === A.SKIP || action.type === A.FINISH_ANIMATION))) {
+        return { ok: false, error: 'ALREADY_ENDED', reason: '本局已有赢家，不能继续操作' };
+      }
       // 掷骰动画尚未揭晓前，规则不接受任何响应（重复掷骰/提前排票/选色/出发等一律拒绝且无副作用）
       if (diceBusy() && action && action.type !== A.FINISH_ANIMATION && action.type !== A.SKIP) {
         return { ok: false, error: 'DICE_ANIMATING', reason: '骰子还在滚动，请稍候' };
@@ -378,6 +383,15 @@
       view.move = null; view.diceRoll = null; view.endSummary = null;
     }
 
+    /**
+     * 旧回合的骰子展示已不属于当前回合（换人 / 原地结束 / 结算后）：清掉。
+     * 否则新回合的骰盅会继续显示上一回合的两颗旧骰面，看起来像本回合已掷出结果。
+     */
+    function clearStaleDice() {
+      var dr = view.diceRoll;
+      if (dr && view.state && dr.turnId !== view.state.turnId) view.diceRoll = null;
+    }
+
     function commitSuccess(res, savePointOverride) {
       var st = view.state;
       var sp = savePointOverride || savePointFromEffects(res || (res === null && st.phase === P.ROLL ? { effects: [{ type: 'GAME_STARTED' }] } : null));
@@ -406,6 +420,7 @@
         return;
       }
       // 其它动作成功即结束掷骰动画（例如 GO 选色在动画结束后）与提前结束面板
+      clearStaleDice();
       if (st.phase !== P.WON && st.phase !== P.DRAW) { view.endSummary = null; }
       if (st.phase === P.MOVING) {
         var s = st.lastSettlement;
@@ -868,8 +883,10 @@
       if (!view.state) return { ok: false, error: 'NO_GAME' };
       var ph = view.state.phase;
       if (ph === P.SETUP) return { ok: false, error: 'WRONG_PHASE' };
-      if (ph === P.WON || ph === P.DRAW) return { ok: false, error: 'ALREADY_ENDED', reason: '本局已经结束' };
+      if (ph === P.WON || ph === P.DRAW || view.state.winner) return { ok: false, error: 'ALREADY_ENDED', reason: '本局已经结束' };
       if (ph === P.MOVING) return { ok: false, error: 'WRONG_PHASE', reason: '棋子正在移动，请等结算完成后再结束本局' };
+      // 骰子动画未揭晓前不接受结束本局（与 dispatch 的 DICE_ANIMATING 门控一致，避免确认后静默失败）
+      if (diceBusy()) return { ok: false, error: 'DICE_ANIMATING', reason: '骰子还在滚动，请稍候' };
       if (view.modal && view.modal !== 'confirm-end') return { ok: false, error: 'MODAL_OPEN', reason: '请先关闭当前弹窗' };
       view.modal = 'confirm-end';
       refresh();
@@ -879,8 +896,13 @@
     function confirmEndGame() {
       if (!view.state) return { ok: false, error: 'NO_GAME' };
       if (view.modal !== 'confirm-end') return { ok: false, error: 'NO_CONFIRM', reason: '结束本局需要先确认' };
-      view.modal = null;
-      return dispatch({ type: A.END_GAME, reason: 'ended-by-player' });
+      var res = dispatch({ type: A.END_GAME, reason: 'ended-by-player' });
+      // 规则拒绝（如骰子动画未揭晓/阶段不允许）时保留确认框，不静默关闭
+      if (!res.ok && view.modal === null) {
+        view.modal = 'confirm-end';
+        refresh();
+      }
+      return res;
     }
 
     /** 读取提前结束的终局面板数据（含名次、总分、个人目标判定）。 */

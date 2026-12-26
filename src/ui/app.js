@@ -747,7 +747,8 @@
     var h = '<aside class="dock" aria-label="回合区">';
 
     h += '<div class="dock-head">' + seatBadge(active.seat) + '<span class="dock-title">' + esc(active.name) + '的回合</span><span class="dock-city">' + esc(active.cityName) + '</span>';
-    h += '<button type="button" class="btn-endgame" data-action="request-end-game" aria-label="结束本局（会先二次确认）"' + ((st.phase === 'WON' || st.phase === 'DRAW') ? ' disabled' : '') + '>结束本局</button></div>';
+    var endDisabled = st.phase === 'WON' || st.phase === 'DRAW' || st.phase === 'MOVING' || !!(v.diceRoll && !v.diceRoll.revealed) || !!(v.move && !v.move.done);
+    h += '<button type="button" class="btn-endgame" data-action="request-end-game" aria-label="结束本局（会先二次确认）"' + (endDisabled ? ' disabled' : '') + '>结束本局</button></div>';
 
     // 个人终点行
     if (pv.mode === 'A') {
@@ -764,11 +765,13 @@
     var gainLabel = st.phase === 'ROLL' ? '准备掷骰' : '本轮所得';
     var faces = pv.turn.roll ? pv.turn.roll : [null, null];
     var dr = v.diceRoll;
+    // 骰子展示只属于当前回合的掷骰结果：换人 / 原地结束 / 结算后不再沿用上一回合的旧骰面
+    var drLive = !!(dr && dr.turnId === st.turnId);
     var diceHtml;
-    if (dr && !dr.revealed) {
+    if (drLive && !dr.revealed) {
       diceHtml = diceRollHtml(dr);
       gainLabel = dr.stage === 'reveal' ? '骰子落定' : '骰子滚动中…';
-    } else if (dr && dr.revealed) {
+    } else if (drLive && dr.revealed) {
       diceHtml = '<div class="dice-pair" id="dicePair" data-stage="reveal" data-revealed="1" role="img" aria-label="两颗骰子结果：' + esc(faceLabel(dr.roll[0])) + '、' + esc(faceLabel(dr.roll[1])) + '">' +
         '<span class="die-slot landed" id="dieSlot0" data-die="0">' + dieFaceSvg(dr.roll[0]) + '</span>' +
         '<span class="die-slot landed" id="dieSlot1" data-die="1">' + dieFaceSvg(dr.roll[1]) + '</span>' +
