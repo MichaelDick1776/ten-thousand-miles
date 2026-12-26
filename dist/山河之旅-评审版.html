@@ -252,16 +252,18 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .dlg-list{text-align:left;font-size:14.5px;line-height:1.7;background:#F4F2E4;border-radius:12px;padding:10px 14px;margin:10px 0}
 .dlg-list b{color:#164F46}
 
-/* GO 选色 */
-.go-card{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:520px;background:#FFFCF1;border-radius:26px;padding:22px 26px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4);z-index:18;color:#203E40}
-.go-card h2{font-size:27px;font-weight:800;color:#164F46}
-.go-card p{font-size:16px;color:#526C65;margin:4px 0 14px}
-.go-colors{display:flex;gap:10px;justify-content:center}
-.go-color{width:82px;height:82px;border-radius:13px;color:#fff;font-size:17px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+/* GO 选色：非模态面板，挂在右侧票夹栏内覆盖规划/行动区（CHOOSE_GO 时不可用），不占用地图；收起为窄条，可重新展开 */
+.dock{position:relative}
+.dock .go-card{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(520px,calc(100% - 28px));background:#FFFCF1;border-radius:18px;padding:12px 14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:5;color:#203E40}
+.go-card .go-head{display:flex;align-items:center;gap:8px}
+.go-card h2{flex:1;min-width:0;font-size:19px;font-weight:800;color:#164F46;text-align:left}
+.go-card .go-collapse{height:32px;padding:0 12px;border-radius:10px;background:#E6EDE2;color:#203E40;font-size:13px;font-weight:700;flex:none}
+.go-card p{font-size:13.5px;color:#526C65;margin:6px 0 10px;text-align:left}
+.go-colors{display:flex;gap:6px}
+.go-color{flex:1 1 0;min-width:0;height:54px;border-radius:12px;color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .go-color[data-color="yellow"]{color:#513615}
-.go-color small{font-size:11px;font-weight:600;opacity:.85}
-.go-card .go-note{font-size:14px;color:#526C65;margin-top:12px}
-
+.go-card .go-note{font-size:12.5px;color:#526C65;margin:8px 0 0;text-align:center}
+.dock .go-strip{position:absolute;left:14px;right:14px;bottom:10px;height:36px;padding:0 14px;border-radius:999px;background:#203E40;color:#FFDE85;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:5}
 /* 城市介绍卡 */
 .city-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:500px;max-width:94%;background:#FFFCF1;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.4);z-index:18;color:#203E40}
 .stage[data-device="P"] .city-card{width:540px}
@@ -6200,7 +6202,6 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     var pieces = [];
     var bg = map.background || '#EFE8CC';
     pieces.push('<rect x="' + (vx - 400) + '" y="' + (vy - 400) + '" width="' + (vw + 800) + '" height="' + (vh + 800) + '" fill="' + esc(bg) + '"/>');
-    pieces.push('<rect x="' + (vx - 400) + '" y="' + (vy - 400) + '" width="' + (vw + 800) + '" height="' + (vh + 800) + '" fill="url(#mfjTexture)"/>');
     if (map.backdrop && map.backdrop.shapes && map.backdrop.shapes.length) {
       var land = map.backdrop.land || { fill: '#F1E7C8', stroke: '#B79B6B' };
       var sea = map.backdrop.water || {};
@@ -6456,7 +6457,6 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     // 可访问性：SVG 像素分辨率跟随 DPR（Retina / 2K / 4K）
     var dprVal = dpr();
     var svgHtml = '<svg class="map-svg" id="mapSvg" role="application" data-level="' + level + '" data-dpr="' + dprVal + '" aria-label="' + esc(map.name) + ' 地图，可拖动平移、滚轮或双指缩放；点城市查看介绍">' +
-      '<defs><pattern id="mfjTexture" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="5" cy="7" r="1" fill="#9c815d" opacity=".14"/><circle cx="31" cy="29" r=".8" fill="#9c815d" opacity=".14"/></pattern></defs>' +
       '<g id="mapViewport" transform="' + viewT + '">' +
       pieces.join('') +
       '<g class="edge-layer" data-level="' + level + '">' + edgeBase.join('') + '</g>' +
@@ -6674,6 +6674,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     var secondary = secondaryAction(v, pv, animating);
     if (secondary) h += '<button type="button" class="btn-link" data-action="' + secondary.action + '"' + (secondary.disabled ? ' disabled' : '') + '>' + esc(secondary.label) + '</button>';
     else h += '<div class="dock-foot"></div>';
+    h += renderGoPanel(v, pv);
     h += '</aside>';
     return h;
   }
@@ -6747,22 +6748,36 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     return null;
   }
 
+  // ── GO 选色面板（非模态）──
+  // 挂在右侧票夹栏内（覆盖其规划/提示/行动区，CHOOSE_GO 时这些区域均不可用），不占用地图；收起后为可重新展开的窄条。
+  // 收起态只在 CHOOSE_GO 阶段内保留，离开该阶段即复位；逐颗选色（choose:c）逻辑不变。
+  var goPanelCollapsed = false;
+  function renderGoPanel(v, pv) {
+    var st = v.state;
+    var dr = v.diceRoll;
+    var animating = !!(dr && !dr.revealed);
+    if (st.phase !== 'CHOOSE_GO') { goPanelCollapsed = false; return ''; }
+    // 动画揭晓之后才出现；有弹窗时让位给弹窗
+    if (v.modal || animating) return '';
+    var gos = (pv.turn.goSelections || []);
+    var left = pv.turn.pendingGo;
+    if (goPanelCollapsed) {
+      return '<button type="button" class="go-strip" data-action="go-expand" aria-expanded="false">掷到 GO · 还要选 ' + left + ' 张 · 展开</button>';
+    }
+    var h = '<section class="go-card" id="goPanel" aria-label="GO 选色">';
+    h += '<div class="go-head"><h2>掷到了 GO！</h2><button type="button" class="go-collapse" data-action="go-collapse" aria-expanded="true" aria-controls="goPanel">收起</button></div>';
+    h += '<p>第 ' + (gos.length + 1) + ' 次选色 · 还要选 ' + left + ' 张' + (gos.length ? '（已选：' + gos.map(function (c) { return COLOR_SYM[c] + COLOR_ZH[c]; }).join('、') + '）' : '') + '</p><div class="go-colors">';
+    COLORS.forEach(function (c) {
+      h += '<button type="button" class="go-color" data-color="' + c + '" data-action="choose:' + c + '" style="background:' + COLOR_HEX[c] + ';color:' + COLOR_TEXT_ON[c] + '" aria-label="选择' + COLOR_ZH[c] + '票">' + COLOR_SYM[c] + ' ' + COLOR_ZH[c] + '</button>';
+    });
+    h += '</div><p class="go-note">选好后直接放入票夹</p></section>';
+    return h;
+  }
+
   // ── 覆盖层 ──
   function renderOverlays(v, pv) {
     var st = v.state;
-    var dr = v.diceRoll;
     var h = '';
-    var animating = !!(dr && !dr.revealed);
-    // GO 选色：动画揭晓之后才出现；逐次选色（GO,GO 两次）
-    if (st.phase === 'CHOOSE_GO' && !v.modal && !animating) {
-      var gos = (pv.turn.goSelections || []);
-      h += '<section class="go-card" role="dialog" aria-modal="true" aria-label="GO 选色">';
-      h += '<h2>掷到了 GO！</h2><p>第 ' + (gos.length + 1) + ' 次选色 · 还要选 ' + pv.turn.pendingGo + ' 张' + (gos.length ? '（已选：' + gos.map(function (c) { return COLOR_SYM[c] + COLOR_ZH[c]; }).join('、') + '）' : '') + '</p><div class="go-colors">';
-      COLORS.forEach(function (c) {
-        h += '<button type="button" class="go-color" data-color="' + c + '" data-action="choose:' + c + '" style="background:' + COLOR_HEX[c] + ';color:' + COLOR_TEXT_ON[c] + '" aria-label="选择' + COLOR_ZH[c] + '票">' + COLOR_SYM[c] + ' ' + COLOR_ZH[c] + '</button>';
-      });
-      h += '</div><p class="go-note">选好后直接放入票夹</p></section>';
-    }
     if (v.modal === 'arrival') {
       var s = st.lastSettlement;
       if (st.phase === 'WON' && st.winner) {
@@ -6974,6 +6989,8 @@ button.goal-row.secret{color:#164F46;font-weight:750}
       case 'skip-dice': ctrl.skipDice(); render(); break;
       case 'pick': if (!(v.diceRoll && !v.diceRoll.revealed)) ctrl.pickColor(arg); render(); break;
       case 'choose': if (!(v.diceRoll && !v.diceRoll.revealed)) ctrl.chooseColor(arg); render(); break;
+      case 'go-collapse': goPanelCollapsed = true; if (pendingFocusAction) pendingFocusAction = 'go-expand'; render(); break;
+      case 'go-expand': goPanelCollapsed = false; if (pendingFocusAction) pendingFocusAction = 'go-collapse'; render(); break;
       case 'undo': ctrl.undo(); render(); break;
       case 'clear': ctrl.clearPlan(); render(); break;
       case 'hint': ctrl.cycleHint(); render(); break;

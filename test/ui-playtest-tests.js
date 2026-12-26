@@ -532,6 +532,25 @@ function checkDomResult(d) {
   eq(d.go_second.label, '两颗骰子结果：GO、GO', '揭晓后的骰面保留为 GO、GO');
   eq(d.go_extra, { ok: false, err: 'WRONG_PHASE' }, '多选一次 GO 被拒');
 
+  // 2b) GO 面板：非模态面板挂在右侧票夹栏内，与地图区零重叠；收起为窄条，可重新展开，选色流程不变
+  assertTrue(d.go_geom && d.go_geom.inDock, 'GO 面板应位于右侧票夹栏内');
+  eq(d.go_geom.mapOverlap, 0, 'GO 展开面板与地图区零重叠（不遮挡地图）');
+  assertTrue(d.go_geom && d.go_geom.modal === null, 'GO 面板不应是 aria-modal 遮罩');
+  eq(d.go_collapsed.card, false, '收起后不再显示展开卡');
+  eq(d.go_collapsed.strip, true, '收起后显示窄条');
+  assertTrue(d.go_collapsed.stripH <= 40, '窄条高度应 ≤ 40px，实际 ' + d.go_collapsed.stripH);
+  eq(d.go_collapsed.inDock, true, '窄条位于右侧票夹栏内');
+  eq(d.go_collapsed.mapOverlap, 0, '窄条与地图区零重叠');
+  eq(d.go_collapsed.expanded, 'false', '窄条 aria-expanded=false');
+  eq(d.go_collapsed.focus, 'go-expand', '键盘/程序收起后焦点落在窄条上');
+  eq(d.go_collapsed.pending, 2, '收起不改待选数');
+  eq(d.go_collapsed.sel, [], '收起不改已选色');
+  eq(d.go_collapsed.phase, 'CHOOSE_GO', '收起仍停在 CHOOSE_GO');
+  eq(d.go_expanded.card, true, '重新展开后显示 GO 选色卡');
+  eq(d.go_expanded.strip, false, '展开后窄条消失');
+  eq(d.go_expanded.colors, 5, '展开后五色可选');
+  eq(d.go_expanded.pending, 2, '展开不改待选数');
+
   // 3) 出发才扣票
   eq(d.tickets_before.phase, 'PLAN', '掷骰后为 PLAN');
   eq(d.tickets_before.stateTickets, '1,1,0,0,0', '掷骰后手票 蓝1红1');

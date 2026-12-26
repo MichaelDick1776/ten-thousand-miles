@@ -239,16 +239,18 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .dlg-list{text-align:left;font-size:14.5px;line-height:1.7;background:#F4F2E4;border-radius:12px;padding:10px 14px;margin:10px 0}
 .dlg-list b{color:#164F46}
 
-/* GO 选色 */
-.go-card{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:520px;background:#FFFCF1;border-radius:26px;padding:22px 26px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4);z-index:18;color:#203E40}
-.go-card h2{font-size:27px;font-weight:800;color:#164F46}
-.go-card p{font-size:16px;color:#526C65;margin:4px 0 14px}
-.go-colors{display:flex;gap:10px;justify-content:center}
-.go-color{width:82px;height:82px;border-radius:13px;color:#fff;font-size:17px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+/* GO 选色：非模态面板，挂在右侧票夹栏内覆盖规划/行动区（CHOOSE_GO 时不可用），不占用地图；收起为窄条，可重新展开 */
+.dock{position:relative}
+.dock .go-card{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(520px,calc(100% - 28px));background:#FFFCF1;border-radius:18px;padding:12px 14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:5;color:#203E40}
+.go-card .go-head{display:flex;align-items:center;gap:8px}
+.go-card h2{flex:1;min-width:0;font-size:19px;font-weight:800;color:#164F46;text-align:left}
+.go-card .go-collapse{height:32px;padding:0 12px;border-radius:10px;background:#E6EDE2;color:#203E40;font-size:13px;font-weight:700;flex:none}
+.go-card p{font-size:13.5px;color:#526C65;margin:6px 0 10px;text-align:left}
+.go-colors{display:flex;gap:6px}
+.go-color{flex:1 1 0;min-width:0;height:54px;border-radius:12px;color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .go-color[data-color="yellow"]{color:#513615}
-.go-color small{font-size:11px;font-weight:600;opacity:.85}
-.go-card .go-note{font-size:14px;color:#526C65;margin-top:12px}
-
+.go-card .go-note{font-size:12.5px;color:#526C65;margin:8px 0 0;text-align:center}
+.dock .go-strip{position:absolute;left:14px;right:14px;bottom:10px;height:36px;padding:0 14px;border-radius:999px;background:#203E40;color:#FFDE85;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:5}
 /* 城市介绍卡 */
 .city-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:500px;max-width:94%;background:#FFFCF1;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.4);z-index:18;color:#203E40}
 .stage[data-device="P"] .city-card{width:540px}
