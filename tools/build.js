@@ -55,6 +55,7 @@ var SHARED_SCRIPTS = [
   'src/content/packs.js',
   'src/rules/session.js',
   'src/ui/lod.js',
+  'src/ui/route-geometry.js',
   'src/ui/controller.js',
   'src/ui/app.js'
 ];

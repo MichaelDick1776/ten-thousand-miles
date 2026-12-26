@@ -516,6 +516,18 @@
     var degrees = Object.create(null);
     cityOrder.forEach(function (id) { degrees[id] = degree[id]; });
 
+    // 显示层路线折线（可选；只供渲染，规则引擎只读 edges）：只保留形状合法的条目，缺失的边由界面画直线
+    var edgeGeometry = [];
+    if (Array.isArray(pkg.edgeGeometry)) {
+      pkg.edgeGeometry.forEach(function (g) {
+        if (!isPlainObject(g) || typeof g.from !== 'string' || typeof g.to !== 'string' || !Array.isArray(g.path) || g.path.length < 2) return;
+        var pathOk = g.path.every(function (p) {
+          return Array.isArray(p) && p.length === 2 && typeof p[0] === 'number' && typeof p[1] === 'number' && isFinite(p[0]) && isFinite(p[1]);
+        });
+        if (pathOk) edgeGeometry.push({ from: g.from, to: g.to, path: g.path.map(function (p) { return [p[0], p[1]]; }) });
+      });
+    }
+
     var map = {
       schemaVersion: pkg.schemaVersion,
       mapId: pkg.mapId,
@@ -535,6 +547,7 @@
       dealableCityIds: dealable.slice(),
       edges: edgeList,
       edgesByPair: edgesByPair,
+      edgeGeometry: edgeGeometry,  // 显示用折线（from→to，地图坐标）；规则引擎不读取
       next: next,                 // 邻接索引 next[cityId][color] -> neighborId | null（双向）
       degrees: degrees,
       pointsByCity: pointsByCity,

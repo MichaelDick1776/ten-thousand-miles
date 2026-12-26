@@ -958,7 +958,8 @@
     /**
      * 生成与 DOM 无关的渲染数据：
      *   cities: [{id,name,x,y,labelAnchor,points,isStart,isOffer,offerFocus,isCurrent:[seat],isTail,isLegalStop,legalColor,isVisited,onPath,onConfirmedPath,flags:[seat]}]
-     *   edges:  [{from,to,color,x1,y1,x2,y2,active(已选路线),confirmed(已确认),highlight(提示3级合法下一站)}]
+     *   edges:  [{from,to,color,x1,y1,x2,y2,path(显示折线，从 from 到 to；缺省为直线),active(已选路线),confirmed(已确认),highlight(提示3级合法下一站)}]
+     *   edgeGeom: {"from\0to": path}（规划段按行进方向取折线；只读显示数据）
      *   pieces: [{seat,playerIndex,cityId,x,y,sameCityIndex,sameCityCount,isActive}]
      *   offers: 3 槽（null = 已领完）
      *   route:  {path, planColors, confirmedPath, tailCityId, showingConfirmed, animPath}
@@ -1037,6 +1038,11 @@
         planPairColor[pk] = planSegColors[ps] || null;
         planPairColor[planPath[ps + 1] + '\u0000' + planPath[ps]] = planSegColors[ps] || null;
       }
+      var geomByPair = Object.create(null);
+      (map.edgeGeometry || []).forEach(function (g) {
+        geomByPair[g.from + '\u0000' + g.to] = g.path;
+        geomByPair[g.to + '\u0000' + g.from] = g.path.slice().reverse();
+      });
       var edges = map.edges.map(function (e) {
         var a = map.citiesById[e.from], b = map.citiesById[e.to];
         var key = e.from + '\u0000' + e.to;
@@ -1048,12 +1054,14 @@
         return {
           from: e.from, to: e.to, color: e.color,
           x1: a.position[0], y1: a.position[1], x2: b.position[0], y2: b.position[1],
+          // 显示折线（从 from 到 to）；没有几何时退回直线，保证每条边都有可画路径
+          path: geomByPair[key] || [[a.position[0], a.position[1]], [b.position[0], b.position[1]]],
           active: !!plannedPairs[key], confirmed: !!confirmedPairs[key], highlight: highlight,
           plan: Object.prototype.hasOwnProperty.call(planPairColor, key)
         };
       });
       return {
-        cities: cities, edges: edges, pieces: pieces, offers: pv.offers, animCityId: animCityId,
+        cities: cities, edges: edges, edgeGeom: geomByPair, pieces: pieces, offers: pv.offers, animCityId: animCityId,
         route: {
           path: path.slice(), planColors: (route.planColors || []).slice(), confirmedPath: cp.slice(),
           tailCityId: route.tailCityId,

@@ -24,6 +24,13 @@
   var BUILD = (MFJ.version && MFJ.version.BUILD) || 'dev';
   var RULES_VERSION = (MFJ.version && MFJ.version.RULES_VERSION) || '1.2';
   var LOD = MFJ.lod;
+  var RG = MFJ.routeGeometry;
+  // 折线点串（地图坐标）；路线只画 polyline，必须 fill="none"
+  function polyPts(P) { return P.map(function (p) { return p[0] + ',' + p[1]; }).join(' '); }
+  // 按行进方向取一段的显示折线（from→to 的几何不存在时退回直线）
+  function segPath(d, fromId, toId, ca, cb) {
+    return (d.edgeGeom && d.edgeGeom[fromId + '\u0000' + toId]) || [[ca.x, ca.y], [cb.x, cb.y]];
+  }
   var COLORS = ['red', 'blue', 'yellow', 'purple', 'green'];
   var COLOR_HEX = { red: '#C44D41', blue: '#246BA9', yellow: '#F5C13E', purple: '#794B96', green: '#208263' };
   var COLOR_TEXT_ON = { red: '#fff', blue: '#fff', yellow: '#513615', purple: '#fff', green: '#fff' };
@@ -480,10 +487,11 @@
       var cls = 'edge' + (isActive ? ' active' : '') + (e.confirmed ? ' confirmed' : '') + (isPlan ? ' plan' : '') + (e.highlight ? ' highlight' : '') + (vis ? '' : ' offview');
       // 淡化的完整彩色路网：全局档整体 opacity 0.38；换档/缩放时不改几何，只随缩放保持屏幕恒定线宽
       var baseW = dense ? 6.4 : 9;
+      var basePts = polyPts(e.path);
       edgeBase.push('<g class="' + cls + '" data-edge="' + esc(e.from + '-' + e.to) + '" data-color="' + esc(e.color) + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '">' +
-        '<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="#FFF8DD" stroke-width="' + (baseW + 6) + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
-        '<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="' + col + '" stroke-width="' + baseW + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
-        '<line class="edge-dash" x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 8" stroke-linecap="round" opacity="0.85" vector-effect="non-scaling-stroke"/>' +
+        '<polyline points="' + basePts + '" fill="none" stroke="#FFF8DD" stroke-width="' + (baseW + 6) + '" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+        '<polyline points="' + basePts + '" fill="none" stroke="' + col + '" stroke-width="' + baseW + '" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+        '<polyline class="edge-dash" points="' + basePts + '" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" vector-effect="non-scaling-stroke"/>' +
         '</g>');
     });
     // 规划线（已选票序，含顺序编号）：所有档位都位于最上层路线，颜色/浅衬边/线内虚线按 V8；编号徽标随缩放保持屏幕大小
@@ -495,11 +503,14 @@
       var ca = byId[routePath[si]], cb = byId[routePath[si + 1]];
       if (!ca || !cb) continue;
       var cc = COLOR_HEX[planColors[si]] || '#FFB535';
-      var mx = (ca.x + cb.x) / 2, my = (ca.y + cb.y) / 2;
+      var segP = segPath(d, routePath[si], routePath[si + 1], ca, cb);
+      var segPts = polyPts(segP);
+      var mid = RG.pathMidpoint(segP);
+      var mx = mid[0], my = mid[1];
       edgeActive.push('<g class="plan-seg" data-step="' + (si + 1) + '" data-color="' + esc(planColors[si] || '') + '">' +
-        '<line x1="' + ca.x + '" y1="' + ca.y + '" x2="' + cb.x + '" y2="' + cb.y + '" stroke="#FFE7A3" stroke-width="17" stroke-linecap="round" opacity="0.95" vector-effect="non-scaling-stroke"/>' +
-        '<line x1="' + ca.x + '" y1="' + ca.y + '" x2="' + cb.x + '" y2="' + cb.y + '" stroke="' + cc + '" stroke-width="11.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
-        '<line x1="' + ca.x + '" y1="' + ca.y + '" x2="' + cb.x + '" y2="' + cb.y + '" stroke="#FFFDF2" stroke-width="2.6" stroke-dasharray="7 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+        '<polyline points="' + segPts + '" fill="none" stroke="#FFE7A3" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" vector-effect="non-scaling-stroke"/>' +
+        '<polyline points="' + segPts + '" fill="none" stroke="' + cc + '" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+        '<polyline points="' + segPts + '" fill="none" stroke="#FFFDF2" stroke-width="2.6" stroke-dasharray="7 7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
         '<g class="plan-step" data-step="' + (si + 1) + '" transform="translate(' + mx.toFixed(1) + ' ' + my.toFixed(1) + ') scale(' + inv.toFixed(4) + ')">' +
         '<circle r="11" fill="#FFFFFF" stroke="' + cc + '" stroke-width="3.2"/><text y="4.2" text-anchor="middle" font-size="12.5" font-weight="850" fill="#203E40">' + (si + 1) + '</text></g>' +
         '</g>');
@@ -570,7 +581,8 @@
     for (var pi = 0; pi + 1 < routePath.length; pi++) {
       var pa = byId[routePath[pi]], pb = byId[routePath[pi + 1]];
       if (!pa || !pb) continue;
-      var pmx = (pa.x + pb.x) / 2, pmy = (pa.y + pb.y) / 2, pr = 13 * inv;
+      var pp = segPath(d, routePath[pi], routePath[pi + 1], pa, pb);
+      var ppm = RG.pathMidpoint(pp), pmx = ppm[0], pmy = ppm[1], pr = 13 * inv;
       markerObs.push({ x0: pmx - pr, y0: pmy - pr, x1: pmx + pr, y1: pmy + pr });
     }
     // ── 省级底图名称（数据驱动）：全局档只显示屏幕面积够大的省；区域档显示视口内的省；近景档全部隐藏（避免遮挡城市点与路线）。

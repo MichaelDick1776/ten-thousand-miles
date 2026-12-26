@@ -2,14 +2,14 @@
   "buildId": "mfj-1.2.0-rule-engine",
   "version": "1.2.0",
   "rulesVersion": "1.2",
-  "generatedAt": "2026-12-26T10:11:05.275Z",
+  "generatedAt": "2026-12-26T10:17:45.614Z",
   "artifacts": {
     "review": {
       "dir": "dist/review/index.html",
       "single": "dist/山河之旅-评审版.html",
-      "bytes": 518130,
-      "sha256": "566bbb884ecf7b5aea5be9dbd0ead43eb515db952707b84f0c960c3903341869",
-      "gzipBytes": 145896,
+      "bytes": 556752,
+      "sha256": "55255c76072a5cdf5ca225dbf075f2d477f9a8b7bd78f2956d3ef25a536e96e2",
+      "gzipBytes": 159209,
       "packs": [
         {
           "file": "cn64.json",
@@ -34,9 +34,9 @@
     "release": {
       "dir": "dist/release/index.html",
       "single": "dist/山河之旅.html",
-      "bytes": 482986,
-      "sha256": "d623e991d54acc35d23f5ce41b03173d657e19f5d67320311bc4c281cb0876b6",
-      "gzipBytes": 134901,
+      "bytes": 521608,
+      "sha256": "ff3aad340fb1c4d12f02bbfe7d10b49b3efc5eee45ab17be9abd1c50a82c3416",
+      "gzipBytes": 148145,
       "packs": [
         {
           "file": "cn64.json",
@@ -48,7 +48,7 @@
     },
     "pwa": {
       "dir": "dist/release-pwa/",
-      "cache": "mfj-1.2.0-38e70dc81a",
+      "cache": "mfj-1.2.0-e65cf8cdea",
       "assets": [
         "index.html",
         "manifest.webmanifest",
@@ -56,7 +56,7 @@
         "icon-192.png",
         "icon-512.png"
       ],
-      "bytes": 483275
+      "bytes": 521897
     }
   }
 }
