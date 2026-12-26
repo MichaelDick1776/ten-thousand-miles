@@ -10,7 +10,7 @@
  *   dist/山河之旅-评审版.html            评审包单文件（同上，便于直接发给测试）
  *   dist/release/index.html             正式发行包（仅 CN64 数据；无任何测试/注入代码或数据）
  *   dist/山河之旅.html                   正式发行包单文件
- *   dist/release-pwa/                   iPad 同源 HTTPS 离线安装版：index.html + manifest.webmanifest + sw.js + icons
+ *   dist/release-pwa/                   iPad 同源 HTTPS 离线安装版：index.html + manifest.webmanifest + sw.js + icons + assets/city-logos/
  *
  * 构建注入：window.MFJ_BUILD_REVIEW (true/false)、版本号、构建标识；HTML <title> 与设置页页脚显示。
  * 所有脚本/样式/数据全部内联；不引用远程 url，不内联 frames/ 参考图。
@@ -24,6 +24,8 @@ var crypto = require('crypto');
 var ROOT = path.join(__dirname, '..');
 var SRC = path.join(ROOT, 'src');
 var DIST = path.join(ROOT, 'dist');
+var LOGO_DIR = path.join(SRC, 'assets', 'city-logos'); // 城市 Logo 资源（只读源，构建时复制/内联）
+var LOGO_URL_BASE = 'assets/city-logos/';          // PWA 中的相对地址（随 SW 预缓存）
 
 var version = require(path.join(SRC, 'version.js'));
 
@@ -55,6 +57,7 @@ var SHARED_SCRIPTS = [
   'src/content/packs.js',
   'src/rules/session.js',
   'src/ui/lod.js',
+  'src/ui/city-logos.js',
   'src/ui/route-geometry.js',
   'src/ui/controller.js',
   'src/ui/app.js'
@@ -73,6 +76,42 @@ function scriptTag(rel) {
 
 function inlineJsonTag(name, data) {
   return '<script>window.MFJ_RAW_PACKS = window.MFJ_RAW_PACKS || {}; window.MFJ_RAW_PACKS[' + safeJson(name) + '] = ' + safeJson(data) + ';</script>';
+}
+
+// ───────────── 城市 Logo（离线资源；清单驱动，不写死任何城市） ─────────────
+
+/** 读取 src/assets/city-logos：manifest + 全部 SVG + fallback 图标（只读）。 */
+function readLogoSource() {
+  var manifest = JSON.parse(fs.readFileSync(path.join(LOGO_DIR, 'manifest.json'), 'utf8'));
+  var names = manifest.assets.map(function (a) { return a.file; });
+  names.push(manifest.fallback.file);
+  names = names.filter(function (f, i) { return names.indexOf(f) === i; });
+  var files = names.map(function (f) { return { file: f, text: fs.readFileSync(path.join(LOGO_DIR, f), 'utf8') }; });
+  files.push({ file: 'manifest.json', text: fs.readFileSync(path.join(LOGO_DIR, 'manifest.json'), 'utf8') });
+  var sha = sha256(files.map(function (f) { return f.file + '\n' + f.text; }).join('\u0000'));
+  return { manifest: manifest, files: files, sha: sha };
+}
+
+/**
+ * 运行时载荷 window.MFJ_CITY_LOGOS：artId → href。
+ * 正式包 / 评审包：SVG 以 base64 data URL 内联（单文件 HTML 可离线）；PWA：相对地址 assets/city-logos/（随 SW 预缓存）。
+ */
+function logoPayload(mode, src) {
+  src = src || readLogoSource();
+  var m = src.manifest;
+  var text = {};
+  src.files.forEach(function (f) { text[f.file] = f.text; });
+  function hrefOf(file) {
+    if (mode === 'pwa') return LOGO_URL_BASE + file;
+    return 'data:image/svg+xml;base64,' + Buffer.from(text[file], 'utf8').toString('base64');
+  }
+  return {
+    schemaVersion: m.schemaVersion,
+    designVersion: m.designVersion,
+    viewBox: m.canvas.viewBox,
+    fallback: { file: m.fallback.file, href: hrefOf(m.fallback.file) },
+    assets: m.assets.map(function (a) { return { artId: a.artId, cityId: a.cityId, name: a.name, file: a.file, href: hrefOf(a.file) }; })
+  };
 }
 
 function buildHtml(mode, opts) {
@@ -119,6 +158,7 @@ function buildHtml(mode, opts) {
   rawPacks.forEach(function (p) { head.push(inlineJsonTag(p.name, p.data)); });
   var bootPacks = '<script>(function(){var rp=window.MFJ_RAW_PACKS||{};window.MFJ.rawPacks=rp;})();</script>';
   head.push(bootPacks);
+  head.push('<script>window.MFJ_CITY_LOGOS = ' + safeJson(logoPayload(mode)) + ';</script>');
 
   // 公共脚本
   SHARED_SCRIPTS.forEach(function (rel) { head.push(scriptTag(rel)); });
@@ -181,18 +221,26 @@ function pngIcon(size, seedColor) {
   return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
 }
 
+function pwaCacheName(pwaHtml, logoSha) {
+  return 'mfj-' + version.VERSION + '-' + sha256(pwaHtml + version.BUILD + logoSha).slice(0, 10);
+}
+
 function buildPwa(releaseHtml, releaseSha) {
   var dir = OUT.pwaDir;
   ensureDir(dir);
+  var logos = readLogoSource();
   // PWA index 基于正式包内容，但额外加 manifest 链接、apple-touch-icon、SW 注册与 MFJ_PWA 标记
   var pwa = buildHtml('pwa');
   var pwaHtml = pwa.html;
   fs.writeFileSync(path.join(dir, 'index.html'), pwaHtml);
   fs.writeFileSync(path.join(dir, 'icon-192.png'), pngIcon(192));
   fs.writeFileSync(path.join(dir, 'icon-512.png'), pngIcon(512));
-  var assets = ['index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png'];
-  // 版本化缓存名含构建标识 + 内容哈希
-  var cacheName = 'mfj-' + version.VERSION + '-' + sha256(pwaHtml + version.BUILD).slice(0, 10);
+  ensureDir(path.join(dir, 'assets'));
+  ensureDir(path.join(dir, 'assets', 'city-logos'));
+  logos.files.forEach(function (f) { fs.writeFileSync(path.join(dir, 'assets', 'city-logos', f.file), f.text); });
+  var assets = ['index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png'].concat(logos.files.map(function (f) { return 'assets/city-logos/' + f.file; }));
+  // 版本化缓存名含构建标识 + 内容哈希（含城市 Logo 资源哈希，资源变化即换缓存）
+  var cacheName = pwaCacheName(pwaHtml, logos.sha);
   var manifest = {
     name: '山河之旅 · 我的第一段旅程',
     short_name: '山河之旅',
@@ -255,7 +303,8 @@ function build() {
     artifacts: {
       review: { dir: 'dist/review/index.html', single: 'dist/山河之旅-评审版.html', bytes: Buffer.byteLength(review.html), sha256: review.sha, gzipBytes: require('zlib').gzipSync(review.html, { level: 9 }).length, packs: review.manifest },
       release: { dir: 'dist/release/index.html', single: 'dist/山河之旅.html', bytes: Buffer.byteLength(release.html), sha256: release.sha, gzipBytes: require('zlib').gzipSync(release.html, { level: 9 }).length, packs: release.manifest },
-      pwa: { dir: 'dist/release-pwa/', cache: pwa.cacheName, assets: pwa.assets, bytes: fs.statSync(path.join(OUT.pwaDir, 'index.html')).size }
+      pwa: { dir: 'dist/release-pwa/', cache: pwa.cacheName, assets: pwa.assets, bytes: fs.statSync(path.join(OUT.pwaDir, 'index.html')).size },
+      cityLogos: { source: 'src/assets/city-logos', count: logoCount(), fallback: 'fallback-map-pin.svg', sha256: readLogoSource().sha }
     }
   };
   fs.writeFileSync(path.join(DIST, 'build-manifest.json'), JSON.stringify(meta, null, 2) + '\n');
@@ -269,7 +318,8 @@ function check() {
   var release = buildHtml('release');
   var pwa = buildHtml('pwa');
   var pwaHtml = pwa.html;
-  var cacheName = 'mfj-' + version.VERSION + '-' + sha256(pwaHtml + version.BUILD).slice(0, 10);
+  var logos = readLogoSource();
+  var cacheName = pwaCacheName(pwaHtml, logos.sha);
   var expected = [
     { path: OUT.reviewDir, kind: 'text', value: review.html },
     { path: OUT.reviewSingle, kind: 'text', value: review.html },
@@ -281,6 +331,7 @@ function check() {
     { path: path.join(OUT.pwaDir, 'icon-192.png'), kind: 'exists' },
     { path: path.join(OUT.pwaDir, 'icon-512.png'), kind: 'exists' }
   ];
+  logos.files.forEach(function (f) { expected.push({ path: path.join(OUT.pwaDir, 'assets', 'city-logos', f.file), kind: 'text', value: f.text }); });
   var problems = [];
   expected.forEach(function (e) {
     if (!fs.existsSync(e.path)) { problems.push('缺少产物 ' + path.relative(ROOT, e.path)); return; }
@@ -309,4 +360,6 @@ if (require.main === module) {
   console.log('  pwa            ' + OUT.pwaDir + '  cache=' + meta.artifacts.pwa.cache);
 }
 
-module.exports = { build: build, check: check, buildHtml: buildHtml, OUT: OUT, REVIEW_ONLY_SCRIPTS: REVIEW_ONLY_SCRIPTS, REVIEW_ONLY_PACKS: REVIEW_ONLY_PACKS, SHARED_SCRIPTS: SHARED_SCRIPTS };
+function logoCount() { return readLogoSource().manifest.assets.length; }
+
+module.exports = { build: build, check: check, buildHtml: buildHtml, readLogoSource: readLogoSource, logoPayload: logoPayload, OUT: OUT, REVIEW_ONLY_SCRIPTS: REVIEW_ONLY_SCRIPTS, REVIEW_ONLY_PACKS: REVIEW_ONLY_PACKS, SHARED_SCRIPTS: SHARED_SCRIPTS };

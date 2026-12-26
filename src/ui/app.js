@@ -9,7 +9,7 @@
  * 本版（家长试玩修复批次）要点：
  *   - 离线条状中国底图（由地图包 backdrop 数据驱动），与节点/路线/棋子共用 #mapViewport 单一变换
  *   - 两颗骰子同掷：内联 SVG 骰子 + CSS/JS 离线滚动落地动画（rAF 驱动 controller.tickDice），播完才同时显示结果
- *   - 三档地图细节（全局/区域/近景）：按缩放比 + 阈值缓冲换档；标签避让；近景地标按视口按需创建（缺失时用首字占位）
+ *   - 三档地图细节（全局/区域/近景）：按缩放比 + 阈值缓冲换档；标签避让；近景地标按视口按需创建（城市 Logo 来自 city-logos 清单；缺失时用 fallback 图标 + 完整城市名）
  *   - 地图手势：鼠标/单指拖动平移、滚轮平移（Ctrl/⌘+滚轮或触控板捏合缩放）、双指捏合以两指中点为锚点缩放并跟随中点平移
  *   - 结束本局：常驻入口 + 二次确认 → 终局面板（赢家/名次/总分/个人目标判定；个人目标 0 分；保留存档）
  *   - 2K/4K 与 Retina：矢量 SVG + CSS 缩放，舞台可放大到 >1；devicePixelRatio 感知（仅用于把 SVG 像素分辨率贴近物理像素与测量）
@@ -25,6 +25,7 @@
   var RULES_VERSION = (MFJ.version && MFJ.version.RULES_VERSION) || '1.2';
   var LOD = MFJ.lod;
   var RG = MFJ.routeGeometry;
+  var CL = MFJ.cityLogos;      // 城市 Logo 登记（artId -> 正式 SVG；见 src/ui/city-logos.js）
   // 折线点串（地图坐标）；路线只画 polyline，必须 fill="none"
   function polyPts(P) { return P.map(function (p) { return p[0] + ',' + p[1]; }).join(' '); }
   // 按行进方向取一段的显示折线（from→to 的几何不存在时退回直线）
@@ -73,7 +74,7 @@
   var pendingOverwrite = false; // 设置页：存在上一局记录时点“开始旅行”先弹覆盖确认
   var pendingEndGame = false;   // 常驻“结束本局”二次确认
   var lodLevel = 'global';      // 当前三档档位（全局/区域/近景），由 controller.setMapView 同步
-  var landmarkCache = {};       // 近景地标（按需创建）：artId -> { img | glyph } —— 只保存已解码的本地资源
+  var landmarkCache = {};       // 近景地标（按需创建）：artId -> { asset | fallbackHref | name } —— 只保存已解码的本地资源
   var imgDecode = {};           // artId -> 'pending' | 'ok' | 'fail'（按需解码状态）
   var mapViewportSnapshot = null;
   var lastStageScaleApplied = 0;
@@ -310,6 +311,17 @@
     return parts.join('。');
   }
 
+  // 城市图形（统一入口，数据驱动）：有正式 city-Cxx.svg 用它；否则 fallback-map-pin 图标，showName 时附完整城市名。
+  // 绝不使用首字、单字或 ID 占位。
+  function cityArtHtml(artId, name, showName) {
+    var logo = (CL && artId) ? CL.resolve(artId) : null;
+    if (logo) return '<img class="art-img" src="' + esc(logo.href) + '" alt="' + esc(name || '') + ' 城市标识"/>';
+    var pin = CL ? CL.fallback() : null;
+    var img = pin ? '<img class="art-pin" src="' + esc(pin.href) + '" alt=""/>' : '';
+    if (!showName) return img;
+    return '<span class="art-fallback">' + img + '<span class="art-name">' + esc(name || '') + '</span></span>';
+  }
+
   function renderOffers(v, pv) {
     var offers = pv.offers || [];
     var h = '<section class="offers" aria-label="悬赏目的地">';
@@ -324,12 +336,10 @@
       var card = v.map.citiesById[o.cityId];
       var story = (card && v.map.stories && card.storyId && v.map.stories[card.storyId]) ? v.map.stories[card.storyId] : null;
       var title = (story && (story.title || story.nickname)) || '';
-      var art = (v.map.art && card && v.map.art[card.artId]) || (v.map.landmarks && card && v.map.landmarks[card.artId]) || null;
-      var glyph = art && art.glyph ? art.glyph : (o.name ? o.name.charAt(0) : '★');
       var flags = [];
       pv.players.forEach(function (p) { if (p.earnedCardIds.indexOf(o.cityId) !== -1) flags.push(p.seat); });
       h += '<button type="button" class="offer' + (v.focusCityId === o.cityId ? ' focus' : '') + '" data-slot="' + i + '" data-action="offer:' + esc(o.cityId) + '" aria-pressed="' + (v.focusCityId === o.cityId) + '" aria-label="悬赏：' + esc(o.name) + '，' + o.points + ' 分，点击定位地图">';
-      h += '<span class="offer-art" aria-hidden="true">' + esc(glyph) + '</span>';
+      h += '<span class="offer-art" aria-hidden="true">' + cityArtHtml(card ? card.artId : null, o.name, true) + '</span>';
       h += '<span class="offer-info"><span class="offer-name">' + esc(o.name) + '</span><span class="offer-sub">' + esc(title || '悬赏城市') + '</span></span>';
       h += '<span class="offer-pts">+' + o.points + '</span>';
       if (flags.length) h += '<span class="offer-flags" aria-hidden="true">' + flags.map(function (s) { return '<i class="mini-flag" style="background:' + seatColor(s) + '">' + s + '</i>'; }).join('') + '</span>';
@@ -345,7 +355,7 @@
     h += '<div id="mapSvgHost" style="position:absolute;left:0;top:0;right:0;bottom:0"></div>';
     if (v.notice) h += '<div class="map-notice ' + esc(v.notice.kind) + '" role="alert">' + esc(v.notice.text) + '</div>';
     if (v.toast && v.state && (v.state.phase === 'RESULT' || v.state.phase === 'WON' || v.state.phase === 'DRAW')) {
-      h += '<div class="map-banner" id="mapBanner" role="status">' + esc(v.toast.text) + '</div>';
+      h += '<div class="map-banner" id="mapBanner" role="status"><span class="banner-art" aria-hidden="true">' + cityArtHtml(artIdOf(v, v.toast.cityId), v.toast.cityName, false) + '</span>' + esc(v.toast.text) + '</div>';
     }
     if (v.locatedPlayer !== null && v.locatedPlayer !== undefined) {
       var lp = pv.players[v.locatedPlayer];
@@ -643,7 +653,7 @@
       if (pl) hit.push('<rect class="spot-label" data-city="' + esc(c.id) + '" x="' + (pl.rect.x0).toFixed(1) + '" y="' + (pl.rect.y0).toFixed(1) + '" width="' + pl.w.toFixed(1) + '" height="' + pl.h.toFixed(1) + '" rx="' + (12 * (pl.w / 77)).toFixed(1) + '" fill="transparent"/>');
     });
 
-    // ── 近景档：地标（按视口按需创建/解码本地资源；缺资源用首字占位） ──
+    // ── 近景档：地标（按视口按需创建/解码本地资源；缺 Logo 用 fallback 图标 + 城市名） ──
     var landmarkHtml = [];
     var landmarkShown = 0;
     if (level === 'close' && map.landmarks) {
@@ -667,8 +677,7 @@
         landmarkShown += 1;
         var inner = lm.asset
           ? '<image href="' + esc(lm.asset) + '" x="' + r.x0.toFixed(1) + '" y="' + r.y0.toFixed(1) + '" width="' + (r.x1 - r.x0).toFixed(1) + '" height="' + (r.y1 - r.y0).toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/>'
-          : '<rect x="' + r.x0.toFixed(1) + '" y="' + r.y0.toFixed(1) + '" width="' + (r.x1 - r.x0).toFixed(1) + '" height="' + (r.y1 - r.y0).toFixed(1) + '" rx="' + (12 * inv).toFixed(1) + '" fill="#FFF6DA" stroke="#D9B56B" stroke-width="' + (2 * inv).toFixed(2) + '"/>' +
-            '<text x="' + r.cx.toFixed(1) + '" y="' + (r.cy + box.fs * inv * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + (box.fs * inv).toFixed(1) + '" font-weight="850" fill="#6A4A12">' + esc(lm.glyph || c.name.charAt(0)) + '</text>';
+          : fallbackLandmarkSvg(lm, r, box, inv);
         landmarkHtml.push('<g class="landmark' + (lm.asset ? ' asset' : ' placeholder') + '" data-city="' + esc(c.id) + '" data-art="' + esc(lm.key || '') + '" aria-label="' + esc(c.name) + ' 地标">' + inner + '</g>');
       });
     }
@@ -736,29 +745,49 @@
     }
   }
 
-  // 近景地标：按需创建/解码本地资源（data:image/svg+xml 或内联 <svg> 文本 → blob/data URL 交给 <image>）；
-  // 没有独立资源时使用轻量占位（城市名首字）。
+  // 近景地标：城市 Logo 按 artId 从 city-logos 清单解析（正式 SVG）。地图包自带的 assets 仍优先（旧数据路径）。
+  // 都没有时使用 fallback 图标 + 完整城市名；不使用首字或 ID。
   function landmarkFor(map, city) {
     if (!city) return null;
-    var lm = (map.landmarks && city.artId && map.landmarks[city.artId]) || null;
-    var assetKey = (map.assets && city.artId && map.assets[city.artId]) ? city.artId : null;
-    var glyph = (lm && lm.glyph) || (map.art && map.art[city.artId] && map.art[city.artId].glyph) || (city.name ? city.name.charAt(0) : '★');
-    var key = city.artId || city.id;
+    // 绘图城市对象（diagram）不带 artId：以地图包 citiesById 为准
+    var mc = (map.citiesById && map.citiesById[city.id]) || null;
+    var artId = city.artId || (mc && mc.artId) || null;
+    var lm = (map.landmarks && artId && map.landmarks[artId]) || null;
+    var key = artId || city.id;
     var anchor = (lm && lm.anchor) || 'bottom';
     var box = { w: 64, h: 52, fs: 30, off: 44 };
-    if (assetKey) {
-      if (!landmarkCache[key]) {
-        var raw = map.assets[assetKey];
-        var url = raw;
-        if (/^<svg[\s>]/i.test(raw)) {
-          try { url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw); } catch (e) { url = null; }
+    if (!landmarkCache[key]) {
+      var href = null;
+      if (map.assets && artId && map.assets[artId]) {
+        href = map.assets[artId];
+        if (/^<svg[\s>]/i.test(href)) {
+          try { href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(href); } catch (e) { href = null; }
         }
-        landmarkCache[key] = { asset: url, glyph: glyph, key: key, anchor: anchor, box: box };
-        if (imgDecode[key] !== 'ok') imgDecode[key] = 'pending';
+      } else if (CL && CL.resolve(artId)) {
+        href = CL.resolve(artId).href;
       }
-      return landmarkCache[key];
+      landmarkCache[key] = { asset: href, fallbackHref: href ? null : fallbackHref(), name: city.name || '', key: key, anchor: anchor, box: box };
+      if (href && imgDecode[key] !== 'ok') imgDecode[key] = 'pending';
     }
-    return { asset: null, glyph: glyph, key: key, anchor: anchor, box: box, placeholder: true };
+    return landmarkCache[key];
+  }
+
+  function fallbackHref() {
+    var f = CL ? CL.fallback() : null;
+    return f ? f.href : null;
+  }
+
+  // 无正式 Logo 的近景地标：fallback 图标 + 完整城市名（字号按框宽自适应，屏幕像素固定）
+  function fallbackLandmarkSvg(lm, r, box, inv) {
+    var name = lm.name || '';
+    var fs = Math.min(13, (box.w - 6) / Math.max(1, name.length)) * inv;
+    var boxW = r.x1 - r.x0, boxH = r.y1 - r.y0;
+    var pin = Math.max(0, Math.min(boxW - 4 * inv, boxH - fs * 1.6));
+    var px = r.x0 + (boxW - pin) / 2, py = r.y0 + 2 * inv;
+    var out = '<rect x="' + r.x0.toFixed(1) + '" y="' + r.y0.toFixed(1) + '" width="' + boxW.toFixed(1) + '" height="' + boxH.toFixed(1) + '" rx="' + (12 * inv).toFixed(1) + '" fill="#FFF6DA" stroke="#D9B56B" stroke-width="' + (2 * inv).toFixed(2) + '"/>';
+    if (lm.fallbackHref) out += '<image href="' + esc(lm.fallbackHref) + '" x="' + px.toFixed(1) + '" y="' + py.toFixed(1) + '" width="' + pin.toFixed(1) + '" height="' + pin.toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/>';
+    out += '<text x="' + r.cx.toFixed(1) + '" y="' + (r.y1 - fs * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" font-weight="850" fill="#6A4A12">' + esc(name) + '</text>';
+    return out;
   }
 
   // ── 玩家栏 ──
@@ -1031,6 +1060,7 @@
       if (st.phase === 'WON' && st.winner) {
         h += '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="赢得比赛"><div class="dialog won-dialog">';
         h += seatBadge(st.winner.seat, 'dlg-badge');
+        h += '<span class="dlg-city-art" aria-hidden="true">' + cityArtHtml(artIdOf(v, st.winner.cityId), mapCity(v, st.winner.cityId), true) + '</span>';
         h += '<h2 class="big">' + esc(st.winner.name) + '赢啦！</h2>';
         h += '<div class="dlg-sub">抵达个人终点  ·  ' + esc(mapCity(v, st.winner.cityId)) + '</div>';
         h += '<div class="dlg-line">原有 ' + (s ? s.oldPoints : 0) + ' 分   ＋   悬赏 ' + (s ? s.cardPoints : 0) + ' 分</div>';
@@ -1124,12 +1154,14 @@
   }
 
   function mapCity(v, id) { return v.map.citiesById[id] ? v.map.citiesById[id].name : id; }
+  function artIdOf(v, id) { return (v.map && v.map.citiesById && v.map.citiesById[id]) ? v.map.citiesById[id].artId : null; }
 
   function renderCityCard(card, map) {
     var story = card.story || {};
     var h = '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="' + esc(card.name) + ' 城市介绍"><div class="city-card" id="cityCard">';
     h += '<div class="city-head"><h2>' + esc(card.name) + '</h2><small>城市发现 · ' + esc(map.name) + '</small><button type="button" class="city-close" data-action="close-city" aria-label="关闭城市介绍">×</button></div>';
     h += '<div class="city-body">';
+    h += '<span class="city-art" aria-hidden="true">' + cityArtHtml(card.artId, card.name, true) + '</span>';
     if (story.title || story.nickname) h += '<div class="city-row"><b>游戏称号</b><span>' + esc(story.title || story.nickname) + '</span></div>';
     if (story.area) h += '<div class="city-row"><b>行政区 / 区域</b><span>' + esc(story.area) + '</span></div>';
     if (story.location) h += '<div class="city-row"><b>地理位置</b><span>' + esc(story.location) + '</span></div>';

@@ -310,8 +310,8 @@ function checkDomResult(d) {
   eq(L.close.dataLevel, 'close', '近景档 data-level');
   assertTrue(L.close.landmarks > 0, '近景档显示地标');
   assertTrue(L.close.landmarks <= 12, '近景档地标不超过 maxLandmarks(12)，实际 ' + L.close.landmarks);
-  eq(L.close.placeholders, L.close.landmarks, '当前无正式地标资源：全部为占位（素材缺口，见 docs/MAP-LIMITATIONS.md）');
-  eq(L.close.assets, 0, '当前无正式地标素材（不阻塞测试版）');
+  eq(L.close.placeholders, 0, 'CN64 城市均有正式城市 Logo（city-Cxx.svg），近景无占位');
+  eq(L.close.assets, L.close.landmarks, '近景地标全部使用正式城市 Logo（来自 city-logos 清单）');
   eq(L.close.edgeOpacity, '0.95', '近景档路网清晰');
   assertTrue(L.close.labels >= 1 && L.close.labels <= 64, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 64）');
   eq(L.close4.level, 'close', '最大缩放仍为近景档');

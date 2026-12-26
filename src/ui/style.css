@@ -347,3 +347,20 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .end-dialog .dlg-btns{justify-content:center}
 .end-dialog .dlg-small{text-align:center}
 .dialog.confirm-dialog{min-width:480px;max-width:600px}
+
+/* 城市图形（正式 city-Cxx.svg 或 fallback 图标 + 完整城市名；见 src/ui/app.js cityArtHtml） */
+.art-img{display:block;width:100%;height:100%;object-fit:contain}
+.art-pin{display:block;height:62%;width:auto;max-width:100%;object-fit:contain}
+.art-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;min-width:0}
+.art-name{font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap;color:#164F46;margin-top:2px}
+.banner-art{display:inline-block;vertical-align:middle;width:34px;height:34px;margin-right:8px;line-height:0}
+.banner-art .art-pin{height:100%}
+.dlg-city-art{display:block;width:76px;height:76px;margin:4px auto 8px;line-height:0}
+.dlg-city-art .art-fallback{height:auto}
+.dlg-city-art .art-pin{height:52px}
+.dlg-city-art .art-name{font-size:13px}
+.city-art{display:block;width:120px;height:120px;margin:12px auto 6px;line-height:0}
+.city-art .art-fallback{height:auto}
+.city-art .art-pin{height:72px}
+.city-art .art-name{font-size:17px;margin-top:4px}
+.city-art .art-img{height:120px;width:120px}
