@@ -47,10 +47,10 @@ h1,h2,h3,p{margin:0}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;height:48px;border-radius:13px;background:#EEEBD9;font-size:17px;font-weight:700;text-align:center;color:#203E40}
 .seg button.on{background:#164F46;color:#fff}
-.name-inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.name-inputs.n2{grid-template-columns:repeat(2,1fr)}
-.name-inputs.n3{grid-template-columns:repeat(3,1fr)}
-.name-field{display:flex;align-items:center;gap:6px;background:#F4F2E4;border-radius:12px;padding:4px 8px;height:50px}
+.name-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.name-inputs.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.name-inputs.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.name-field{display:flex;align-items:center;gap:6px;min-width:0;background:#F4F2E4;border-radius:12px;padding:4px 8px;height:50px}
 .name-field .seat-badge{width:28px;height:28px;font-size:14px}
 .name-field input{flex:1;min-width:0;border:0;background:transparent;font-size:17px;font-weight:650;outline:none;height:38px}
 .name-field input:focus{box-shadow:inset 0 -2px 0 #164F46}
