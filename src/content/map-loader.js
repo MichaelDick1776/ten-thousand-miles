@@ -153,6 +153,80 @@
     if (pkg.labelAnchorDefault !== undefined && typeof pkg.labelAnchorDefault !== 'string') {
       push('labelAnchorDefault', 'labelAnchorDefault 必须是字符串');
     }
+    // 可选的三档细节数据（全部数据驱动；缺省时渲染器退回通用示意）
+    if (pkg.backdrop !== undefined) {
+      if (!isPlainObject(pkg.backdrop) || !Array.isArray(pkg.backdrop.shapes)) {
+        push('backdrop', 'backdrop 必须是对象且含 shapes 数组（[{ id, kind, points: [[x,y],...] }]）');
+      } else {
+        pkg.backdrop.shapes.forEach(function (sh, si) {
+          var w = 'backdrop.shapes[' + si + ']';
+          if (!isPlainObject(sh)) { push(w, '底图形状必须是对象'); return; }
+          if (typeof sh.id !== 'string' || !sh.id) push(w + '.id', '底图形状缺少 id');
+          if (typeof sh.kind !== 'string' || !sh.kind) push(w + '.kind', '底图形状缺少 kind');
+          if (!Array.isArray(sh.points) || sh.points.length < 3) { push(w + '.points', '底图形状 points 至少需要 3 个 [x,y] 顶点'); return; }
+          sh.points.forEach(function (pt, pi) {
+            if (!Array.isArray(pt) || pt.length !== 2 || !pt.every(isFiniteNumber)) push(w + '.points[' + pi + ']', '底图顶点必须是 [x,y] 有限数');
+          });
+        });
+      }
+    }
+    if (pkg.lod !== undefined) {
+      if (!isPlainObject(pkg.lod)) { push('lod', 'lod 必须是对象 { regionAt, closeAt, hysteresis }'); }
+      else {
+        ['regionAt', 'closeAt', 'hysteresis'].forEach(function (k) {
+          if (pkg.lod[k] !== undefined && (!isFiniteNumber(pkg.lod[k]) || pkg.lod[k] < 0)) push('lod.' + k, 'lod.' + k + ' 必须是非负有限数');
+        });
+        if (isFiniteNumber(pkg.lod.regionAt) && isFiniteNumber(pkg.lod.closeAt) && pkg.lod.closeAt < pkg.lod.regionAt) push('lod.closeAt', 'lod.closeAt 必须 >= lod.regionAt');
+      }
+    }
+    if (pkg.labelPriority !== undefined) {
+      if (!isPlainObject(pkg.labelPriority)) { push('labelPriority', 'labelPriority 必须是对象（default / boost）'); }
+      else {
+        ['default', 'boost'].forEach(function (tab) {
+          if (pkg.labelPriority[tab] === undefined) return;
+          if (!isPlainObject(pkg.labelPriority[tab])) { push('labelPriority.' + tab, 'labelPriority.' + tab + ' 必须是对象'); return; }
+          Object.keys(pkg.labelPriority[tab]).forEach(function (k) {
+            if (!isFiniteNumber(pkg.labelPriority[tab][k])) push('labelPriority.' + tab + '.' + k, '标签优先级必须是有限数');
+          });
+        });
+      }
+    }
+    if (pkg.labelRules !== undefined) {
+      if (!isPlainObject(pkg.labelRules)) { push('labelRules', 'labelRules 必须是对象（maxExtraLabels / maxLandmarks）'); }
+      else {
+        ['maxExtraLabels', 'maxLandmarks'].forEach(function (tab) {
+          var v = pkg.labelRules[tab];
+          if (v === undefined) return;
+          if (!isPlainObject(v)) { push('labelRules.' + tab, 'labelRules.' + tab + ' 必须是对象（global/region/close -> 非负整数）'); return; }
+          ['global', 'region', 'close'].forEach(function (k) {
+            if (v[k] !== undefined && (!isFiniteNumber(v[k]) || v[k] < 0)) push('labelRules.' + tab + '.' + k, '必须是 >= 0 的有限数');
+          });
+        });
+      }
+    }
+    if (pkg.landmarks !== undefined) {
+      if (!isPlainObject(pkg.landmarks)) { push('landmarks', 'landmarks 必须是对象（以地标/插画引用为键）'); }
+      else {
+        Object.keys(pkg.landmarks).forEach(function (k) {
+          var lm = pkg.landmarks[k];
+          if (!isPlainObject(lm)) { push('landmarks.' + k, '地标条目必须是对象'); return; }
+          if (lm.asset !== undefined && typeof lm.asset !== 'string') push('landmarks.' + k + '.asset', 'asset 必须是本地资源名');
+          if (lm.glyph !== undefined && typeof lm.glyph !== 'string') push('landmarks.' + k + '.glyph', 'glyph 必须是字符串');
+          if (lm.offset !== undefined && (!Array.isArray(lm.offset) || lm.offset.length !== 2 || !lm.offset.every(isFiniteNumber))) push('landmarks.' + k + '.offset', 'offset 必须是 [dx,dy]');
+          if (lm.available !== undefined && typeof lm.available !== 'boolean') push('landmarks.' + k + '.available', 'available 必须是布尔值');
+        });
+      }
+    }
+    if (pkg.assets !== undefined) {
+      if (!isPlainObject(pkg.assets)) { push('assets', 'assets 必须是对象（资源名 -> 本地 data: URI 或 SVG 文本）'); }
+      else {
+        Object.keys(pkg.assets).forEach(function (k) {
+          var v = pkg.assets[k];
+          if (typeof v !== 'string' || v.length === 0) push('assets.' + k, '本地资源必须是非空字符串');
+          else if (!/^(data:image\/svg\+xml|<svg[\s>])/i.test(v)) push('assets.' + k, '本地资源只允许内联 SVG（data:image/svg+xml 或 <svg> 文本），不得引用网络地址');
+        });
+      }
+    }
 
     // ---- 2. 城市 ----
     var cities = pkg.cities;
@@ -206,6 +280,23 @@
       if (typeof c.artId !== 'string' || c.artId.trim() === '') {
         push(where + '.artId', '城市 ' + cityLabel + ' 缺少插画引用 artId', { city: cityLabel, missing: 'artId' });
       }
+      var lp = null;
+      if (c.labelPriority !== undefined) {
+        if (!isPlainObject(c.labelPriority)) {
+          push(where + '.labelPriority', '城市 ' + cityLabel + ' 的 labelPriority 必须是对象（global/region/close 数值）', { city: cityLabel });
+        } else {
+          ['global', 'region', 'close'].forEach(function (k) {
+            if (c.labelPriority[k] !== undefined && !isFiniteNumber(c.labelPriority[k])) {
+              push(where + '.labelPriority.' + k, '城市 ' + cityLabel + ' 的 labelPriority.' + k + ' 必须是有限数', { city: cityLabel });
+            }
+          });
+          lp = {
+            global: isFiniteNumber(c.labelPriority.global) ? c.labelPriority.global : null,
+            region: isFiniteNumber(c.labelPriority.region) ? c.labelPriority.region : null,
+            close: isFiniteNumber(c.labelPriority.close) ? c.labelPriority.close : null
+          };
+        }
+      }
       if (idOk) {
         var entry = {
           id: c.id,
@@ -213,6 +304,7 @@
           points: c.points,
           position: (Array.isArray(c.position) && c.position.length === 2) ? [c.position[0], c.position[1]] : null,
           labelAnchor: (typeof c.labelAnchor === 'string') ? c.labelAnchor : null,
+          labelPriority: lp,
           storyId: c.storyId,
           artId: c.artId,
           index: i
@@ -388,6 +480,7 @@
         points: c.points,
         position: c.position,
         labelAnchor: c.labelAnchor,
+        labelPriority: c.labelPriority,
         storyId: c.storyId,
         artId: c.artId
       };
@@ -435,6 +528,13 @@
       maxShortestPath: maxShortestPath,
       stories: isPlainObject(stories) ? stories : null,
       art: isPlainObject(art) ? art : null,
+      // 三档细节（全部为可选数据；渲染器只按字段内容工作，不按地图名/scale 分支）
+      backdrop: isPlainObject(pkg.backdrop) ? JSON.parse(JSON.stringify(pkg.backdrop)) : null,
+      lod: isPlainObject(pkg.lod) ? { regionAt: pkg.lod.regionAt, closeAt: pkg.lod.closeAt, hysteresis: pkg.lod.hysteresis } : null,
+      labelPriority: isPlainObject(pkg.labelPriority) ? JSON.parse(JSON.stringify(pkg.labelPriority)) : null,
+      labelRules: isPlainObject(pkg.labelRules) ? JSON.parse(JSON.stringify(pkg.labelRules)) : null,
+      landmarks: isPlainObject(pkg.landmarks) ? JSON.parse(JSON.stringify(pkg.landmarks)) : null,
+      assets: isPlainObject(pkg.assets) ? JSON.parse(JSON.stringify(pkg.assets)) : null,
       warnings: lowCardPointsWarning ? [lowCardPointsWarning] : []
     };
     return { ok: true, map: map, errors: [], warnings: map.warnings };

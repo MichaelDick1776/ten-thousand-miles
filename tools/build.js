@@ -54,6 +54,7 @@ var SHARED_SCRIPTS = [
   'src/rules/engine.js',
   'src/content/packs.js',
   'src/rules/session.js',
+  'src/ui/lod.js',
   'src/ui/controller.js',
   'src/ui/app.js'
 ];

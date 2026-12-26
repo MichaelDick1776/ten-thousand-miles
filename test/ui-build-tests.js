@@ -203,12 +203,12 @@ if (skipChrome) {
     var driver = '<pre id="driverLog" style="position:fixed;left:-9999px">pending</pre>\n<script>\n' +
       "window.addEventListener('load', function () { setTimeout(function () {\n" +
       "  var log = []; try {\n" +
-      "    var app = window.MFJ_APP; function q(s){ return document.querySelector(s); } function act(n){ var el=q('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); }\n" +
+      "    var app = window.MFJ_APP; function q(s){ return document.querySelector(s); } function act(n){ var el=q('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); } function reveal(){ if(app.view.diceRoll && !app.view.diceRoll.revealed){ var sk=q('[data-action=\"skip-dice\"]'); if(sk) sk.click(); else MFJ_UI.handleAction('skip-dice'); } }\n" +
       "    q('[data-rv=\"use-map:V7-partial\"]').click();\n" +
       "    document.getElementById('rvDice').value='blue,red'; document.getElementById('rvTickets').value='2,2,1,1,1';\n" +
       "    document.getElementById('rvDeck').value='C07 C05 C11 C10 C25 C06 C23 C24'; document.getElementById('rvGoals').value='C10 C06 C05 C11';\n" +
-      "    act('start-game'); log.push(['start', app.view.state && app.view.state.phase, document.querySelectorAll('#mapSvg .marker').length, document.querySelectorAll('#mapSvg .city-label').length]);\n" +
-      "    act('roll'); log.push(['roll', app.view.state.phase, app.view.publicView.hand.tickets.join(',')]);\n" +
+      "    act('start-game'); log.push(['start', app.view.state && app.view.state.phase, document.querySelectorAll('#mapSvg .marker').length, document.querySelectorAll('#mapSvg .dot-layer .city-dot').length, document.querySelector('#mapSvg .city-label[data-city=C01]') ? 1 : 0]);\n" +
+      "    act('roll'); reveal(); log.push(['roll', app.view.state.phase, app.view.publicView.hand.tickets.join(',')]);\n" +
       "    act('pick:red'); log.push(['wrong', app.view.message]);\n" +
       "    act('pick:blue'); act('pick:red'); log.push(['plan', app.view.publicView.route.path.join('>')]);\n" +
       "    act('depart'); log.push(['moving', app.view.state.phase, app.frameOf()]);\n" +
@@ -228,7 +228,8 @@ if (skipChrome) {
       var log = JSON.parse(text);
       if (log && log.error) throw new Error('驱动异常: ' + log.error);
       var by = {}; log.forEach(function (e) { by[e[0]] = e; });
-      if (by.start[1] !== 'ROLL' || by.start[2] !== 4 || by.start[3] !== 9) throw new Error('start 异常 ' + JSON.stringify(by.start));
+      // 新局：4 枚棋子、9 个城市点（V7 9 城）；全局档只显示优先标签（起点 C01 必显示）
+      if (by.start[1] !== 'ROLL' || by.start[2] !== 4 || by.start[3] !== 9 || by.start[4] !== 1) throw new Error('start 异常 ' + JSON.stringify(by.start));
       if (by.roll[1] !== 'PLAN' || by.roll[2] !== '3,3,1,1,1') throw new Error('roll 异常 ' + JSON.stringify(by.roll));
       if (!/接不上北京/.test(by.wrong[1])) throw new Error('错色提示异常 ' + JSON.stringify(by.wrong));
       if (by.plan[1] !== 'C01>C25>C07') throw new Error('路线异常 ' + JSON.stringify(by.plan));
@@ -279,6 +280,7 @@ if (skipChrome) {
       "var app = window.MFJ_APP;",
       "function q(s){ return document.querySelector(s); }",
       "function act(n){ var el=q('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); }",
+      "function reveal(){ if(app.view.diceRoll && !app.view.diceRoll.revealed){ var sk=q('[data-action=\"skip-dice\"]'); if(sk) sk.click(); else MFJ_UI.handleAction('skip-dice'); } }",
       "function slots(){ return app.view.publicView.offers.map(function(o){ return o?o.cityId:'null'; }).join(','); }",
       "function pos(){ return app.view.publicView.players.map(function(p){ return p.name+'@'+p.cityId+':'+p.points; }).join(' ; '); }",
       "function setIn(id,v){ var el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); }",
@@ -291,19 +293,19 @@ if (skipChrome) {
       "panel=q('#pluginPanel'); if(panel) panel.open=true;",
       "act('start-game');",
       "log.push(['S', app.view.mapId, slots(), pos(), app.view.publicView.hand.total]);",
-      "act('roll'); log.push(['R1', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('roll'); reveal(); log.push(['R1', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('pick:blue'); act('depart'); act('skip'); log.push(['T1', app.view.state.phase, slots(), pos()]);",
       "act('next'); act('handoff-ready');",
-      "act('roll'); log.push(['R2', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('roll'); reveal(); log.push(['R2', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('stop'); log.push(['T2', app.view.state.phase, app.view.modal, slots(), pos()]);",
       "var hr=q('[data-action=\"handoff-ready\"]'); if(hr) hr.click();",
-      "act('roll'); log.push(['R3', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('roll'); reveal(); log.push(['R3', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('pick:red'); act('depart'); act('skip'); log.push(['T3', slots(), pos()]);",
       "act('next'); act('handoff-ready');",
-      "act('roll'); log.push(['R4', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('roll'); reveal(); log.push(['R4', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('stop'); log.push(['T4', app.view.state.phase, app.view.modal, slots(), pos()]);",
       "hr=q('[data-action=\"handoff-ready\"]'); if(hr) hr.click();",
-      "act('roll'); log.push(['R5', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
+      "act('roll'); reveal(); log.push(['R5', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('pick:blue'); act('depart'); act('skip');",
       "log.push(['T5', app.view.state.phase, slots(), pos(), app.view.modal, app.view.toast && app.view.toast.text, app.view.publicView.winner && app.view.publicView.winner.seat, app.view.publicView.hand.tickets.join('')]);"
     ].join('\n');
@@ -375,13 +377,14 @@ if (skipChrome) {
     var driver = [
       "var app = window.MFJ_APP;",
       "function q(s){ return document.querySelector(s); } function act(n){ var el=q('[data-action=\"'+n+'\"]'); if(!el) throw new Error('no action '+n); el.click(); }",
+      "function reveal(){ if(app.view.diceRoll && !app.view.diceRoll.revealed){ var sk=q('[data-action=\"skip-dice\"]'); if(sk) sk.click(); else MFJ_UI.handleAction('skip-dice'); } }",
       "var useBtn=[].slice.call(document.querySelectorAll('[data-rv]')).filter(function(el){ return el.getAttribute('data-rv')==='use-map:V7-partial'; })[0]; useBtn.click();",
       "var panel=q('#pluginPanel'); if(panel) panel.open=true;",
       "function setIn(id,v){ var el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); }",
       "setIn('rvDice','blue,red'); setIn('rvDeck','C07 C05 C11 C10 C25 C06 C23 C24'); setIn('rvGoals','C10 C06 C05 C11');",
       "app.setSetup({ count: 2, names: ['小雨','爸爸'], mode: 'A' }); MFJ_UI.render();",
       "window.matchMedia = function (qy) { return { matches: qy.indexOf('prefers-reduced-motion') !== -1, media: qy, addListener: function(){}, removeListener: function(){} }; };",
-      "act('start-game'); act('roll'); act('pick:blue');",
+      "act('start-game'); act('roll'); reveal(); act('pick:blue');",
       "log.push(['before', app.view.state.phase]);",
       "act('depart');",
       "log.push(['after', app.view.state.phase, app.view.modal, app.view.toast && app.view.toast.text, app.view.state.lastSettlement && app.view.state.lastSettlement.newPoints]);",

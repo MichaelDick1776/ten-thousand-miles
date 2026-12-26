@@ -6,6 +6,14 @@
  * 所有规则判定都在 engine / controller 中，本文件不含规则分支。
  * 可选的扩展脚本通过 window.MFJ_UI_PLUGIN 挂钩；不加载扩展脚本时本文件独立工作。
  *
+ * 本版（家长试玩修复批次）要点：
+ *   - 离线条状中国底图（由地图包 backdrop 数据驱动），与节点/路线/棋子共用 #mapViewport 单一变换
+ *   - 两颗骰子同掷：内联 SVG 骰子 + CSS/JS 离线滚动落地动画（rAF 驱动 controller.tickDice），播完才同时显示结果
+ *   - 三档地图细节（全局/区域/近景）：按缩放比 + 阈值缓冲换档；标签避让；近景地标按视口按需创建（缺失时用首字占位）
+ *   - 地图手势：鼠标/单指拖动平移、滚轮平移（Ctrl/⌘+滚轮或触控板捏合缩放）、双指捏合以两指中点为锚点缩放并跟随中点平移
+ *   - 结束本局：常驻入口 + 二次确认 → 终局面板（赢家/名次/总分/个人目标判定；个人目标 0 分；保留存档）
+ *   - 2K/4K 与 Retina：矢量 SVG + CSS 缩放，舞台可放大到 >1；devicePixelRatio 感知（仅用于把 SVG 像素分辨率贴近物理像素与测量）
+ *
  * 所有来自地图包/玩家昵称/存档的文本都经 esc() 转义后写入 HTML，绝不作为 HTML 解释。
  */
 (function () {
@@ -15,11 +23,17 @@
   var VERSION = (MFJ.version && MFJ.version.VERSION) || '0';
   var BUILD = (MFJ.version && MFJ.version.BUILD) || 'dev';
   var RULES_VERSION = (MFJ.version && MFJ.version.RULES_VERSION) || '1.2';
+  var LOD = MFJ.lod;
   var COLORS = ['red', 'blue', 'yellow', 'purple', 'green'];
   var COLOR_HEX = { red: '#C44D41', blue: '#246BA9', yellow: '#F5C13E', purple: '#794B96', green: '#208263' };
   var COLOR_TEXT_ON = { red: '#fff', blue: '#fff', yellow: '#513615', purple: '#fff', green: '#fff' };
   var COLOR_SYM = { red: '◆', blue: '●', yellow: '★', purple: '■', green: '▲' };
   var COLOR_ZH = { red: '红', blue: '蓝', yellow: '黄', purple: '紫', green: '绿' };
+  var DIE_DOTS = {
+    1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]],
+    4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+    6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]
+  };
   var SEAT_COLORS = ['#BA432B', '#236BAA', '#13725C', '#7852A5'];
   var DEVICES = { M: [1440, 900], H: [1180, 820], P: [768, 1024] };
   var CAN_REVEAL = { ROLL: true, CHOOSE_GO: true, PLAN: true, BLOCKED: true };
@@ -32,7 +46,7 @@
   var mapDrag = null;
   var mapPointers = new Map();
   var mapMoved = false;
-  var mapGestureDist = 0;
+  var mapGesture = null; // { dist, midX, midY }
   var suppressClickUntil = 0;
   // pointerdown 命中的 [data-city] 元素：setPointerCapture 后 pointerup/click 的 target 会变成 svg，
   // 记录按下时的命中（含时间，仅用于紧随其后的 click），供 onMapClick 兜底识别城市（D-1：鼠标单击城市标签/圆点打不开地理卡）。
@@ -41,12 +55,20 @@
   var revealHold = { active: false };
   var rafHandle = null;
   var lastRafTs = 0;
+  var diceRaf = null;
+  var lastDiceTs = 0;
   var revealTimer = null;
   var resumeDismissed = false;
   var pendingFocusAction = null;
   var locateState = { seat: null, prev: null };
   var activeRng = null; // 可选扩展提供的固定随机源（同一局内持续使用，重开时重建）
   var pendingOverwrite = false; // 设置页：存在上一局记录时点“开始旅行”先弹覆盖确认
+  var pendingEndGame = false;   // 常驻“结束本局”二次确认
+  var lodLevel = 'global';      // 当前三档档位（全局/区域/近景），由 controller.setMapView 同步
+  var landmarkCache = {};       // 近景地标（按需创建）：artId -> { img | glyph } —— 只保存已解码的本地资源
+  var imgDecode = {};           // artId -> 'pending' | 'ok' | 'fail'（按需解码状态）
+  var mapViewportSnapshot = null;
+  var lastStageScaleApplied = 0;
 
   // ───────────── 工具 ─────────────
 
@@ -72,6 +94,7 @@
     if (w > h) return 'H';
     return 'P';
   }
+  function dpr() { return Math.max(1, Math.min(4, window.devicePixelRatio || 1)); }
   function chooseDevice() {
     var d = currentDevice();
     if (d !== device || !els.stage.getAttribute('data-device')) {
@@ -84,11 +107,15 @@
     fitStage();
   }
   function fitStage() {
+    // 舞台等比适配窗口：小窗口缩小，大窗口（2K/4K）放大到填满可用区域（矢量重绘，不放大位图）
     var w = window.innerWidth, h = window.innerHeight;
     var dw = DEVICES[device][0], dh = DEVICES[device][1];
     stageScale = Math.min(w / dw, h / dh);
-    // 舞台由 .stage-wrap 的 flex 居中；这里只做等比缩放（transform-origin: center）
+    lastStageScaleApplied = stageScale;
     els.stage.style.transform = 'scale(' + stageScale + ')';
+    // 让 SVG 的像素解析度贴近物理像素（Retina / 2K / 4K 下线条与文字更锐利）
+    var svg = $('mapSvg');
+    if (svg) svg.setAttribute('data-dpr', String(dpr()));
   }
 
   // ───────────── 启动 ─────────────
@@ -125,6 +152,9 @@
     chooseDevice();
     if (device !== prev) mapT.fitted = false;
     hideRevealOnInterrupt();
+    if (document.activeElement && document.activeElement !== document.body && !document.activeElement.closest('.modal-layer')) {
+      // 输入中（设置页昵称）保留焦点，稍后重绘时恢复
+    }
     render();
   }
   function onBlur() { revealHold.active = false; hideRevealOnInterrupt(); }
@@ -148,6 +178,7 @@
   function render() {
     if (!ctrl) return;
     var v = ctrl.view;
+    syncDiceLoop();
     if (v.screen === 'setup' || !v.state) { renderSetup(v); return; }
     renderGame(v);
   }
@@ -238,6 +269,7 @@
     h += '<div class="sr-only" id="status" role="status" aria-live="polite">' + esc(statusText(v)) + '</div>';
     h += '</div>';
     els.app.innerHTML = h;
+    if (typeof LOD === 'undefined' || !LOD) LOD = window.MFJ && window.MFJ.lod;
     mountMapSvg();
     bindRevealEvents();
     if (v.modal === 'reveal') ensureRevealTimer(true);
@@ -245,7 +277,7 @@
     if (pendingFocusAction) {
       var sel = els.app.querySelector('[data-action="' + pendingFocusAction + '"]');
       pendingFocusAction = null;
-      if (sel) { try { sel.focus(); } catch (e) {} }
+      if (sel && !sel.disabled) { try { sel.focus(); } catch (e) {} }
     }
   }
 
@@ -256,7 +288,10 @@
     if (v.modal === 'arrival' && v.toast) parts.push(v.toast.text);
     if (v.modal === 'handoff') parts.push('轮到' + pv.nextName + '，请把设备交给 ' + pv.nextSeat + ' 号玩家');
     if (v.modal === 'confirm-stop') parts.push('放弃本次路线并原地结束？');
+    if (v.modal === 'confirm-end') parts.push('确定现在结束本局吗？');
+    if (v.modal === 'ended') parts.push('本局已结束');
     if (v.modal === 'reveal') parts.push('正在查看个人终点（秘密画面）');
+    if (v.diceRoll && !v.diceRoll.revealed) parts.push('骰子滚动中');
     if (pv.phase === 'CHOOSE_GO') parts.push('掷到了 GO，还要选 ' + pv.turn.pendingGo + ' 张');
     if (pv.phase === 'ROLL') parts.push('等待掷骰');
     if (pv.phase === 'BLOCKED') parts.push(v.blockCaption);
@@ -281,7 +316,7 @@
       var card = v.map.citiesById[o.cityId];
       var story = (card && v.map.stories && card.storyId && v.map.stories[card.storyId]) ? v.map.stories[card.storyId] : null;
       var title = (story && (story.title || story.nickname)) || '';
-      var art = (v.map.art && card && v.map.art[card.artId]) || null;
+      var art = (v.map.art && card && v.map.art[card.artId]) || (v.map.landmarks && card && v.map.landmarks[card.artId]) || null;
       var glyph = art && art.glyph ? art.glyph : (o.name ? o.name.charAt(0) : '★');
       var flags = [];
       pv.players.forEach(function (p) { if (p.earnedCardIds.indexOf(o.cityId) !== -1) flags.push(p.seat); });
@@ -308,7 +343,7 @@
       var lp = pv.players[v.locatedPlayer];
       h += '<div class="map-locate-note" role="status">正在看 ' + (lp ? esc(lp.name) : '') + ' · 再点返回</div>';
     }
-    h += '<div class="map-caption">' + esc(map.name) + '   /   双指缩放 · 拖动</div>';
+    h += '<div class="map-caption">' + esc(map.name) + '<span class="lod-chip" id="lodChip" data-level="' + esc(lodLevel) + '">' + (LOD ? LOD.LEVEL_ZH[lodLevel] : '全局') + '档</span></div>';
     h += '<div class="map-tools" role="group" aria-label="地图缩放">';
     h += '<button type="button" data-action="map-zoom-out" aria-label="缩小地图">−</button>';
     h += '<button type="button" data-action="map-reset" aria-label="复位地图">◎</button>';
@@ -318,69 +353,242 @@
     return h;
   }
 
-  // ── 地图 SVG 构建 ──
-  function labelGeom(c) {
-    var fontSize = c.isOffer ? 17 : 17;
-    var w = 22 + c.name.length * (fontSize + 0.5) + (c.isOffer ? 22 : 0);
+  // ── 地图 SVG 构建（单视口变换：底图/路线/节点/标签/地标/棋子/规划线全部位于 #mapViewport 内） ──
+
+  var mapRefreshScheduled = false;
+  /**
+   * 仅在缩放/平移/换档后重建地图 SVG（不重绘整个界面，不打断 dock 上的指针）。
+   * 几何换算仍用地图坐标；标签避让使用「屏幕 CSS 像素」下的大小，保证三档与不同缩放下可读。
+   */
+  function scheduleMapRefresh() {
+    if (mapRefreshScheduled) return;
+    mapRefreshScheduled = true;
+    // 同步重建：手势/动画的每一帧都要保证底图与节点同一变换（避免错帧）
+    mapRefreshScheduled = false;
+    refreshMapOnly();
+  }
+  function refreshMapOnly() {
+    var host = $('mapSvgHost');
+    if (!host || !ctrl || !ctrl.view || !ctrl.view.state || !ctrl.view.publicView) return;
+    var v = ctrl.view;
+    host.innerHTML = buildMapHtml(v, v.publicView, v.diagram);
+    applyViewportTransform();
+    bindMapEvents();
+  }
+
+  function labelGeom(c, zoom, dense) {
+    var fs = c.isOffer ? 17 : 17;
+    var w = 22 + c.name.length * (fs + 0.5) + (c.isOffer ? 22 : 0);
     var hgt = 28;
-    var dx = 0, dy = 0;
-    switch (c.labelAnchor) {
-      case 'top': dy = -30; break;
-      case 'bottom': dy = 30; break;
-      case 'left': dx = -(w / 2 + 20); break;
-      case 'right': dx = (w / 2 + 20); break;
-      case 'top-left': dx = -(w / 2 - 2); dy = -28; break;
-      case 'top-right': dx = (w / 2 - 2); dy = -28; break;
-      case 'bottom-left': dx = -(w / 2 - 2); dy = 28; break;
-      case 'bottom-right': dx = (w / 2 - 2); dy = 28; break;
-      default: dy = -30;
-    }
-    return { cx: c.x + dx, cy: c.y + dy, w: w, h: hgt, fs: fontSize };
+    // 屏幕像素尺寸 → 地图单位（随缩放保持固定可读大小；近景档略大）
+    var un = 1 / (zoom || 1);
+    return { w: w * un, h: hgt * un, fs: fs * un, gap: (dense ? 18 : 22) * un };
   }
 
   function buildMapHtml(v, pv, d) {
     var map = v.map;
     var vb = map.viewBox || [0, 0, 1000, 700];
     var vx = vb[0], vy = vb[1], vw = vb[2], vh = vb[3];
-    var pieces = [];
-    var viewT = 'translate(' + mapT.tx.toFixed(2) + ' ' + mapT.ty.toFixed(2) + ') scale(' + mapT.scale.toFixed(4) + ')';
-
-    // 背景 + 纹理 + 指北针
-    pieces.push('<rect x="' + (vx - 200) + '" y="' + (vy - 200) + '" width="' + (vw + 400) + '" height="' + (vh + 400) + '" fill="' + esc(map.background || '#EFE8CC') + '"/>');
-    pieces.push('<rect x="' + (vx - 200) + '" y="' + (vy - 200) + '" width="' + (vw + 400) + '" height="' + (vh + 400) + '" fill="url(#mfjTexture)"/>');
-
-    // 边
-    var edgeHtml = [];
-    d.edges.forEach(function (e) {
-      if (e.active || e.highlight) edgeHtml.push('<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="#FFB535" stroke-width="24" stroke-linecap="round" opacity="0.82"/>');
-    });
-    d.edges.forEach(function (e) {
-      var col = COLOR_HEX[e.color] || '#888';
-      edgeHtml.push('<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="#FFF8DD" stroke-width="15" stroke-linecap="round"/>');
-      edgeHtml.push('<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="' + col + '" stroke-width="' + (e.active || e.highlight ? 12 : 9) + '" stroke-linecap="round"/>');
-      edgeHtml.push('<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 8" stroke-linecap="round" opacity="0.85"/>');
-    });
-
     var dense = map.cityIds.length > 24;
+    var zoom = mapT.scale || 1;
+    var level = lodLevel || 'global';
+    var cssW = (mapT.fit && mapT.fit.screenW) || (svgSize().w || vw);
+    var cssH = (mapT.fit && mapT.fit.screenH) || (svgSize().h || vh);
+    // 当前视口在地图坐标中的范围（用于“视野内”裁量与按需创建近景地标）
+    var inv = 1 / zoom;
+    var view = {
+      x0: -mapT.tx * inv, y0: -mapT.ty * inv,
+      x1: (cssW - mapT.tx) * inv, y1: (cssH - mapT.ty) * inv
+    };
+    var inView = function (x, y, pad) { pad = pad || 0; return x >= view.x0 - pad && x <= view.x1 + pad && y >= view.y0 - pad && y <= view.y1 + pad; };
+    var out = [];
+    var viewT = 'translate(' + mapT.tx.toFixed(2) + ' ' + mapT.ty.toFixed(2) + ') scale(' + zoom.toFixed(4) + ')';
+
+    // ── 底图（数据驱动：backdrop.shapes；缺省时仅背景色） ──
+    var pieces = [];
+    var bg = map.background || '#EFE8CC';
+    pieces.push('<rect x="' + (vx - 400) + '" y="' + (vy - 400) + '" width="' + (vw + 800) + '" height="' + (vh + 800) + '" fill="' + esc(bg) + '"/>');
+    pieces.push('<rect x="' + (vx - 400) + '" y="' + (vy - 400) + '" width="' + (vw + 800) + '" height="' + (vh + 800) + '" fill="url(#mfjTexture)"/>');
+    if (map.backdrop && map.backdrop.shapes && map.backdrop.shapes.length) {
+      var land = map.backdrop.land || { fill: '#F1E7C8', stroke: '#B79B6B' };
+      var sea = map.backdrop.water || {};
+      var shapeHtml = [];
+      // 单张底图元素（底图/陆地/水系）随视口变化做 LOD 级真实感增强：近景档加深描边
+      var strokeW = level === 'close' ? 2.6 : (level === 'region' ? 1.8 : 1.2);
+      map.backdrop.shapes.forEach(function (sh) {
+        var pts = sh.points.map(function (p) { return p[0] + ',' + p[1]; }).join(' ');
+        shapeHtml.push('<polygon class="bd-' + esc(sh.kind) + '" data-shape="' + esc(sh.id) + '" points="' + pts + '" fill="' + esc(land.fill || '#F1E7C8') + '" stroke="' + esc(land.stroke || '#B79B6B') + '" stroke-width="' + strokeW + '" stroke-linejoin="round" vector-effect="non-scaling-stroke" stroke-opacity="0.9"/>');
+      });
+      // 内海/湖泊（可选数据）：没有则不画
+      if (map.backdrop.lakes && map.backdrop.lakes.length) {
+        map.backdrop.lakes.forEach(function (lk) {
+          shapeHtml.push('<polygon class="bd-lake" points="' + lk.points.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + esc(sea.lakeFill || '#D6E9E6') + '" stroke="#97C7C3" stroke-width="1.2" vector-effect="non-scaling-stroke"/>');
+        });
+      }
+      pieces.push('<g class="backdrop-layer" id="backdropLayer" data-level="' + level + '">' + shapeHtml.join('') + '</g>');
+    }
+
+    // ── 路线（完整路网始终存在；全局档淡化，区域/近景显示路线色与分岔） ──
+    var edgeBase = [];
+    var edgeActive = [];
+    var edgeNodes = [];
+    var byId = {};
+    d.cities.forEach(function (c) { byId[c.id] = c; });
+    var tailCity = (d.route && d.route.tailCityId) || null;
+    d.edges.forEach(function (e, ei) {
+      var col = COLOR_HEX[e.color] || '#888';
+      var key = 'e' + ei;
+      var a = byId[e.from], b = byId[e.to];
+      var vis = (a && b) ? (inView(a.x, a.y, 90) || inView(b.x, b.y, 90)) : true;
+      var isActive = !!e.active || !!e.confirmed;
+      var isPlan = !!e.plan;
+      var cls = 'edge' + (isActive ? ' active' : '') + (e.confirmed ? ' confirmed' : '') + (isPlan ? ' plan' : '') + (e.highlight ? ' highlight' : '') + (vis ? '' : ' offview');
+      // 淡化的完整彩色路网：全局档整体 opacity 0.38；换档/缩放时不改几何，只随缩放保持屏幕恒定线宽
+      var baseW = dense ? 6.4 : 9;
+      edgeBase.push('<g class="' + cls + '" data-edge="' + esc(e.from + '-' + e.to) + '" data-color="' + esc(e.color) + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '">' +
+        '<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="#FFF8DD" stroke-width="' + (baseW + 6) + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+        '<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="' + col + '" stroke-width="' + baseW + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+        '<line class="edge-dash" x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 8" stroke-linecap="round" opacity="0.85" vector-effect="non-scaling-stroke"/>' +
+        '</g>');
+    });
+    // 规划线（已选票序，含顺序编号）：所有档位都位于最上层路线，颜色/浅衬边/线内虚线按 V8；编号徽标随缩放保持屏幕大小
+    var routePath = (d.route && (d.route.showingConfirmed ? d.route.confirmedPath : d.route.path)) || [];
+    var planColors = (d.route && d.route.showingConfirmed) ? ((v.state.lastSettlement && v.state.lastSettlement.usedColors) || []) : ((d.route && d.route.planColors) || []);
+    var animPath = d.route && d.route.animPath;
+    if (animPath && animPath.length > 1) { routePath = animPath; }
+    for (var si = 0; si + 1 < routePath.length; si++) {
+      var ca = byId[routePath[si]], cb = byId[routePath[si + 1]];
+      if (!ca || !cb) continue;
+      var cc = COLOR_HEX[planColors[si]] || '#FFB535';
+      var mx = (ca.x + cb.x) / 2, my = (ca.y + cb.y) / 2;
+      edgeActive.push('<g class="plan-seg" data-step="' + (si + 1) + '" data-color="' + esc(planColors[si] || '') + '">' +
+        '<line x1="' + ca.x + '" y1="' + ca.y + '" x2="' + cb.x + '" y2="' + cb.y + '" stroke="#FFE7A3" stroke-width="17" stroke-linecap="round" opacity="0.95" vector-effect="non-scaling-stroke"/>' +
+        '<line x1="' + ca.x + '" y1="' + ca.y + '" x2="' + cb.x + '" y2="' + cb.y + '" stroke="' + cc + '" stroke-width="11.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+        '<line x1="' + ca.x + '" y1="' + ca.y + '" x2="' + cb.x + '" y2="' + cb.y + '" stroke="#FFFDF2" stroke-width="2.6" stroke-dasharray="7 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+        '<g class="plan-step" data-step="' + (si + 1) + '" transform="translate(' + mx.toFixed(1) + ' ' + my.toFixed(1) + ') scale(' + inv.toFixed(4) + ')">' +
+        '<circle r="11" fill="#FFFFFF" stroke="' + cc + '" stroke-width="3.2"/><text y="4.2" text-anchor="middle" font-size="12.5" font-weight="850" fill="#203E40">' + (si + 1) + '</text></g>' +
+        '</g>');
+    }
+
+    // ── 节点 + 标签避让（三档：全局只优先显示当前城/三处悬赏/起点/规划城；区域显示视口内地名；近景全部） ──
     var dotR = dense ? 10 : 12, dotROffer = dense ? 15 : 18;
-    var glow = [], dots = [], labels = [], flags = [];
+    // 棋子占位（当前/动画位置）作标签障碍：先算棋子锚点
+    var rectScreen = function (x, y, rx, ry) { return { x0: mapT.tx + (x - rx) * zoom, y0: mapT.ty + (y - ry) * zoom, x1: mapT.tx + (x + rx) * zoom, y1: mapT.ty + (y + ry) * zoom }; };
+    var screenToMap = function (r) { return { x0: (r.x0 - mapT.tx) * inv, y0: (r.y0 - mapT.ty) * inv, x1: (r.x1 - mapT.tx) * inv, y1: (r.y1 - mapT.ty) * inv }; };
+    var screenObstructions = [];
+    d.pieces.forEach(function (p) {
+      screenObstructions.push(rectScreen(p.x, p.y, dotR + 8, dotR + 8));
+    });
+    d.pieces.forEach(function (p) {
+      var la = (byId[p.cityId] && byId[p.cityId].labelAnchor) || 'top';
+      var below = ['bottom', 'bottom-left', 'bottom-right'].indexOf(la) !== -1;
+      var off = p.sameCityCount > 1 ? (p.sameCityIndex - (p.sameCityCount - 1) / 2) * 42 : 0;
+      var oy = below ? 52 : -52;
+      var px = p.x + off, py = p.y + oy;
+      screenObstructions.push(rectScreen(px, py, 20, 20));
+    });
+    var labelItems = [];
+    var cityById = {};
+    var routeIds = routePath.length ? routePath : [];
+    var onRouteIds = {};
+    routeIds.forEach(function (rid) { onRouteIds[rid] = true; });
+    // 全局档优先标签 = 起点(出发点) + 当前玩家所在城 + 三处悬赏 + 规划路线上的城（数据里的 labelPriority 决定顺序）
+    var offerIdSet = {};
+    (pv.offers || []).forEach(function (o) { if (o) offerIdSet[o.cityId] = true; });
+    var currentCityIds = {};
+    (pv.players || []).forEach(function (pl) { if (pl.cityId && pl.cityId !== map.startId) currentCityIds[pl.cityId] = pl.cityId === (pv.players[pv.activeIndex] || {}).cityId ? 2 : 1; });
     d.cities.forEach(function (c) {
+      cityById[c.id] = c;
+      var lg = labelGeom(c, zoom, dense);
+      var flags = {
+        current: c.id === (pv.players[pv.activeIndex] || {}).cityId || (c.isCurrent && c.isCurrent.length > 0),
+        offer: !!offerIdSet[c.id],
+        start: c.id === map.startId,
+        planned: !!onRouteIds[c.id],
+        focus: !!c.offerFocus
+      };
+      var prio = LOD ? LOD.labelPriority({ labelPriority: c.labelPriority }, level, map, flags) : 40;
+      // 规划线/顺序编号在任何档位都必须可见：路线上的城市标签在全局档也优先显示
+      var onRoute = !!onRouteIds[c.id];
+      var must = false;
+      if (level === 'global') must = flags.current || flags.offer || flags.start || flags.planned || onRoute;
+      else if (level === 'region') must = flags.current || flags.offer || flags.tail || onRoute || !!c.isLegalStop;
+      else must = flags.current || flags.offer || flags.tail || onRoute || !!c.isLegalStop;
+      var visible = level !== 'global' || must || inView(c.x, c.y, 0);
+      labelItems.push({ id: c.id, x: c.x, y: c.y, w: lg.w, h: lg.h, priority: prio, anchor: c.labelAnchor, must: must, gap: lg.gap, visible: visible });
+    });
+    // 视口（屏幕 px）与障碍
+    var bounds = { x0: 6 + (0 - mapT.tx), y0: 6 + (0 - mapT.ty), x1: cssW - 6, y1: cssH - 6 };
+    // layoutLabels 期望的是“标签框”所在坐标系：这里用地图坐标，尺寸已是地图单位；bounds/obstructions 需换算到地图坐标
+    var mapBounds = { x0: (screenToMap(bounds).x0), y0: screenToMap(bounds).y0, x1: screenToMap(bounds).x1, y1: screenToMap(bounds).y1 };
+    var mapObstructions = screenObstructions.map(function (r) { var m = screenToMap(r); return { x0: (m.x0 - 4 * inv), y0: (m.y0 - 4 * inv), x1: (m.x1 + 4 * inv), y1: (m.y1 + 4 * inv) }; });
+    // 顶栏/底栏控件区域（屏幕坐标 → 地图坐标）作为障碍，避免标签被地图标题/缩放按钮遮挡
+    var chromeRects = [
+      { x0: 0, y0: 0, x1: Math.min(340, cssW * 0.5), y1: 54 },           // 左上：地图标题 + 档位
+      { x0: cssW - 190, y0: cssH - 62, x1: cssW, y1: cssH },             // 右下：缩放按钮
+      { x0: 0, y0: cssH - 56, x1: Math.min(300, cssW * 0.5), y1: cssH }   // 左下：地图标题
+    ];
+    chromeRects.forEach(function (r) { var m = screenToMap(r); mapObstructions.push({ x0: m.x0 - 2 * inv, y0: m.y0 - 2 * inv, x1: m.x1 + 2 * inv, y1: m.y1 + 2 * inv }); });
+    var visibleItems = labelItems.filter(function (it) { return it.visible; });
+    var maxExtra = LOD ? LOD.maxExtraLabels(level, map) : 5;
+    var placed = LOD ? LOD.layoutLabels(visibleItems, { bounds: mapBounds, obstructions: mapObstructions, maxExtra: maxExtra, gap: 0, pad: 1.5 * inv }) : {};
+    // 为不可见（全局档非优先）的城市也允许兜底：不显示标签
+
+    var glow = [], dots = [], labels = [], flags = [], hit = [];
+    d.cities.forEach(function (c) {
+      var r = c.isOffer ? dotROffer : dotR;
       if (c.isOffer) glow.push('<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (c.offerFocus ? dotROffer + 9 : dotROffer + 4) + '" fill="' + (c.offerFocus ? '#fff3a7' : 'rgba(255,246,196,.6)') + '"' + (c.offerFocus ? ' stroke="#e89321" stroke-width="3"' : '') + '/>');
       else if (c.isLegalStop || c.offerFocus) glow.push('<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (dotR + 8) + '" fill="#fff3a7" stroke="#e89321" stroke-width="3"/>');
       else if (c.isTail) glow.push('<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (dotR + 5) + '" fill="none" stroke="#FFB535" stroke-width="3"/>');
-      var r = c.isOffer ? dotROffer : dotR;
-      dots.push('<circle cx="' + c.x + '" cy="' + c.y + '" r="' + r + '" fill="' + (c.isOffer ? '#ffbf3e' : '#fffcf0') + '" stroke="' + (c.isOffer ? '#975b21' : '#294f50') + '" stroke-width="3.5"/>');
+      dots.push('<circle class="city-dot' + (c.isOffer ? ' offer' : '') + '" data-city-dot="' + esc(c.id) + '" cx="' + c.x + '" cy="' + c.y + '" r="' + r + '" fill="' + (c.isOffer ? '#ffbf3e' : '#fffcf0') + '" stroke="' + (c.isOffer ? '#975b21' : '#294f50') + '" stroke-width="3.5"/>');
       if (c.isOffer) dots.push('<path transform="translate(' + c.x + ' ' + c.y + ') scale(' + (dense ? 0.8 : 1) + ')" fill="#814511" d="M0-10 2.8-3.3 10-3.3 4.2 1.7 6 9 0 4.7-6 9-4.2 1.7-10-3.3-2.8-3.3Z"/>');
-      var lg = labelGeom(c);
-      var txt = (c.isOffer ? '★ ' : '') + c.name;
-      labels.push('<g class="city-label" data-city="' + esc(c.id) + '"><rect x="' + (lg.cx - lg.w / 2).toFixed(1) + '" y="' + (lg.cy - lg.h / 2).toFixed(1) + '" width="' + lg.w.toFixed(1) + '" height="' + lg.h + '" rx="12" fill="' + (c.isOffer ? '#FFDA77' : '#FFFCEF') + '"' + (c.offerFocus ? ' stroke="#e89321" stroke-width="2.5"' : '') + '/><text x="' + lg.cx.toFixed(1) + '" y="' + (lg.cy + lg.fs * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + lg.fs + '" font-weight="800" fill="#203E40">' + esc(txt) + '</text></g>');
+      var pl = placed[c.id];
+      if (pl) {
+        var txt = (c.isOffer ? '★ ' : '') + c.name;
+        labels.push('<g class="city-label" data-city="' + esc(c.id) + '" data-priority="' + (pl.priority || 0) + '" data-anchor="' + esc(pl.anchor) + '">' +
+          '<rect x="' + (pl.rect.x0).toFixed(1) + '" y="' + (pl.rect.y0).toFixed(1) + '" width="' + pl.w.toFixed(1) + '" height="' + pl.h.toFixed(1) + '" rx="' + (12 * (pl.w / 77)).toFixed(1) + '" fill="' + (c.isOffer ? '#FFDA77' : '#FFFCEF') + '"' + (c.offerFocus ? ' stroke="#e89321" stroke-width="2.5"' : ' stroke="#cdc5a7" stroke-width="1.2"') + '/>' +
+          '<text x="' + pl.cx.toFixed(1) + '" y="' + (pl.cy + (pl.h * 0.36)).toFixed(1) + '" text-anchor="middle" font-size="' + (pl.h * 0.62).toFixed(1) + '" font-weight="800" fill="#203E40">' + esc(txt) + '</text></g>');
+      }
       c.flags.forEach(function (seat, fi) {
         var fx = c.x + r + 4 + fi * 17, fy = c.y + r + 4;
         flags.push('<g transform="translate(' + fx + ' ' + fy + ')"><path d="M0 0v-22" stroke="#1c4141" stroke-width="3"/><path d="M2-22h17l-4 6 4 6H2Z" fill="' + seatColor(seat) + '" stroke="#fff" stroke-width="1.6"/><text x="8.5" y="-11" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">' + seat + '</text></g>');
       });
+      // 交互热区（城市点 + 标签框），最上层。标签避让后若标签位置变化，热区随实际标签；未显示标签时仅圆点热区
+      hit.push('<circle class="spot" data-city="' + esc(c.id) + '" cx="' + c.x + '" cy="' + c.y + '" r="' + (dense ? 28 : 34) + '" fill="transparent" role="button" tabindex="-1" aria-label="' + esc(c.name) + '"/>');
+      if (pl) hit.push('<rect class="spot-label" data-city="' + esc(c.id) + '" x="' + (pl.rect.x0).toFixed(1) + '" y="' + (pl.rect.y0).toFixed(1) + '" width="' + pl.w.toFixed(1) + '" height="' + pl.h.toFixed(1) + '" rx="' + (12 * (pl.w / 77)).toFixed(1) + '" fill="transparent"/>');
     });
 
-    // 棋子
+    // ── 近景档：地标（按视口按需创建/解码本地资源；缺资源用首字占位） ──
+    var landmarkHtml = [];
+    var landmarkShown = 0;
+    if (level === 'close' && map.landmarks) {
+      var maxLm = LOD ? LOD.maxLandmarks(level, map) : 12;
+      var candidates = d.cities.filter(function (c) { return inView(c.x, c.y, 40); }).map(function (c) {
+        var flags = { current: c.isCurrent && c.isCurrent.length > 0, offer: !!c.isOffer, planned: !!(c.onPath || c.onConfirmedPath) };
+        return { c: c, prio: LOD ? LOD.labelPriority(c, level, map, flags) : 0 };
+      }).sort(function (a, b) { return b.prio - a.prio; });
+      candidates.forEach(function (cand) {
+        var c = cand.c;
+        var lm = landmarkFor(map, byId[c.id]);
+        if (!lm) return;
+        var must = (c.isCurrent && c.isCurrent.length) || c.isOffer || c.isTail;
+        if (!must && landmarkShown >= maxLm) return;
+        var pl = placed[c.id];
+        // 地标锚点：放在标签对侧（避开标签/棋子/规划线）；同城棋子已作为障碍计入标签避让
+        var anchor = lm.anchor || (pl ? oppositeAnchor(pl.anchor) : (c.labelAnchor || 'top'));
+        var box = lm.box; // 屏幕 px
+        var r = LOD ? LOD.anchorRect(anchor, c.x, c.y, box.w * inv, box.h * inv, (box.off || 40) * inv) : null;
+        if (!r) return;
+        landmarkShown += 1;
+        var inner = lm.asset
+          ? '<image href="' + esc(lm.asset) + '" x="' + r.x0.toFixed(1) + '" y="' + r.y0.toFixed(1) + '" width="' + (r.x1 - r.x0).toFixed(1) + '" height="' + (r.y1 - r.y0).toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/>'
+          : '<rect x="' + r.x0.toFixed(1) + '" y="' + r.y0.toFixed(1) + '" width="' + (r.x1 - r.x0).toFixed(1) + '" height="' + (r.y1 - r.y0).toFixed(1) + '" rx="' + (12 * inv).toFixed(1) + '" fill="#FFF6DA" stroke="#D9B56B" stroke-width="' + (2 * inv).toFixed(2) + '"/>' +
+            '<text x="' + r.cx.toFixed(1) + '" y="' + (r.cy + box.fs * inv * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + (box.fs * inv).toFixed(1) + '" font-weight="850" fill="#6A4A12">' + esc(lm.glyph || c.name.charAt(0)) + '</text>';
+        landmarkHtml.push('<g class="landmark' + (lm.asset ? ' asset' : ' placeholder') + '" data-city="' + esc(c.id) + '" data-art="' + esc(lm.key || '') + '" aria-label="' + esc(c.name) + ' 地标">' + inner + '</g>');
+      });
+    }
+
+    // ── 棋子（同城并排；活动棋子带光环） ──
     var pieceHtml = [];
     var anchorById = {};
     d.cities.forEach(function (c) { anchorById[c.id] = c.labelAnchor; });
@@ -388,7 +596,6 @@
       var off = p.sameCityCount > 1 ? (p.sameCityIndex - (p.sameCityCount - 1) / 2) * 42 : 0;
       var la = anchorById[p.cityId] || 'top';
       var belowLabel = ['bottom', 'bottom-left', 'bottom-right'].indexOf(la) !== -1;
-      // 若标签在下方，棋子放到下方并再偏外；否则放上方
       var oy = belowLabel ? 52 : -52;
       if (p.sameCityCount > 1) oy = belowLabel ? 50 : -50;
       var r = p.sameCityCount > 1 ? 16 : 18;
@@ -398,30 +605,76 @@
         '<circle r="' + r + '" fill="' + seatColor(p.seat) + '" stroke="#FFFDF5" stroke-width="3.5"/><text y="' + (r * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + (r + 1) + '" font-weight="800" fill="#fff">' + p.seat + '</text></g></g>');
     });
 
-    // 交互热区（城市点 + 标签），最上层
-    var hit = [];
-    d.cities.forEach(function (c) {
-      hit.push('<circle class="spot" data-city="' + esc(c.id) + '" cx="' + c.x + '" cy="' + c.y + '" r="' + (dense ? 28 : 34) + '" fill="transparent" role="button" tabindex="-1" aria-label="' + esc(c.name) + '"/>');
-      var lg = labelGeom(c);
-      hit.push('<rect class="spot-label" data-city="' + esc(c.id) + '" x="' + (lg.cx - lg.w / 2) + '" y="' + (lg.cy - lg.h / 2) + '" width="' + lg.w + '" height="' + lg.h + '" rx="12" fill="transparent"/>');
-    });
+    // 指北针（屏幕坐标固定在右上角，随缩放不变形）
+    var compass = '<g transform="translate(' + (cssW - 52) + ' ' + 52 + ') scale(' + inv.toFixed(4) + ')" font-weight="800" text-anchor="middle" fill="#3a6867"><circle r="24" stroke="#578782" fill="rgba(255,252,241,.78)" stroke-width="1.5"/><path d="M0-18 7 4 0 18-7 4Z" fill="#FFC458" stroke="#B5842A" stroke-width="1"/><text y="-30" font-size="15">北</text></g>';
 
-    // 指北针（屏幕坐标固定在右上角）
-    var compass = '<g transform="translate(' + (vw - 52 - vx) + ' ' + (46 - vy) + ')" font-weight="800" text-anchor="middle" fill="#3a6867"><circle r="24" stroke="#578782" fill="rgba(255,252,241,.78)" stroke-width="1.5"/><path d="M0-18 7 4 0 18-7 4Z" fill="#FFC458" stroke="#B5842A" stroke-width="1"/><text y="-30" font-size="15">北</text></g>';
+    // 节点层（区域/近景档额外显示视口内的分岔节点：小圆点标记）
+    if (level !== 'global') {
+      d.cities.forEach(function (c) {
+        if (!inView(c.x, c.y, 0)) return;
+        var deg = (map.next && map.next[c.id]) ? ((map.next[c.id].red ? 1 : 0) + (map.next[c.id].blue ? 1 : 0) + (map.next[c.id].yellow ? 1 : 0) + (map.next[c.id].purple ? 1 : 0) + (map.next[c.id].green ? 1 : 0)) : 0;
+        if (deg >= 4) edgeNodes.push('<circle class="fork-node" cx="' + c.x + '" cy="' + c.y + '" r="' + ((c.isOffer ? dotROffer : dotR) + 6) + '" fill="none" stroke="#203E40" stroke-width="' + (1.8 * inv).toFixed(2) + '" stroke-dasharray="' + (3 * inv).toFixed(2) + ' ' + (3 * inv).toFixed(2) + '" opacity="0.55"/>');
+      });
+    }
 
-    return '<svg class="map-svg" id="mapSvg" role="application" aria-label="' + esc(map.name) + ' 地图，可拖动平移、滚轮或双指缩放；点城市查看介绍">' +
+    // 可访问性：SVG 像素分辨率跟随 DPR（Retina / 2K / 4K）
+    var dprVal = dpr();
+    var svgHtml = '<svg class="map-svg" id="mapSvg" role="application" data-level="' + level + '" data-dpr="' + dprVal + '" aria-label="' + esc(map.name) + ' 地图，可拖动平移、滚轮或双指缩放；点城市查看介绍">' +
       '<defs><pattern id="mfjTexture" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="5" cy="7" r="1" fill="#9c815d" opacity=".14"/><circle cx="31" cy="29" r=".8" fill="#9c815d" opacity=".14"/></pattern></defs>' +
       '<g id="mapViewport" transform="' + viewT + '">' +
       pieces.join('') +
-      '<g class="edge-layer">' + edgeHtml.join('') + '</g>' +
+      '<g class="edge-layer" data-level="' + level + '">' + edgeBase.join('') + '</g>' +
+      '<g class="fork-layer">' + edgeNodes.join('') + '</g>' +
       '<g class="glow-layer">' + glow.join('') + '</g>' +
       '<g class="dot-layer">' + dots.join('') + '</g>' +
-      '<g class="label-layer">' + labels.join('') + '</g>' +
+      '<g class="landmark-layer" data-level="' + level + '">' + landmarkHtml.join('') + '</g>' +
+      '<g class="label-layer" data-level="' + level + '">' + labels.join('') + '</g>' +
       '<g class="flag-layer">' + flags.join('') + '</g>' +
       '<g class="piece-layer">' + pieceHtml.join('') + '</g>' +
+      '<g class="plan-layer">' + edgeActive.join('') + '</g>' +
       '<g class="spot-layer">' + hit.join('') + '</g>' +
       compass +
       '</g></svg>';
+    return svgHtml;
+  }
+
+  function oppositeAnchor(a) {
+    switch (a) {
+      case 'top': return 'bottom';
+      case 'bottom': return 'top';
+      case 'left': return 'right';
+      case 'right': return 'left';
+      case 'top-left': return 'bottom-right';
+      case 'top-right': return 'bottom-left';
+      case 'bottom-left': return 'top-right';
+      case 'bottom-right': return 'top-left';
+      default: return 'bottom';
+    }
+  }
+
+  // 近景地标：按需创建/解码本地资源（data:image/svg+xml 或内联 <svg> 文本 → blob/data URL 交给 <image>）；
+  // 没有独立资源时使用轻量占位（城市名首字）。
+  function landmarkFor(map, city) {
+    if (!city) return null;
+    var lm = (map.landmarks && city.artId && map.landmarks[city.artId]) || null;
+    var assetKey = (map.assets && city.artId && map.assets[city.artId]) ? city.artId : null;
+    var glyph = (lm && lm.glyph) || (map.art && map.art[city.artId] && map.art[city.artId].glyph) || (city.name ? city.name.charAt(0) : '★');
+    var key = city.artId || city.id;
+    var anchor = (lm && lm.anchor) || 'bottom';
+    var box = { w: 64, h: 52, fs: 30, off: 44 };
+    if (assetKey) {
+      if (!landmarkCache[key]) {
+        var raw = map.assets[assetKey];
+        var url = raw;
+        if (/^<svg[\s>]/i.test(raw)) {
+          try { url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw); } catch (e) { url = null; }
+        }
+        landmarkCache[key] = { asset: url, glyph: glyph, key: key, anchor: anchor, box: box };
+        if (imgDecode[key] !== 'ok') imgDecode[key] = 'pending';
+      }
+      return landmarkCache[key];
+    }
+    return { asset: null, glyph: glyph, key: key, anchor: anchor, box: box, placeholder: true };
   }
 
   // ── 玩家栏 ──
@@ -429,7 +682,7 @@
     var n = pv.players.length, activeIdx = pv.activeIndex;
     var nextIdx = (activeIdx + 1) % n;
     var showRoles = pv.phase !== 'WON' && pv.phase !== 'DRAW';
-    var h = '<section class="players" aria-label="玩家状态">';
+    var h = '<section class="players" data-count="' + n + '" aria-label="玩家状态">';
     h += '<div class="players-head"><span>' + esc(v.roundLabel) + '</span><small>' + (v.locatedPlayer !== null && v.locatedPlayer !== undefined ? '再点一次返回' : '点名字找棋子') + '</small></div>';
     h += '<div class="seat-row">';
     pv.players.forEach(function (p, i) {
@@ -438,10 +691,11 @@
       var where;
       if (pv.mode === 'A') where = esc(p.cityName) + ' → ' + esc(p.goalCityName);
       else where = esc(p.cityName) + (isActive ? ' → 终点保密' : '');
-      h += '<button type="button" class="seat-card' + (isActive ? ' active' : '') + (v.locatedPlayer === i ? ' located' : '') + '" data-action="locate:' + i + '" aria-pressed="' + (v.locatedPlayer === i) + '" aria-label="' + esc((i + 1) + ' 号 ' + p.name + '，在' + p.cityName + '，' + p.points + ' 分' + (isActive ? '，当前回合' : isNext ? '，下一位' : '') + '，点击定位') + '">';
+      var tc = (p.ticketCount === undefined ? 0 : p.ticketCount);
+      h += '<button type="button" class="seat-card' + (isActive ? ' active' : '') + (v.locatedPlayer === i ? ' located' : '') + '" data-action="locate:' + i + '" aria-pressed="' + (v.locatedPlayer === i) + '" aria-label="' + esc((i + 1) + ' 号 ' + p.name + '，在' + p.cityName + '，' + p.points + ' 分，' + tc + ' 张票' + (isActive ? '，当前回合' : isNext ? '，下一位' : '') + '，点击定位') + '">';
       h += seatBadge(p.seat);
       h += '<span class="seat-info"><span class="seat-name" style="color:' + seatColor(p.seat) + '">' + esc(p.name) + (isActive ? '<em>本回合</em>' : isNext ? '<em>下位</em>' : '') + '</span><span class="seat-where">' + where + '</span></span>';
-      h += '<span class="seat-pts">' + p.points + '<small> 分</small></span>';
+      h += '<span class="seat-meta"><span class="seat-pts">' + p.points + '<small> 分</small></span><span class="seat-tickets" aria-label="' + tc + ' 张票">票 ' + tc + '</span></span>';
       h += '</button>';
     });
     h += '</div></section>';
@@ -449,10 +703,40 @@
   }
 
   // ── 回合区 ──
-  function dieHtml(face) {
-    if (!face) return '<span class="die empty" aria-label="尚未掷骰">?</span>';
-    if (face === 'GO') return '<span class="die go" aria-label="骰面 GO">GO</span>';
-    return '<span class="die ' + face + '" aria-label="骰面 ' + COLOR_ZH[face] + '">' + COLOR_SYM[face] + '</span>';
+  function dieHtml(face, idx, extraClass) {
+    var cls = 'die ' + (extraClass || '');
+    if (!face) return '<span class="' + cls + ' empty" data-die="' + idx + '" aria-label="尚未掷骰">?</span>';
+    if (face === 'GO') return '<span class="' + cls + ' go" data-die="' + idx + '" data-face="GO" aria-label="骰面 GO">GO</span>';
+    return '<span class="' + cls + ' ' + face + '" data-die="' + idx + '" data-face="' + face + '" aria-label="骰面 ' + COLOR_ZH[face] + '">' + COLOR_SYM[face] + '</span>';
+  }
+
+  /** 骰子本体：内联 SVG 骰子（矢量，缩放/Retina 清晰）。滚动中用随机面（含 GO）做离线翻滚动画（仅视觉）。 */
+  function dieFaceSvg(face, visualFace) {
+    if (face === 'GO' || visualFace === 'GO') {
+      return '<svg class="die-svg" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="#FFE8A9" stroke="#E6B94A" stroke-width="2.5"/><text x="20" y="26.5" text-anchor="middle" font-size="15" font-weight="850" fill="#164F46">GO</text></svg>';
+    }
+    var col = visualFace ? COLOR_HEX[visualFace] : COLOR_HEX[face];
+    var sym = visualFace ? COLOR_SYM[visualFace] : COLOR_SYM[face];
+    if (!col) {
+      return '<svg class="die-svg" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="8" fill="#F1F1E4" stroke="#C9C7B1" stroke-width="2" stroke-dasharray="4 3"/><text x="20" y="26" text-anchor="middle" font-size="17" font-weight="800" fill="#526C65">?</text></svg>';
+    }
+    var txtCol = COLOR_TEXT_ON[face] || '#fff';
+    return '<svg class="die-svg" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="' + col + '" stroke="rgba(0,0,0,.22)" stroke-width="1.6"/><rect x="4.5" y="4.5" width="31" height="31" rx="6.5" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="1.4"/><text x="20" y="27" text-anchor="middle" font-size="21" font-weight="850" fill="' + txtCol + '">' + sym + '</text></svg>';
+  }
+
+  var PLAN_ROLL_VISUAL = ['red', 'blue', 'yellow', 'purple', 'green', 'GO'];
+
+  function diceRollHtml(dr) {
+    // 动画期间：两颗骰子都在盒子内翻转（DOM 文本占位为 ?；实际面由 CSS 动画与定时替换的 SVG 呈现）
+    var stage = dr.stage;
+    var v0 = PLAN_ROLL_VISUAL[Math.floor(dr.elapsed / 70) % 6];
+    var v1 = PLAN_ROLL_VISUAL[(Math.floor(dr.elapsed / 70) + 2) % 6];
+    var shown0 = dr.revealed ? dr.roll[0] : null;
+    var shown1 = dr.revealed ? dr.roll[1] : null;
+    return '<div class="dice-pair rolling" id="dicePair" data-stage="' + stage + '" data-revealed="' + (dr.revealed ? '1' : '0') + '" role="img" aria-label="' + (dr.revealed ? '两颗骰子结果' : '骰子滚动中') + '">' +
+      '<span class="die-slot ' + (dr.revealed ? 'landed' : '') + '" id="dieSlot0" data-die="0">' + dieFaceSvg(shown0, shown0 ? null : v0) + '</span>' +
+      '<span class="die-slot ' + (dr.revealed ? 'landed' : '') + '" id="dieSlot1" data-die="1">' + dieFaceSvg(shown1, shown1 ? null : v1) + '</span>' +
+      '</div>';
   }
 
   function renderDock(v, pv) {
@@ -460,29 +744,47 @@
     var active = pv.players[pv.activeIndex];
     var h = '<aside class="dock" aria-label="回合区">';
 
-    h += '<div class="dock-head">' + seatBadge(active.seat) + '<span class="dock-title">' + esc(active.name) + '的回合</span><span class="dock-city">' + esc(active.cityName) + '</span></div>';
+    h += '<div class="dock-head">' + seatBadge(active.seat) + '<span class="dock-title">' + esc(active.name) + '的回合</span><span class="dock-city">' + esc(active.cityName) + '</span>';
+    h += '<button type="button" class="btn-endgame" data-action="request-end-game" aria-label="结束本局（会先二次确认）"' + ((st.phase === 'WON' || st.phase === 'DRAW') ? ' disabled' : '') + '>结束本局</button></div>';
 
     // 个人终点行
     if (pv.mode === 'A') {
       h += '<div class="goal-row">个人终点 · ' + esc(active.goalCityName || '') + '</div>';
     } else if (st.phase === 'WON' && pv.winner) {
       h += '<div class="goal-row">个人终点 · ' + esc(active.goalCityName || '') + '</div>';
-    } else if (CAN_REVEAL[st.phase]) {
+    } else if (CAN_REVEAL[st.phase] && !(v.diceRoll && !v.diceRoll.revealed)) {
       h += '<button type="button" class="goal-row secret" data-action="open-reveal">查看个人终点</button>';
     } else {
       h += '<div class="goal-row hidden">个人终点 · 保密</div>';
     }
 
+    // 两颗骰子（同掷动画 / 揭晓后同时显示两个结果）
     var gainLabel = st.phase === 'ROLL' ? '准备掷骰' : '本轮所得';
     var faces = pv.turn.roll ? pv.turn.roll : [null, null];
-    h += '<div class="round-gain"><span>' + esc(gainLabel) + '</span><span class="dice-row" aria-label="两枚骰子结果">' + dieHtml(faces[0]) + dieHtml(faces[1]) + '</span></div>';
+    var dr = v.diceRoll;
+    var diceHtml;
+    if (dr && !dr.revealed) {
+      diceHtml = diceRollHtml(dr);
+      gainLabel = dr.stage === 'reveal' ? '骰子落定' : '骰子滚动中…';
+    } else if (dr && dr.revealed) {
+      diceHtml = '<div class="dice-pair" id="dicePair" data-stage="reveal" data-revealed="1" role="img" aria-label="两颗骰子结果：' + esc(faceLabel(dr.roll[0])) + '、' + esc(faceLabel(dr.roll[1])) + '">' +
+        '<span class="die-slot landed" id="dieSlot0" data-die="0">' + dieFaceSvg(dr.roll[0]) + '</span>' +
+        '<span class="die-slot landed" id="dieSlot1" data-die="1">' + dieFaceSvg(dr.roll[1]) + '</span>' +
+        '</div>';
+      gainLabel = '本轮骰面';
+    } else {
+      diceHtml = '<span class="dice-row" id="dicePair" aria-label="两枚骰子结果">' + dieHtml(faces[0], 0) + dieHtml(faces[1], 1) + '</span>';
+    }
+    h += '<div class="round-gain"><span class="gain-label">' + esc(gainLabel) + '</span>' + diceHtml + '</div>';
 
-    // 票夹
-    var hand = pv.hand || { tickets: [0, 0, 0, 0, 0], unselected: [0, 0, 0, 0, 0], total: 0, unselectedCount: 0, selectedCount: 0 };
+    // 票夹 + 规划（持续显示：骰面结果 / 总票 / 已选票序 / 余票）
+    var hand = pv.hand || { tickets: [0, 0, 0, 0, 0], unselected: [0, 0, 0, 0, 0], total: 0, unselectedCount: 0, selectedCount: 0, selected: [0, 0, 0, 0, 0] };
     var moving = !!(v.move && !v.move.done);
-    var canPick = st.phase === 'PLAN' && !v.modal && !moving;
+    var animating = !!(dr && !dr.revealed);
+    var canPick = st.phase === 'PLAN' && !v.modal && !moving && !animating;
+    var selectedVec = hand.selected || [0, 0, 0, 0, 0];
     h += '<div class="wallet">';
-    h += '<div class="wallet-head"><span class="wallet-title">我的票</span><span class="wallet-count">共 ' + hand.total + ' 张  ·  未选 ' + hand.unselectedCount + ' 张</span></div>';
+    h += '<div class="wallet-head"><span class="wallet-title">我的票</span><span class="wallet-count" id="walletCount">共 ' + hand.total + ' 张  ·  未选 ' + hand.unselectedCount + ' 张</span></div>';
     h += '<div class="wallet-grid">';
     COLORS.forEach(function (c, ci) {
       var n = hand.unselected[ci];
@@ -497,8 +799,8 @@
     var selLabel = settled ? ('已用 ' + (st.lastSettlement && st.lastSettlement.usedColors ? st.lastSettlement.usedColors.length : 0) + ' 张') : ('已选 ' + planColors.length + ' 张');
     var segLabel = settled ? '共 0 段' : ('共 ' + planColors.length + ' 段');
     h += '<div class="planner">';
-    h += '<div class="planner-top"><span>' + esc(selLabel) + '</span><small>' + esc(segLabel) + '</small></div>';
-    h += '<div class="chips" aria-label="已选票序">';
+    h += '<div class="planner-top"><span id="planSelected">' + esc(selLabel) + '</span><small id="planSegs">' + esc(segLabel) + '</small></div>';
+    h += '<div class="chips" id="planChips" aria-label="已选票序">';
     if (planColors.length) {
       planColors.forEach(function (c, i) {
         h += '<span class="chip" data-color="' + c + '" style="background:' + COLOR_HEX[c] + ';color:' + COLOR_TEXT_ON[c] + '">' + (i + 1) + ' ' + COLOR_ZH[c] + '</span>';
@@ -518,26 +820,31 @@
     h += '</div>';
 
     // 操作按钮
-    var canUndoClear = st.phase === 'PLAN' && planColors.length > 0 && !v.modal;
-    var canHint = (st.phase === 'PLAN' || st.phase === 'BLOCKED') && !v.modal && !moving;
+    var canUndoClear = st.phase === 'PLAN' && planColors.length > 0 && !v.modal && !animating;
+    var canHint = (st.phase === 'PLAN' || st.phase === 'BLOCKED') && !v.modal && !moving && !animating;
     h += '<div class="actions">';
     h += '<button type="button" class="btn-ghost" data-action="undo"' + (canUndoClear ? '' : ' disabled') + '>撤回</button>';
     h += '<button type="button" class="btn-ghost" data-action="clear"' + (canUndoClear ? '' : ' disabled') + '>清空</button>';
     h += '<button type="button" class="btn-ghost warn" data-action="hint"' + (canHint ? '' : ' disabled') + ' aria-label="提示，当前第 ' + v.hintLevel + ' 级">' + (v.hintLevel > 0 ? '提示 ' + v.hintLevel + '/3' : '提示') + '</button>';
     h += '</div>';
 
-    var primary = primaryAction(v, pv, moving);
+    var primary = primaryAction(v, pv, moving, animating);
     h += '<button type="button" class="btn-primary" data-action="' + primary.action + '"' + (primary.disabled ? ' disabled' : '') + '>' + esc(primary.label) + '</button>';
-    var secondary = secondaryAction(v, pv);
+    var secondary = secondaryAction(v, pv, animating);
     if (secondary) h += '<button type="button" class="btn-link" data-action="' + secondary.action + '"' + (secondary.disabled ? ' disabled' : '') + '>' + esc(secondary.label) + '</button>';
     else h += '<div class="dock-foot"></div>';
     h += '</aside>';
     return h;
   }
 
+  function faceLabel(f) { return f === 'GO' ? 'GO' : COLOR_ZH[f] || f; }
+
   function tipInfo(v, pv) {
     var st = v.state;
+    var dr = v.diceRoll;
     if (v.modal === 'confirm-stop') return { cls: 'plain', text: '放弃前可以取消，已选票会保留' };
+    if (dr && !dr.revealed) return { cls: 'plain', text: dr.stage === 'reveal' ? '骰子落定，即将揭晓两颗结果' : '两颗骰子一起滚动中…' };
+    if (dr && dr.revealed && st.phase === 'CHOOSE_GO') return { cls: 'plain', text: '骰面：' + faceLabel(dr.roll[0]) + '、' + faceLabel(dr.roll[1]) + ' · 还要选 ' + pv.turn.pendingGo + ' 张 GO 票' };
     if (st.phase === 'ROLL') return { cls: 'plain', text: '掷两枚骰子，领取两张票' };
     if (st.phase === 'CHOOSE_GO') return { cls: 'plain', text: '选一张旅行票 · 还要选 ' + pv.turn.pendingGo + ' 张' };
     if (st.phase === 'BLOCKED') return { cls: 'plain', text: v.blockCaption };
@@ -567,14 +874,16 @@
     return { cls: 'plain', text: '这段路线已排好，可以出发或撤回' };
   }
 
-  function primaryAction(v, pv, moving) {
+  function primaryAction(v, pv, moving, animating) {
     var st = v.state;
     if (v.modal === 'reveal') return { label: '查看中…', action: 'noop', disabled: true };
+    if (v.modal === 'confirm-end' || v.modal === 'ended') return { label: '已结束', action: 'noop', disabled: true };
+    if (animating) return { label: '骰子滚动中…（点此跳过）', action: 'skip-dice', disabled: false };
     if (st.phase === 'ROLL') return { label: '掷骰子', action: 'roll', disabled: !!v.modal || v.screen !== 'game' };
-    if (st.phase === 'CHOOSE_GO') return { label: '出发  →', action: 'noop', disabled: true };
+    if (st.phase === 'CHOOSE_GO') return { label: '先在 GO 里选一张票', action: 'noop', disabled: true };
     if (st.phase === 'BLOCKED') return { label: '结束回合', action: 'stop', disabled: !!v.modal };
     if (st.phase === 'PLAN') {
-      var canDepart = pv.route && pv.route.planColors.length > 0 && !v.modal && !moving;
+      var canDepart = pv.route && pv.route.planColors.length > 0 && !v.modal && !moving && !animating;
       return { label: '出发  →', action: 'depart', disabled: !canDepart };
     }
     if (st.phase === 'MOVING' || moving) return { label: '跳过动画', action: 'skip', disabled: false };
@@ -583,8 +892,9 @@
     return { label: '出发  →', action: 'noop', disabled: true };
   }
 
-  function secondaryAction(v, pv) {
+  function secondaryAction(v, pv, animating) {
     var st = v.state;
+    if (animating) return { label: '跳到结果', action: 'skip-dice', disabled: false };
     if (st.phase === 'PLAN') return { label: '原地结束', action: 'stop', disabled: !!v.modal };
     if (st.phase === 'BLOCKED') return { label: '保留全部旅行票', action: 'noop', disabled: true };
     if (st.phase === 'MOVING') {
@@ -599,10 +909,14 @@
   // ── 覆盖层 ──
   function renderOverlays(v, pv) {
     var st = v.state;
+    var dr = v.diceRoll;
     var h = '';
-    if (st.phase === 'CHOOSE_GO' && !v.modal) {
+    var animating = !!(dr && !dr.revealed);
+    // GO 选色：动画揭晓之后才出现；逐次选色（GO,GO 两次）
+    if (st.phase === 'CHOOSE_GO' && !v.modal && !animating) {
+      var gos = (pv.turn.goSelections || []);
       h += '<section class="go-card" role="dialog" aria-modal="true" aria-label="GO 选色">';
-      h += '<h2>掷到了 GO！</h2><p>选一张旅行票   ·   还要选 ' + pv.turn.pendingGo + ' 张</p><div class="go-colors">';
+      h += '<h2>掷到了 GO！</h2><p>第 ' + (gos.length + 1) + ' 次选色 · 还要选 ' + pv.turn.pendingGo + ' 张' + (gos.length ? '（已选：' + gos.map(function (c) { return COLOR_SYM[c] + COLOR_ZH[c]; }).join('、') + '）' : '') + '</p><div class="go-colors">';
       COLORS.forEach(function (c) {
         h += '<button type="button" class="go-color" data-color="' + c + '" data-action="choose:' + c + '" style="background:' + COLOR_HEX[c] + ';color:' + COLOR_TEXT_ON[c] + '" aria-label="选择' + COLOR_ZH[c] + '票">' + COLOR_SYM[c] + ' ' + COLOR_ZH[c] + '</button>';
       });
@@ -617,7 +931,7 @@
         h += '<div class="dlg-sub">抵达个人终点  ·  ' + esc(mapCity(v, st.winner.cityId)) + '</div>';
         h += '<div class="dlg-line">原有 ' + (s ? s.oldPoints : 0) + ' 分   ＋   悬赏 ' + (s ? s.cardPoints : 0) + ' 分</div>';
         h += '<div class="dlg-total" style="color:' + seatColor(st.winner.seat) + '">共 ' + st.winner.finalPoints + ' 分</div>';
-        h += '<div class="dlg-small">个人终点只用于判胜，额外得分为 0</div>';
+        h += '<div class="dlg-small">个人终点只用于判胜（个人目标本身 0 分），额外得分为 0</div>';
         h += '<div class="dlg-btns"><button type="button" class="dlg-btn" data-action="restart">再来一局</button><button type="button" class="dlg-btn secondary" data-action="to-setup">回到设置</button></div>';
         h += '</div></div>';
       } else if (st.phase === 'DRAW') {
@@ -628,6 +942,8 @@
         h += '</div></div>';
       }
     }
+    if (v.modal === 'confirm-end') h += renderConfirmEnd(v, pv);
+    if (v.modal === 'ended') h += renderEndSummary(v, pv);
     if (v.modal === 'handoff') {
       h += '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="回合交接"><div class="dialog handoff-dialog">';
       h += seatBadge(pv.nextSeat, 'dlg-badge');
@@ -645,6 +961,61 @@
     }
     if (v.modal === 'city' && v.cityCard) h += renderCityCard(v.cityCard, v.map);
     if (v.modal === 'reveal' && v.reveal) h += renderReveal(v, pv);
+    return h;
+  }
+
+  function renderConfirmEnd(v, pv) {
+    var active = pv.players[pv.activeIndex];
+    var total = pv.hand ? pv.hand.total : 0;
+    var h = '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="确认结束本局" id="confirmEndLayer"><div class="dialog confirm-dialog">';
+    h += '<h2>现在结束本局？</h2>';
+    h += '<div class="dlg-sub">将立刻停止掷骰与换人，进入终局结算：显示赢家 / 名次、每人当前总分，以及个人目标判定（个人目标本身不计分，0 分）。</div>';
+    h += '<div class="dlg-list"><div><b>' + esc(active.name) + '</b>：' + active.points + ' 分，手票 ' + total + ' 张（未出发的排票不扣票）</div>' +
+      pv.players.map(function (p, i) { return i === pv.activeIndex ? '' : '<div><b>' + esc(p.name) + '</b>：' + p.points + ' 分</div>'; }).join('') + '</div>';
+    h += '<div class="dlg-small">当前进度已自动保存在本机；结束本局不会删除或改写已保存的记录，之后仍可从设置页“继续上一局”回到终局面板。</div>';
+    h += '<div class="dlg-btns"><button type="button" class="dlg-btn secondary" data-action="cancel-end-game">继续游戏</button><button type="button" class="dlg-btn warn" data-action="confirm-end-game">确认结束本局</button></div>';
+    h += '</div></div>';
+    return h;
+  }
+
+  function renderEndSummary(v, pv) {
+    var es = v.endSummary;
+    if (!es) return '';
+    var h = '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="本局结束" id="endGameLayer"><div class="dialog end-dialog">';
+    if (es.phase === 'WON' && es.winner) {
+      var w = es.winner;
+      h += seatBadge(w.seat, 'dlg-badge');
+      h += '<h2 class="big">' + esc(w.name) + '获胜！</h2>';
+      h += '<div class="dlg-sub">本局已结束 · 达到 ' + es.winPoints + ' 分且分数最高 · 所在 ' + esc(mapCity(v, w.cityId)) + '</div>';
+      h += '<div class="dlg-total" style="color:' + seatColor(w.seat) + '">最终悬赏分 ' + w.finalPoints + ' 分</div>';
+    } else {
+      h += '<h2 class="big">本局结束 · 无赢家</h2>';
+      h += '<div class="dlg-sub">没有玩家达到 ' + es.winPoints + ' 分的获胜线（提前结束）</div>';
+    }
+    h += '<div class="end-section-title">名次与总分（悬赏分）</div><div class="dlg-list end-standings">';
+    es.standings.forEach(function (sc, i) {
+      h += '<div><b>第 ' + (i + 1) + ' 名 · ' + esc(sc.name) + '</b>：' + sc.points + ' 分</div>';
+    });
+    h += '</div>';
+    h += '<div class="end-section-title">个人目标判定（个人目标本身 0 分）</div><div class="dlg-list end-goals">';
+    es.personalGoals.forEach(function (g) {
+      var judgement;
+      if (es.mode === 'A' || g.won) {
+        var goalName = g.goalCityName ? esc(g.goalCityName) : '—';
+        if (g.won) judgement = '达成：停在个人目标 · ' + goalName + '（+' + (g.goalBonus || 0) + ' 分）';
+        else if (g.atGoal) judgement = '未达成：虽在个人目标 · ' + goalName + '，但未达到 ' + es.winPoints + ' 分';
+        else judgement = '未达成：个人目标 · ' + goalName;
+      } else if (es.mode === 'B') {
+        // B 模式：未获胜玩家的个人目标继续保密（绝不显示城市名）
+        judgement = '保密（轮流查看模式，仅本人可查看）';
+      }
+      var pts = es.mode === 'A' || g.won ? '' : '';
+      h += '<div data-seat="' + g.seat + '"><b>' + esc(g.name) + '</b>：' + judgement + ' · 个人目标 ' + (g.goalBonus || 0) + ' 分' + pts + '</div>';
+    });
+    h += '</div>';
+    h += '<div class="dlg-small">个人目标只用于判胜，本身不计分（0 分）。当前保存点已保留，可从设置页“继续上一局”再次查看本终局。</div>';
+    h += '<div class="dlg-btns"><button type="button" class="dlg-btn" data-action="end-new-game">再来一局</button><button type="button" class="dlg-btn secondary" data-action="to-setup">回到设置</button></div>';
+    h += '</div></div>';
     return h;
   }
 
@@ -726,7 +1097,7 @@
     render();
   }
 
-  /** 系统是否开启“减弱动态效果”（U05.3：启用时出发后直接到结算）。 */
+  /** 系统是否开启“减弱动态效果”（U05.3：启用时出发后直接到结算；骰子动画直接出结果）。 */
   function prefersReducedMotion() {
     try {
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -750,9 +1121,18 @@
       case 'overwrite-confirm': pendingOverwrite = false; resumeDismissed = false; startNewGameFromSetup(); break;
       case 'continue-save': ctrl.continueSaved(); resumeDismissed = false; render(); break;
       case 'dismiss-resume': resumeDismissed = true; render(); break;
-      case 'roll': ctrl.roll(); render(); break;
-      case 'pick': ctrl.pickColor(arg); render(); break;
-      case 'choose': ctrl.chooseColor(arg); render(); break;
+      case 'roll': {
+        var rr = ctrl.roll();
+        if (rr && rr.ok) {
+          if (prefersReducedMotion()) { ctrl.skipDice(); render(); break; }
+          startDiceLoop();
+        }
+        render();
+        break;
+      }
+      case 'skip-dice': ctrl.skipDice(); render(); break;
+      case 'pick': if (!(v.diceRoll && !v.diceRoll.revealed)) ctrl.pickColor(arg); render(); break;
+      case 'choose': if (!(v.diceRoll && !v.diceRoll.revealed)) ctrl.chooseColor(arg); render(); break;
       case 'undo': ctrl.undo(); render(); break;
       case 'clear': ctrl.clearPlan(); render(); break;
       case 'hint': ctrl.cycleHint(); render(); break;
@@ -782,7 +1162,22 @@
         render();
         break;
       }
+      case 'end-new-game': {
+        // 终局后再来一局（与 restart 相同：先确认？终局已结束，直接开新局；旧局快照被新局覆盖是“再来一局”的预期）
+        resumeDismissed = false;
+        activeRng = null;
+        var p5 = plugin();
+        var f5 = (p5 && typeof p5.rngFactory === 'function') ? p5.rngFactory() : null;
+        if (f5) { activeRng = (typeof f5 === 'function') ? f5() : f5; if (typeof activeRng === 'function') activeRng = activeRng(); }
+        if (activeRng) activeRng.__mapId = ctrl.view.mapId;
+        ctrl.restart({ rng: activeRng || undefined });
+        render();
+        break;
+      }
       case 'to-setup': ctrl.backToSetup(); render(); break;
+      case 'request-end-game': pendingEndGame = false; ctrl.requestEndGame(); render(); break;
+      case 'confirm-end-game': pendingEndGame = false; ctrl.confirmEndGame(); render(); break;
+      case 'cancel-end-game': pendingEndGame = false; ctrl.cancelModal(); render(); break;
       case 'offer':
         ctrl.setFocusOffer(arg);
         if (ctrl.view.focusCityId === arg) focusOnCity(arg);
@@ -812,6 +1207,12 @@
       e.preventDefault();
       if (!e.repeat) startRevealHold();
     }
+    // Esc：关闭城市卡 / 取消确认框（不做破坏性动作）
+    if (e.key === 'Escape' && ctrl) {
+      var v = ctrl.view;
+      if (v.modal === 'confirm-end' || v.modal === 'confirm-stop' || v.modal === 'city') { ctrl.cancelModal(); render(); }
+      else if (v.modal === 'reveal') { ctrl.closeReveal(); render(); }
+    }
   }
   function onAppKeyUp(e) {
     if (e.target && e.target.id === 'revealHold' && (e.key === ' ' || e.key === 'Enter')) {
@@ -820,11 +1221,60 @@
     }
   }
 
+  // ───────────── 双骰滚动/落地动画（离线：SVG 骰子 + JS/rAF 驱动，不依赖外部库） ─────────────
+
+  function startDiceLoop() {
+    if (diceRaf || typeof window.requestAnimationFrame !== 'function') return;
+    lastDiceTs = 0;
+    diceRaf = window.requestAnimationFrame(diceFrame);
+  }
+  function stopDiceLoop() {
+    if (diceRaf && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(diceRaf);
+    diceRaf = null;
+  }
+  function syncDiceLoop() {
+    var dr = ctrl && ctrl.view && ctrl.view.diceRoll;
+    if (!dr || dr.revealed) { stopDiceLoop(); return; }
+    if (!diceRaf) startDiceLoop();
+  }
+  function diceFrame(ts) {
+    diceRaf = null;
+    var v = ctrl.view;
+    var dr = v.diceRoll;
+    if (!dr || dr.revealed) return;
+    var dt = lastDiceTs ? Math.min(64, ts - lastDiceTs) : 16;
+    lastDiceTs = ts;
+    ctrl.tickDice(dt);
+    var stage = dr.stage;
+    var pair = $('dicePair');
+    if (!pair) { render(); return; }
+    if (!dr.revealed) {
+      // 滚动阶段：只更新两颗骰子的视觉面（随机翻滚），不改动规则结果
+      var k = Math.floor(dr.elapsed / 62);
+      var v0 = PLAN_ROLL_VISUAL[k % 6], v1 = PLAN_ROLL_VISUAL[(k * 5 + 2) % 6];
+      var s0 = $('dieSlot0'), s1 = $('dieSlot1');
+      if (s0) s0.innerHTML = dieFaceSvg(PLAN_ROLL_VISUAL[k % 6], v0);
+      if (s1) s1.innerHTML = dieFaceSvg(PLAN_ROLL_VISUAL[(k + 3) % 6], v1);
+      pair.setAttribute('data-stage', stage);
+      var gi = pair.parentNode && pair.parentNode.querySelector('.gain-label');
+      if (gi) gi.textContent = stage === 'reveal' ? '骰子落定' : '骰子滚动中…';
+      if (stage === 'land') pair.classList.add('landing');
+      if (dr.elapsed + dt >= dr.rollMs + dr.landMs) {
+        // 落在“揭晓”边界：下一帧由 diceFrame 检测 dr.revealed 后整幅重绘，同时显示两个结果
+      }
+      diceRaf = window.requestAnimationFrame(diceFrame);
+    } else {
+      // 已揭晓：整页重绘（显示两个结果、GO 选色卡、票夹/规划区）
+      render();
+    }
+  }
+
   // ───────────── 地图交互：平移/缩放/点击城市 ─────────────
 
   function svgSize() {
     var svg = $('mapSvg');
     if (!svg) return { w: 1, h: 1 };
+    // clientWidth/clientHeight 是未变换（布局）尺寸；舞台缩放由 #stage transform 完成，CSS px 坐标无需再除
     return { w: svg.clientWidth || 1, h: svg.clientHeight || 1 };
   }
   function mapViewBox() {
@@ -837,10 +1287,11 @@
     mapT.scale = sc;
     mapT.tx = (s.w - vb[2] * sc) / 2 - vb[0] * sc;
     mapT.ty = (s.h - vb[3] * sc) / 2 - vb[1] * sc;
-    mapT.fit = { scale: sc, tx: mapT.tx, ty: mapT.ty };
+    mapT.fit = { scale: sc, tx: mapT.tx, ty: mapT.ty, screenW: s.w, screenH: s.h };
     mapT.fitted = true;
     mapT.mapId = ctrl.view.map.mapId;
     applyViewportTransform();
+    notifyView();
   }
   function applyViewportTransform() {
     var vp = $('mapViewport');
@@ -848,6 +1299,25 @@
     vp.setAttribute('transform', 'translate(' + mapT.tx.toFixed(2) + ' ' + mapT.ty.toFixed(2) + ') scale(' + mapT.scale.toFixed(4) + ')');
   }
   function fitScale() { return mapT.fit ? mapT.fit.scale : mapT.scale; }
+  /** 把当前视口（地图坐标 x/y/w/h）与缩放比告诉控制器 → 更新三档档位（带阈值缓冲）与视口。 */
+  function notifyView() {
+    if (!ctrl) return;
+    var s = svgSize();
+    var inv = 1 / (mapT.scale || 1);
+    var vp = { x: (0 - mapT.tx) * inv, y: (0 - mapT.ty) * inv, w: s.w * inv, h: s.h * inv };
+    var ratio = mapT.scale / (fitScale() || mapT.scale || 1);
+    var prev = lodLevel;
+    var before = ctrl.view.lod.level;
+    var lod = ctrl.setMapView(ratio, vp);
+    lodLevel = lod.level;
+    var chip = $('lodChip');
+    if (chip) { chip.setAttribute('data-level', lod.level); chip.textContent = (LOD ? LOD.LEVEL_ZH[lod.level] : lod.level) + '档'; }
+    if (lod.changed || prev !== lod.level || before !== lod.level) {
+      // 换档：重建地图（标签集合/地标按档变化）
+      scheduleMapRefresh();
+    }
+    void vp;
+  }
   function zoomMapAt(factor, px, py) {
     if (!mapT.fitted) fitMap();
     var fs = fitScale();
@@ -858,12 +1328,39 @@
     mapT.scale = ns;
     clampMapT();
     applyViewportTransform();
+    notifyView();
+    scheduleMapRefresh();
+  }
+  /** 以锚点（屏幕坐标）为中心缩放：保持锚点下的地图点不动。 */
+  function zoomAbout(factor, px, py) {
+    if (!mapT.fitted) fitMap();
+    var fs = fitScale();
+    var ns = Math.max(fs * 0.85, Math.min(fs * 4, mapT.scale * factor));
+    if (ns === mapT.scale) return;
+    var k = ns / mapT.scale;
+    mapT.tx = px - (px - mapT.tx) * k;
+    mapT.ty = py - (py - mapT.ty) * k;
+    mapT.scale = ns;
+    clampMapT();
+    applyViewportTransform();
+    notifyView();
+    scheduleMapRefresh();
+  }
+  /** 平移（屏幕 CSS 像素增量）。 */
+  function panBy(dx, dy) {
+    if (!mapT.fitted) fitMap();
+    if (!dx && !dy) return;
+    mapT.tx += dx; mapT.ty += dy;
+    clampMapT();
+    applyViewportTransform();
+    notifyView();
+    scheduleMapRefresh();
   }
   function clampMapT() {
     var s = svgSize(); var vb = mapViewBox();
     var w = vb[2] * mapT.scale, h = vb[3] * mapT.scale;
-    var minTx = s.w - w * 0.35, maxTx = s.w * 0.35;
-    var minTy = s.h - h * 0.35, maxTy = s.h * 0.35;
+    var minTx = s.w - w * 0.85, maxTx = s.w * 0.15;
+    var minTy = s.h - h * 0.85, maxTy = s.h * 0.15;
     if (w < s.w) { var c1 = (s.w - w) / 2; minTx = Math.min(minTx, c1); maxTx = Math.max(maxTx, c1); }
     if (h < s.h) { var c2 = (s.h - h) / 2; minTy = Math.min(minTy, c2); maxTy = Math.max(maxTy, c2); }
     mapT.tx = Math.max(minTx, Math.min(maxTx, mapT.tx));
@@ -873,8 +1370,9 @@
     if (!mapT.fitted) fitMap();
     var s = svgSize();
     zoomMapAt(f, s.w / 2, s.h / 2);
+    scheduleMapRefresh();
   }
-  function resetMapView() { fitMap(); }
+  function resetMapView() { fitMap(); scheduleMapRefresh(); }
   function focusOnCity(cityId, factor) {
     var m = ctrl.view.map; if (!m) return;
     var c = m.citiesById[cityId]; if (!c || !c.position) return;
@@ -886,13 +1384,15 @@
     mapT.ty = s.h / 2 - c.position[1] * mapT.scale;
     clampMapT();
     applyViewportTransform();
+    notifyView();
+    scheduleMapRefresh();
   }
   function toggleLocate(playerIndex) {
     var v = ctrl.view, pv = v.publicView; if (!pv) return;
     var p = pv.players[playerIndex]; if (!p) return;
     if (v.locatedPlayer === playerIndex) {
       v.locatedPlayer = null;
-      if (locateState.prev) { mapT.scale = locateState.prev.scale; mapT.tx = locateState.prev.tx; mapT.ty = locateState.prev.ty; locateState.prev = null; applyViewportTransform(); }
+      if (locateState.prev) { mapT.scale = locateState.prev.scale; mapT.tx = locateState.prev.tx; mapT.ty = locateState.prev.ty; locateState.prev = null; applyViewportTransform(); notifyView(); scheduleMapRefresh(); }
       return;
     }
     if (!mapT.fitted) fitMap();
@@ -901,54 +1401,92 @@
     focusOnCity(p.cityId, 1.25);
   }
 
+  /** 事件坐标 → SVG 本地 CSS 像素（#mapSvg 的布局框；舞台 transform 只影响视觉尺寸，不影响 getBoundingClientRect 的比例换算） */
   function toSvgLocal(e) {
     var svg = $('mapSvg');
     if (!svg) return { x: 0, y: 0 };
     var r = svg.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / (stageScale || 1), y: (e.clientY - r.top) / (stageScale || 1) };
+    var kx = svg.clientWidth ? r.width / svg.clientWidth : 1;
+    var ky = svg.clientHeight ? r.height / svg.clientHeight : 1;
+    return { x: (e.clientX - r.left) / (kx || 1), y: (e.clientY - r.top) / (ky || 1) };
   }
   function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
 
-  function mountMapSvg() {
-    var host = $('mapSvgHost');
-    if (!host) return;
-    host.innerHTML = buildMapHtml(ctrl.view, ctrl.view.publicView, ctrl.view.diagram);
+  function bindMapEvents() {
     var svg = $('mapSvg');
     if (!svg) return;
-    if (mapT.mapId !== ctrl.view.map.mapId) { mapT.fitted = false; mapT.mapId = ctrl.view.map.mapId; }
-    if (!mapT.fitted) fitMap();
-    else applyViewportTransform();
-    mapPointers.clear();
-    mapClickCity = null;
     svg.addEventListener('pointerdown', onMapPointerDown);
     svg.addEventListener('pointermove', onMapPointerMove);
     svg.addEventListener('pointerup', onMapPointerUp);
     svg.addEventListener('pointercancel', onMapPointerUp);
+    svg.addEventListener('lostpointercapture', onMapPointerUp);
     svg.addEventListener('wheel', onMapWheel, { passive: false });
     svg.addEventListener('click', onMapClick);
     svg.addEventListener('dblclick', function (e) { e.preventDefault(); });
+    // Safari 触控板双指捏合会发 gesturestart/change（带 ctrlKey 的 wheel 也会发）；阻止页面缩放（iPad 上已用 touch-action:none + viewport meta）
+    svg.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    svg.addEventListener('gesturechange', function (e) { e.preventDefault(); });
   }
 
+  function mountMapSvg() {
+    var host = $('mapSvgHost');
+    if (!host) return;
+    if (mapT.mapId !== ctrl.view.map.mapId) { mapT.fitted = false; mapT.mapId = ctrl.view.map.mapId; }
+    lodLevel = ctrl.view.lod ? ctrl.view.lod.level : 'global';
+    var html = buildMapHtml(ctrl.view, ctrl.view.publicView, ctrl.view.diagram);
+    host.innerHTML = html;
+    var svg = $('mapSvg');
+    if (!svg) return;
+    if (!mapT.fitted) fitMap();
+    else { applyViewportTransform(); notifyView(); }
+    mapPointers.clear();
+    mapClickCity = null;
+    bindMapEvents();
+    // 近景档：地标资源按需解码（<image> 仅在视口内创建；失败则落回占位）
+    var imgs = svg.querySelectorAll('.landmark image');
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        img.addEventListener('error', function () { img.style.display = 'none'; });
+        img.addEventListener('load', function () { img.setAttribute('data-loaded', '1'); });
+      })(imgs[i]);
+    }
+  }
+
+  /** 滚轮：普通滚动=平移（上下→纵向、横向→横向），不缩放；Ctrl/⌘ + 滚轮（含触控板捏合）=以指针为锚点缩放。 */
   function onMapWheel(e) {
     e.preventDefault();
     var p = toSvgLocal(e);
-    var factor = (e.ctrlKey || e.metaKey) ? Math.exp(-e.deltaY * 0.01) : (e.deltaY < 0 ? 1.12 : 1 / 1.12);
-    zoomMapAt(factor, p.x, p.y);
+    if (e.ctrlKey || e.metaKey) {
+      var factor = Math.exp(-e.deltaY * 0.01);
+      zoomAbout(factor, p.x, p.y);
+      return;
+    }
+    // 普通滚轮/触控板两指滑动：平移地图（保持用户预期“滚动页面”式的移动）；不当作缩放
+    var dx = e.deltaX || 0, dy = e.deltaY || 0;
+    if (e.deltaMode === 1) { dx *= 16; dy *= 16; }
+    else if (e.deltaMode === 2) { dx *= 400; dy *= 400; }
+    // 触控板捏合在部分浏览器会以 ctrlKey 的 wheel 送达；没有 ctrlKey 的 wheel 一律平移
+    panBy(-dx, -dy);
   }
+
   function onMapPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     var svg = $('mapSvg');
     var p = toSvgLocal(e);
+    if (mapPointers.size === 0) {
+      mapMoved = false;
+      suppressClickUntil = 0;
+    }
     mapPointers.set(e.pointerId, p);
     try { if (svg && svg.setPointerCapture) svg.setPointerCapture(e.pointerId); } catch (err) {}
     if (mapPointers.size === 1) {
       mapClickCity = (e.target && e.target.closest) ? e.target.closest('[data-city]') : null;
       mapClickCityAt = Date.now();
       mapDrag = { startX: p.x, startY: p.y, lastX: p.x, lastY: p.y, moved: false };
-      mapMoved = false;
+      mapGesture = null;
     } else if (mapPointers.size === 2) {
       var pts = []; mapPointers.forEach(function (pt) { pts.push(pt); });
-      mapGestureDist = dist(pts[0], pts[1]) || 1;
+      mapGesture = { dist: dist(pts[0], pts[1]) || 1, midX: (pts[0].x + pts[1].x) / 2, midY: (pts[0].y + pts[1].y) / 2 };
       mapDrag = null; mapMoved = true; mapClickCity = null;
     }
   }
@@ -959,8 +1497,13 @@
     if (mapPointers.size >= 2) {
       var pts = []; mapPointers.forEach(function (pt) { pts.push(pt); });
       var d = dist(pts[0], pts[1]) || 1;
-      if (mapGestureDist > 0) zoomMapAt(d / mapGestureDist, (pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
-      mapGestureDist = d;
+      var mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+      if (!mapGesture) mapGesture = { dist: d, midX: mx, midY: my };
+      // 双指：以两指中点为锚点缩放（中点下的地图点保持不动）并随中点平移
+      var factor = d / mapGesture.dist;
+      if (Math.abs(factor - 1) > 0.0005) zoomAbout(factor, mapGesture.midX, mapGesture.midY);
+      if (mx !== mapGesture.midX || my !== mapGesture.midY) panBy(mx - mapGesture.midX, my - mapGesture.midY);
+      mapGesture.dist = d; mapGesture.midX = mx; mapGesture.midY = my;
       mapMoved = true;
       return;
     }
@@ -970,22 +1513,25 @@
       mapDrag.moved = true; mapMoved = true;
       var svg = $('mapSvg'); if (svg) svg.classList.add('dragging');
     }
-    if (mapDrag.moved) {
-      mapT.tx += dx; mapT.ty += dy;
-      clampMapT();
-      applyViewportTransform();
-    }
+    if (mapDrag.moved) panBy(dx, dy);
     mapDrag.lastX = p.x; mapDrag.lastY = p.y;
   }
   function onMapPointerUp(e) {
     var svg = $('mapSvg');
-    var wasDrag = mapDrag && mapDrag.moved;
-    mapPointers.delete(e.pointerId);
+    var wasDrag = (mapDrag && mapDrag.moved) || mapMoved || mapPointers.size >= 2;
+    if (mapPointers.has(e.pointerId)) mapPointers.delete(e.pointerId);
     try { if (svg && svg.releasePointerCapture) svg.releasePointerCapture(e.pointerId); } catch (err) {}
-    if (mapPointers.size < 2) mapGestureDist = 0;
+    if (mapPointers.size < 2) mapGesture = null;
+    if (mapPointers.size === 1) {
+      // 双指变单指：继续拖动需要重新判定移动距离（避免松手后跳动）；并总是抑制随后的 click（双指结束不触发点城）
+      var rest = null; mapPointers.forEach(function (pt) { rest = pt; });
+      mapDrag = { startX: rest.x, startY: rest.y, lastX: rest.x, lastY: rest.y, moved: true };
+      suppressClickUntil = Date.now() + 350;
+      mapClickCity = null;
+    }
     if (mapPointers.size === 0) {
       if (wasDrag) { suppressClickUntil = Date.now() + 250; mapClickCity = null; }
-      mapDrag = null;
+      mapDrag = null; mapGesture = null;
       if (svg) svg.classList.remove('dragging');
     }
   }
@@ -1122,8 +1668,7 @@
     var v = ctrl.view;
     host.innerHTML = buildMapHtml(v, v.publicView, v.diagram);
     applyViewportTransform();
-    var svg = $('mapSvg');
-    if (svg) svg.addEventListener('click', onMapClick);
+    bindMapEvents();
   }
   function updateDockDuringMove() {
     var v = ctrl.view;
@@ -1160,10 +1705,29 @@
   window.MFJ_UI = {
     handleAction: handleAction,
     zoomMapAt: zoomMapAt,
+    zoomAbout: zoomAbout,
+    panBy: panBy,
     zoomMapBy: zoomMapBy,
     resetMapView: resetMapView,
     focusOnCity: focusOnCity,
     render: render,
-    mapState: function () { return { scale: mapT.scale, tx: mapT.tx, ty: mapT.ty, fitted: mapT.fitted, device: device, stageScale: stageScale }; }
+    refreshMap: refreshMapOnly,
+    mapState: function () { return { scale: mapT.scale, tx: mapT.tx, ty: mapT.ty, fitted: mapT.fitted, device: device, stageScale: stageScale, lod: lodLevel, dpr: dpr() }; },
+    // 供测试/评审读取的最近一次地图构造统计（不含任何秘密信息）
+    mapStats: function () {
+      var svg = $('mapSvg');
+      if (!svg) return null;
+      return {
+        level: svg.getAttribute('data-level'), viewport: svg.querySelector('#mapViewport') ? svg.querySelector('#mapViewport').getAttribute('transform') : null,
+        labels: svg.querySelectorAll('.city-label').length, landmarks: svg.querySelectorAll('.landmark').length,
+        landmarkAssets: svg.querySelectorAll('.landmark.asset').length, landmarkPlaceholders: svg.querySelectorAll('.landmark.placeholder').length,
+        dots: svg.querySelectorAll('.dot-layer circle').length, edges: svg.querySelectorAll('.edge-layer .edge').length,
+        edgeOpacity: getComputedStyle(svg.querySelector('.edge-layer')).opacity,
+        planSteps: svg.querySelectorAll('.plan-step').length, planSegs: svg.querySelectorAll('.plan-seg').length,
+        backdrop: svg.querySelectorAll('.backdrop-layer polygon').length, forks: svg.querySelectorAll('.fork-node').length,
+        svgW: svg.clientWidth, svgH: svg.clientHeight, dpr: dpr(), stageScale: stageScale
+      };
+    },
+    _debug: { mapT: mapT, landmarkCache: landmarkCache }
   };
 })();

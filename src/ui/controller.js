@@ -32,6 +32,10 @@
   var BUILD = (version && version.BUILD) || 'dev';
   var REVEAL = { HOLD_MS: 2000, SHOW_MAX_MS: 3000, TOTAL_MAX_MS: 5000 };
   var MOVE_STEP_MS = 230;
+  // 双骰同掷动画：滚动阶段（roll）→ 落定阶段（land）→ 揭晓（reveal，同时显示两个结果）。总时长约 1.15 秒。
+  var DICE = { ROLL_MS: 760, LAND_MS: 380, TOTAL_MS: 1140 };
+  // 三档地图细节（全局/区域/近景）的缩放门槛：ratio = 当前缩放 / 适配全图缩放
+  var LOD_DEFAULT = { regionAt: 1.35, closeAt: 2.3, hysteresis: 0.12 };
   var DEFAULTS = { players: ['小雨', '爸爸', '妈妈', '小满'] };
 
   function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
@@ -68,6 +72,16 @@
       modal: null,            // arrival | handoff | confirm-stop | reveal | city
       cityCard: null,         // selectCity 结果
       move: null,             // { path, step, steps, done, elapsed, settlement }
+      // 双骰动画（仅界面层状态，不改规则）：null = 无动画；{ stage:'roll'|'land'|'reveal', elapsed, total, roll, phase, shown, revealed, turnId, seat }
+      diceRoll: null,
+      // 三档地图细节：level = 'global' | 'region' | 'close'；ratio = 当前缩放 / 适配全图缩放
+      lod: { level: 'global', ratio: 1, regionAt: LOD_DEFAULT.regionAt, closeAt: LOD_DEFAULT.closeAt, hysteresis: LOD_DEFAULT.hysteresis },
+      // 地图视口（由界面层几何换算后写入；控制器只存状态）：x,y = viewBox 坐标左上角，w,h = 可见宽高
+      viewport: null,
+      // 最近一次“结束本局”后的展示数据 { summary, standings, personalGoals, winner }
+      endSummary: null,
+      // 一次性待发布的公告文字（渲染后由界面清空，不参与存档）
+      announce: null,
       reveal: null,           // { phase: 'idle'|'holding'|'shown', startedAt, shownAt, name, seat }
       revealGoalData: null,   // 仅 B 模式当前座位长按显示期间存在，绝不入档
       setup: { count: 4, names: DEFAULTS.players.slice(), mode: 'A' },
@@ -186,15 +200,24 @@
       return names + ' · 第 ' + (st.turnId + 1) + ' 回合 · ' + zh + ' · 模式 ' + st.mode;
     }
 
+    function endedScreenOf(st) {
+      if (st.endSummary && st.endSummary.endedEarly) return 'ended';
+      return st.phase === P.WON ? 'won' : (st.phase === P.DRAW ? 'draw' : 'game');
+    }
+
     function applyRestored(res) {
       attachMap(res.map || view.map);
       view.state = res.state;
       view.modal = null; view.cityCard = null; view.reveal = null; view.revealGoalData = null;
-      view.move = null; view.toast = null; view.toastDetail = null; view.message = '';
+      view.move = null; view.diceRoll = null; view.endSummary = null;
+      view.toast = null; view.toastDetail = null; view.message = '';
       view.hintLevel = 0; view.focusCityId = null; view.notice = null; view.savePoint = null; view.rejectInfo = null;
       var st = view.state;
       if (st.phase === P.SETUP) {
         view.screen = 'setup';
+      } else if (st.endSummary && st.endSummary.endedEarly) {
+        view.screen = 'ended';
+        view.modal = 'ended';
       } else if (st.phase === P.RESULT || st.phase === P.WON || st.phase === P.DRAW) {
         view.screen = st.phase === P.WON ? 'won' : (st.phase === P.DRAW ? 'draw' : 'game');
         view.modal = 'arrival';
@@ -269,7 +292,8 @@
       view.state = res.state;
       view.screen = 'game';
       view.modal = null; view.cityCard = null; view.reveal = null; view.revealGoalData = null;
-      view.move = null; view.toast = null; view.toastDetail = null; view.message = ''; view.hintLevel = 0; view.focusCityId = null;
+      view.move = null; view.diceRoll = null; view.endSummary = null;
+      view.toast = null; view.toastDetail = null; view.message = ''; view.hintLevel = 0; view.focusCityId = null;
       view.notice = null; view.rejectInfo = null;
       commitSuccess(null, 'start');
       return { ok: true };
@@ -278,9 +302,17 @@
     // ─────────────── 动作分发 ───────────────
 
     /** 执行规则动作。成功则自动保存并进入相应模态/动画；失败无副作用并给出 reason。 */
+    function diceBusy() {
+      return !!(view.diceRoll && !view.diceRoll.revealed);
+    }
+
     function dispatch(action, o) {
       o = o || {};
       if (!view.state) return { ok: false, error: 'NO_GAME', reason: '没有进行中的对局' };
+      // 掷骰动画尚未揭晓前，规则不接受任何响应（重复掷骰/提前排票/选色/出发等一律拒绝且无副作用）
+      if (diceBusy() && action && action.type !== A.FINISH_ANIMATION && action.type !== A.SKIP) {
+        return { ok: false, error: 'DICE_ANIMATING', reason: '骰子还在滚动，请稍候' };
+      }
       var rng = o.rng || makeRng(view.state);
       if (typeof rng === 'function') rng = rng();
       if (!rng) rng = makeRng(view.state);
@@ -305,6 +337,11 @@
         view.hintLevel = 0; view.hint = null;
       }
       commitSuccess(res, null);
+      // 无动画 / 测试模式：掷骰后由调用方要求直接揭晓（等价于跳过滚动动画，仅显示两个结果）
+      if (action.type === A.ROLL_DICE && o.reveal === true && view.diceRoll && !view.diceRoll.revealed) {
+        finishDice('sync');
+        refresh();
+      }
       return res;
     }
 
@@ -337,10 +374,39 @@
     }
 
     /** 动作成功后的统一处理：保存 + 模态/动画状态。 */
+    function resetTransient() {
+      view.move = null; view.diceRoll = null; view.endSummary = null;
+    }
+
     function commitSuccess(res, savePointOverride) {
       var st = view.state;
       var sp = savePointOverride || savePointFromEffects(res || (res === null && st.phase === P.ROLL ? { effects: [{ type: 'GAME_STARTED' }] } : null));
       persist(sp);
+      var eff0 = res && res.effects && res.effects[0];
+      if (eff0 && eff0.type === 'DICE_ROLLED') {
+        // 掷骰成功：规则结果已确定并保存，但界面在动画播完（tickDice）前不揭晓、不接受排票/选色以外的操作
+        view.move = null;
+        view.diceRoll = {
+          stage: 'roll', elapsed: 0, total: DICE.TOTAL_MS, rollMs: DICE.ROLL_MS, landMs: DICE.LAND_MS,
+          roll: eff0.roll.slice(), phase: eff0.nextPhase, shown: false, revealed: false,
+          turnId: st.turnId, seat: eff0.seat
+        };
+        view.modal = null; view.screen = 'game'; view.toast = null; view.toastDetail = null; view.message = '';
+        view.hintLevel = 0; view.focusCityId = null;
+        refresh();
+        return;
+      }
+      if (eff0 && eff0.type === 'GAME_ENDED') {
+        view.move = null; view.diceRoll = null;
+        view.modal = 'ended';
+        view.screen = 'ended';
+        view.hintLevel = 0; view.focusCityId = null; view.message = '';
+        view.toast = null; view.toastDetail = null;
+        refresh();
+        return;
+      }
+      // 其它动作成功即结束掷骰动画（例如 GO 选色在动画结束后）与提前结束面板
+      if (st.phase !== P.WON && st.phase !== P.DRAW) { view.endSummary = null; }
       if (st.phase === P.MOVING) {
         var s = st.lastSettlement;
         var ppath = (s && s.path) ? s.path.slice() : [st.turn.startCityId];
@@ -380,6 +446,50 @@
         earnedCardId: s.earnedCardId, replacementCardId: s.replacementCardId, deckRemaining: s.deckRemaining,
         win: s.win, draw: s.draw
       };
+    }
+
+    // ─────────────── 双骰动画（离线动画由界面层 rAF 驱动；控制器只推进时间与揭晓） ───────────────
+
+    /** 界面定时调用：推进双骰动画。返回 view.diceRoll。 */
+    function tickDice(ms) {
+      var dr = view.diceRoll;
+      if (!dr || dr.revealed) return dr;
+      dr.elapsed += (ms === undefined ? 16 : ms);
+      if (dr.elapsed >= dr.total) {
+        finishDice('auto');
+      } else if (dr.elapsed >= dr.rollMs + dr.landMs) {
+        dr.stage = 'reveal';
+      } else if (dr.elapsed >= dr.rollMs) {
+        dr.stage = 'land';
+      }
+      return view.diceRoll;
+    }
+
+    /** 揭晓（或跳过动画）：显示两颗骰子结果；只改界面状态，不改规则。重复调用无副作用。 */
+    function finishDice(via) {
+      var dr = view.diceRoll;
+      if (!dr || dr.revealed) return dr;
+      dr.stage = 'reveal';
+      dr.elapsed = dr.total;
+      dr.shown = true;
+      dr.revealed = true;
+      dr.via = via || 'auto';
+      return view.diceRoll;
+    }
+
+    /** 跳过 / 提前落定骰子动画：直接显示两个结果（安全，可重复调用）。 */
+    function skipDice() {
+      if (!view.diceRoll || view.diceRoll.revealed) return { ok: false, error: 'NOT_ROLLING' };
+      finishDice('skip');
+      refresh();
+      return { ok: true, roll: view.diceRoll.roll.slice(), phase: view.diceRoll.phase };
+    }
+
+    /** 掷骰并（可选）立即揭晓：测试/无动画环境使用。 */
+    function rollAndReveal() {
+      var r = roll();
+      if (r && r.ok && view.diceRoll && !view.diceRoll.revealed) { finishDice('skip'); refresh(); }
+      return r;
     }
 
     // ─────────────── 移动动画 ───────────────
@@ -465,6 +575,7 @@
     /** 规划区次操作：原地结束（有已排路线时先弹确认；无已排路线或 BLOCKED 可直接结束）。 */
     function requestStop() {
       if (!view.state) return { ok: false };
+      if (diceBusy()) return { ok: false, error: 'DICE_ANIMATING', reason: '骰子还在滚动，请稍候' };
       var st = view.state;
       if (st.phase === P.BLOCKED) return confirmStop();
       if (st.phase !== P.PLAN) return { ok: false, error: 'WRONG_PHASE' };
@@ -486,13 +597,17 @@
     }
 
     function cancelModal() {
-      if (view.modal === 'confirm-stop') { view.modal = null; refresh(); return { ok: true }; }
+      if (view.modal === 'confirm-stop' || view.modal === 'confirm-end') { view.modal = null; refresh(); return { ok: true }; }
       if (view.modal === 'city') { view.modal = null; view.cityCard = null; refresh(); return { ok: true }; }
       if (view.modal === 'reveal') { closeReveal(); return { ok: true }; }
       return { ok: false };
     }
 
-    function roll() { return dispatch({ type: A.ROLL_DICE }); }
+    /**
+     * 掷骰。opts.reveal === true 时同时揭晓（用于无 rAF 的测试与控制器级用例；界面层用 rAF + tickDice 驱动动画）。
+     * 动画期间重复调用被拒绝（DICE_ANIMATING），规则不会响应。
+     */
+    function roll(opts) { return dispatch({ type: A.ROLL_DICE }, { reveal: !!(opts && opts.reveal) }); }
     function chooseColor(color, goIndex) {
       var idx = goIndex === undefined ? (view.state && view.state.turn ? view.state.turn.goSelections.length : 0) : goIndex;
       return dispatch({ type: A.CHOOSE_COLOR, color: color, goIndex: idx });
@@ -505,6 +620,7 @@
     /** 提示按钮：0→1→2→3→0（U05.2）。无路可走时说明原因并保持在第 0 级。 */
     function cycleHint() {
       if (!view.state || (view.state.phase !== P.PLAN && view.state.phase !== P.BLOCKED)) return { ok: false };
+      if (diceBusy()) return { ok: false, error: 'DICE_ANIMATING', reason: '骰子还在滚动，请稍候' };
       var next = (view.hintLevel + 1) % 4;
       if (view.state.phase === P.BLOCKED) {
         var reasonHint = engine.selectHint(view.state, view.map, 2, { focusCityId: view.focusCityId });
@@ -636,7 +752,7 @@
       view.state = null;
       view.screen = 'setup';
       view.modal = null; view.cityCard = null; view.toast = null; view.toastDetail = null; view.message = '';
-      view.hintLevel = 0; view.focusCityId = null; view.move = null; view.reveal = null; view.revealGoalData = null;
+      view.hintLevel = 0; view.focusCityId = null; view.move = null; view.diceRoll = null; view.endSummary = null; view.reveal = null; view.revealGoalData = null;
       view.notice = null;
       checkResume();
       refresh();
@@ -648,11 +764,14 @@
       o = o || {};
       view.state = state;
       view.modal = null; view.cityCard = null; view.reveal = null; view.revealGoalData = null;
-      view.move = null; view.toast = null; view.toastDetail = null; view.message = ''; view.hintLevel = 0; view.focusCityId = null;
+      view.move = null; view.diceRoll = null; view.endSummary = null;
+      view.toast = null; view.toastDetail = null; view.message = ''; view.hintLevel = 0; view.focusCityId = null;
       view.notice = null; view.rejectInfo = null;
       if (!state || state.phase === P.SETUP) { view.screen = 'setup'; refresh(); return { ok: true }; }
-      view.screen = state.phase === P.WON ? 'won' : (state.phase === P.DRAW ? 'draw' : 'game');
-      if (state.phase === P.RESULT || state.phase === P.WON || state.phase === P.DRAW) {
+      view.screen = endedScreenOf(state);
+      if (state.endSummary && state.endSummary.endedEarly) {
+        view.modal = 'ended';
+      } else if (state.phase === P.RESULT || state.phase === P.WON || state.phase === P.DRAW) {
         view.modal = 'arrival';
         setToast(state.lastSettlement);
       } else if (state.phase === P.MOVING) {
@@ -682,7 +801,7 @@
       view.state = null;
       view.screen = 'setup';
       view.modal = null; view.cityCard = null; view.toast = null; view.toastDetail = null; view.message = '';
-      view.hintLevel = 0; view.focusCityId = null; view.move = null;
+      view.hintLevel = 0; view.focusCityId = null; view.move = null; view.diceRoll = null; view.endSummary = null;
       view.notice = null;
       checkResume();
       refresh();
@@ -710,6 +829,76 @@
       return res;
     }
 
+    // ─────────────── 三档地图细节（全局 / 区域 / 近景） ───────────────
+
+    function mapLodCfg() {
+      var m = view.map;
+      var c = (m && m.lod) || {};
+      function n(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
+      var regionAt = Math.max(0.05, n(c.regionAt, LOD_DEFAULT.regionAt));
+      var closeAt = Math.max(regionAt, n(c.closeAt, LOD_DEFAULT.closeAt));
+      return { regionAt: regionAt, closeAt: closeAt, hysteresis: Math.max(0, n(c.hysteresis, LOD_DEFAULT.hysteresis)) };
+    }
+
+    /**
+     * 界面层在缩放/平移/窗口变化后调用：传入当前缩放比 ratio（当前缩放 ÷ 适配全图缩放）与可选视口。
+     * 档位切换带阈值缓冲（hysteresis），阈值附近不会来回抖动；首次调用从 global 起算。
+     */
+    function setMapView(ratio, viewport) {
+      var cfg = mapLodCfg();
+      var h = cfg.hysteresis;
+      var r = Number(ratio);
+      if (!isFinite(r) || r <= 0) r = 1;
+      var cur = view.lod.level;
+      var idx = ['global', 'region', 'close'].indexOf(cur);
+      if (idx === -1) idx = 0;
+      // 每次调用最多换一档（带阈值缓冲，跨档大跳分两次调用完成），避免阈值附近抖动
+      if (idx < 2 && r >= ((idx === 0) ? cfg.regionAt : cfg.closeAt) + h) idx += 1;
+      else if (idx > 0 && r <= ((idx === 1) ? cfg.regionAt : cfg.closeAt) - h) idx -= 1;
+      var level = ['global', 'region', 'close'][idx];
+      var levelChanged = level !== view.lod.level;
+      view.lod = { level: level, ratio: r, regionAt: cfg.regionAt, closeAt: cfg.closeAt, hysteresis: cfg.hysteresis, changed: levelChanged };
+      if (viewport) view.viewport = { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h };
+      return view.lod;
+    }
+
+    // ─────────────── 结束本局（二次确认由界面层负责；控制器只执行确认后的动作） ───────────────
+
+    function requestEndGame() {
+      if (!view.state) return { ok: false, error: 'NO_GAME' };
+      var ph = view.state.phase;
+      if (ph === P.SETUP) return { ok: false, error: 'WRONG_PHASE' };
+      if (ph === P.WON || ph === P.DRAW) return { ok: false, error: 'ALREADY_ENDED', reason: '本局已经结束' };
+      if (ph === P.MOVING) return { ok: false, error: 'WRONG_PHASE', reason: '棋子正在移动，请等结算完成后再结束本局' };
+      if (view.modal && view.modal !== 'confirm-end') return { ok: false, error: 'MODAL_OPEN', reason: '请先关闭当前弹窗' };
+      view.modal = 'confirm-end';
+      refresh();
+      return { ok: true, pending: true };
+    }
+
+    function confirmEndGame() {
+      if (!view.state) return { ok: false, error: 'NO_GAME' };
+      if (view.modal !== 'confirm-end') return { ok: false, error: 'NO_CONFIRM', reason: '结束本局需要先确认' };
+      view.modal = null;
+      return dispatch({ type: A.END_GAME, reason: 'ended-by-player' });
+    }
+
+    /** 读取提前结束的终局面板数据（含名次、总分、个人目标判定）。 */
+    function endSummaryData() {
+      var st = view.state;
+      if (!st || !st.endSummary) return null;
+      var es = st.endSummary;
+      var standings = (es.scores || []).slice().sort(function (a, b) { return b.points - a.points || a.seat - b.seat; });
+      return {
+        phase: es.phase, reason: es.reason, endedEarly: true, winPoints: es.winPoints,
+        winner: es.winner ? clone(es.winner) : null,
+        standings: standings,
+        personalGoals: clone(es.personalGoals || []),
+        goalBonus: 0,
+        mode: st.mode
+      };
+    }
+
     // ─────────────── 派生视图 ───────────────
 
     function blockCaption() {
@@ -728,9 +917,10 @@
     function refresh() {
       var st = view.state;
       if (!st || !view.map || st.phase === P.SETUP) {
-        view.publicView = null; view.hint = null; view.diagram = null; view.blockCaption = ''; view.roundLabel = '';
+        view.publicView = null; view.hint = null; view.diagram = null; view.blockCaption = ''; view.roundLabel = ''; view.endSummary = null;
         return;
       }
+      view.endSummary = endSummaryData();
       var pv = engine.selectPublicView(st, view.map);
       view.publicView = pv;
       if ((st.phase === P.PLAN || st.phase === P.BLOCKED) && view.hintLevel > 0) {
@@ -785,6 +975,7 @@
         return {
           id: id, name: c.name, x: c.position ? c.position[0] : 0, y: c.position ? c.position[1] : 0,
           labelAnchor: c.labelAnchor || map.labelAnchorDefault || 'top',
+          labelPriority: c.labelPriority || null,
           points: c.points, isStart: id === map.startId,
           isOffer: offerIds.indexOf(id) !== -1, offerFocus: view.focusCityId === id,
           isCurrent: (playersByCity[id] || []).slice(),
@@ -814,6 +1005,16 @@
       for (var i = 0; i + 1 < cp.length; i++) { confirmedPairs[cp[i] + '\u0000' + cp[i + 1]] = true; confirmedPairs[cp[i + 1] + '\u0000' + cp[i]] = true; }
       var plannedPairs = {};
       for (var j = 0; j + 1 < path.length; j++) { plannedPairs[path[j] + '\u0000' + path[j + 1]] = true; plannedPairs[path[j + 1] + '\u0000' + path[j]] = true; }
+      // 规划段（按顺序）：已确认（移动/结算）用 confirmedPath，否则用当前已选票序
+      var showingConfirmed = !!(view.move || st.phase === P.RESULT || st.phase === P.WON || st.phase === P.DRAW);
+      var planPath = showingConfirmed ? cp : path;
+      var planSegColors = showingConfirmed ? ((st.lastSettlement && st.lastSettlement.usedColors) || []) : (route.planColors || []);
+      var planPairColor = {};
+      for (var ps = 0; ps + 1 < planPath.length; ps++) {
+        var pk = planPath[ps] + '\u0000' + planPath[ps + 1];
+        planPairColor[pk] = planSegColors[ps] || null;
+        planPairColor[planPath[ps + 1] + '\u0000' + planPath[ps]] = planSegColors[ps] || null;
+      }
       var edges = map.edges.map(function (e) {
         var a = map.citiesById[e.from], b = map.citiesById[e.to];
         var key = e.from + '\u0000' + e.to;
@@ -825,7 +1026,8 @@
         return {
           from: e.from, to: e.to, color: e.color,
           x1: a.position[0], y1: a.position[1], x2: b.position[0], y2: b.position[1],
-          active: !!plannedPairs[key], confirmed: !!confirmedPairs[key], highlight: highlight
+          active: !!plannedPairs[key], confirmed: !!confirmedPairs[key], highlight: highlight,
+          plan: Object.prototype.hasOwnProperty.call(planPairColor, key)
         };
       });
       return {
@@ -843,6 +1045,8 @@
     function frameOf() {
       var st = view.state;
       if (view.screen === 'setup' || !st) return '01';
+      if (view.modal === 'ended' || view.modal === 'confirm-end') return '13';
+      if (view.diceRoll && !view.diceRoll.revealed) return '03';
       if (view.modal === 'city') return '05';
       if (view.modal === 'reveal') return (view.reveal && view.reveal.phase === 'shown') ? '09' : '08';
       if (view.modal === 'confirm-stop') return '14';
@@ -878,7 +1082,14 @@
       newGame: newGame,
       dispatch: dispatch,
       tick: tick,
+      tickDice: tickDice,
+      skipDice: skipDice,
+      rollAndReveal: rollAndReveal,
       skipAnimation: skipAnimation,
+      setMapView: setMapView,
+      requestEndGame: requestEndGame,
+      confirmEndGame: confirmEndGame,
+      endSummaryData: endSummaryData,
       closeArrival: closeArrival,
       nextPlayer: nextPlayer,
       closeHandoff: closeHandoff,
@@ -925,6 +1136,7 @@
   return {
     create: create,
     REVEAL: REVEAL,
-    MOVE_STEP_MS: MOVE_STEP_MS
+    MOVE_STEP_MS: MOVE_STEP_MS,
+    DICE: DICE
   };
 });

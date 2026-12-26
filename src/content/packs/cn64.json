@@ -19,6 +19,976 @@
     1000,
     700
   ],
+  "background": "#D6E9E6",
+  "backdrop": {
+    "water": {
+      "fill": "#D6E9E6"
+    },
+    "land": {
+      "fill": "#F1E7C8",
+      "stroke": "#B79B6B",
+      "note": "stylised offline outline (candidate): generated from the 64-city layout; NOT official geography data"
+    },
+    "shapes": [
+      {
+        "id": "mainland",
+        "kind": "land",
+        "points": [
+          [
+            146,
+            188
+          ],
+          [
+            196,
+            164
+          ],
+          [
+            252,
+            168
+          ],
+          [
+            306,
+            146
+          ],
+          [
+            366,
+            154
+          ],
+          [
+            428,
+            132
+          ],
+          [
+            498,
+            142
+          ],
+          [
+            560,
+            122
+          ],
+          [
+            620,
+            132
+          ],
+          [
+            656,
+            156
+          ],
+          [
+            698,
+            122
+          ],
+          [
+            708,
+            66
+          ],
+          [
+            766,
+            34
+          ],
+          [
+            842,
+            24
+          ],
+          [
+            912,
+            38
+          ],
+          [
+            956,
+            76
+          ],
+          [
+            950,
+            120
+          ],
+          [
+            934,
+            166
+          ],
+          [
+            900,
+            190
+          ],
+          [
+            876,
+            218
+          ],
+          [
+            846,
+            256
+          ],
+          [
+            854,
+            290
+          ],
+          [
+            818,
+            312
+          ],
+          [
+            838,
+            334
+          ],
+          [
+            846,
+            372
+          ],
+          [
+            876,
+            396
+          ],
+          [
+            868,
+            438
+          ],
+          [
+            850,
+            478
+          ],
+          [
+            836,
+            528
+          ],
+          [
+            798,
+            574
+          ],
+          [
+            766,
+            602
+          ],
+          [
+            744,
+            632
+          ],
+          [
+            708,
+            664
+          ],
+          [
+            660,
+            670
+          ],
+          [
+            628,
+            660
+          ],
+          [
+            598,
+            656
+          ],
+          [
+            566,
+            660
+          ],
+          [
+            534,
+            664
+          ],
+          [
+            498,
+            662
+          ],
+          [
+            468,
+            648
+          ],
+          [
+            430,
+            628
+          ],
+          [
+            400,
+            608
+          ],
+          [
+            376,
+            578
+          ],
+          [
+            338,
+            548
+          ],
+          [
+            294,
+            524
+          ],
+          [
+            228,
+            520
+          ],
+          [
+            178,
+            486
+          ],
+          [
+            156,
+            436
+          ],
+          [
+            138,
+            386
+          ],
+          [
+            122,
+            346
+          ],
+          [
+            104,
+            306
+          ],
+          [
+            110,
+            272
+          ],
+          [
+            134,
+            246
+          ]
+        ]
+      },
+      {
+        "id": "hainan",
+        "kind": "island",
+        "points": [
+          [
+            590,
+            684
+          ],
+          [
+            600,
+            668
+          ],
+          [
+            624,
+            664
+          ],
+          [
+            646,
+            674
+          ],
+          [
+            648,
+            694
+          ],
+          [
+            630,
+            708
+          ],
+          [
+            604,
+            708
+          ],
+          [
+            594,
+            700
+          ]
+        ]
+      },
+      {
+        "id": "taiwan",
+        "kind": "island",
+        "points": [
+          [
+            850,
+            545
+          ],
+          [
+            868,
+            543
+          ],
+          [
+            872,
+            556
+          ],
+          [
+            862,
+            572
+          ],
+          [
+            848,
+            574
+          ],
+          [
+            842,
+            560
+          ]
+        ]
+      }
+    ]
+  },
+  "lod": {
+    "regionAt": 1.35,
+    "closeAt": 2.3,
+    "hysteresis": 0.12
+  },
+  "labelPriority": {
+    "default": {
+      "global": 40,
+      "region": 40,
+      "close": 50
+    },
+    "boost": {
+      "start": 60,
+      "offer": 90,
+      "current": 80,
+      "planned": 70
+    }
+  },
+  "labelRules": {
+    "maxExtraLabels": {
+      "global": 5,
+      "region": 20,
+      "close": 64
+    },
+    "maxLandmarks": {
+      "region": 0,
+      "close": 12
+    }
+  },
+  "landmarks": {
+    "city-C01": {
+      "asset": "city-C01.svg",
+      "glyph": "北",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C02": {
+      "asset": "city-C02.svg",
+      "glyph": "上",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C03": {
+      "asset": "city-C03.svg",
+      "glyph": "广",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C04": {
+      "asset": "city-C04.svg",
+      "glyph": "深",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C05": {
+      "asset": "city-C05.svg",
+      "glyph": "成",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C06": {
+      "asset": "city-C06.svg",
+      "glyph": "重",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C07": {
+      "asset": "city-C07.svg",
+      "glyph": "西",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C08": {
+      "asset": "city-C08.svg",
+      "glyph": "杭",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C09": {
+      "asset": "city-C09.svg",
+      "glyph": "苏",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C10": {
+      "asset": "city-C10.svg",
+      "glyph": "南",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C11": {
+      "asset": "city-C11.svg",
+      "glyph": "武",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C12": {
+      "asset": "city-C12.svg",
+      "glyph": "长",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C13": {
+      "asset": "city-C13.svg",
+      "glyph": "昆",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C14": {
+      "asset": "city-C14.svg",
+      "glyph": "拉",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C15": {
+      "asset": "city-C15.svg",
+      "glyph": "乌",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C16": {
+      "asset": "city-C16.svg",
+      "glyph": "哈",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C17": {
+      "asset": "city-C17.svg",
+      "glyph": "沈",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C18": {
+      "asset": "city-C18.svg",
+      "glyph": "大",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C19": {
+      "asset": "city-C19.svg",
+      "glyph": "青",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C20": {
+      "asset": "city-C20.svg",
+      "glyph": "厦",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C21": {
+      "asset": "city-C21.svg",
+      "glyph": "福",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C22": {
+      "asset": "city-C22.svg",
+      "glyph": "南",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C23": {
+      "asset": "city-C23.svg",
+      "glyph": "济",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C24": {
+      "asset": "city-C24.svg",
+      "glyph": "郑",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C25": {
+      "asset": "city-C25.svg",
+      "glyph": "太",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C26": {
+      "asset": "city-C26.svg",
+      "glyph": "贵",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C27": {
+      "asset": "city-C27.svg",
+      "glyph": "海",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C28": {
+      "asset": "city-C28.svg",
+      "glyph": "三",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C29": {
+      "asset": "city-C29.svg",
+      "glyph": "宁",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C30": {
+      "asset": "city-C30.svg",
+      "glyph": "桂",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C31": {
+      "asset": "city-C31.svg",
+      "glyph": "喀",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C32": {
+      "asset": "city-C32.svg",
+      "glyph": "呼",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C33": {
+      "asset": "city-C33.svg",
+      "glyph": "天",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C34": {
+      "asset": "city-C34.svg",
+      "glyph": "石",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C35": {
+      "asset": "city-C35.svg",
+      "glyph": "秦",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C36": {
+      "asset": "city-C36.svg",
+      "glyph": "大",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C37": {
+      "asset": "city-C37.svg",
+      "glyph": "洛",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C38": {
+      "asset": "city-C38.svg",
+      "glyph": "合",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C39": {
+      "asset": "city-C39.svg",
+      "glyph": "黄",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C40": {
+      "asset": "city-C40.svg",
+      "glyph": "南",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C41": {
+      "asset": "city-C41.svg",
+      "glyph": "温",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C42": {
+      "asset": "city-C42.svg",
+      "glyph": "金",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C43": {
+      "asset": "city-C43.svg",
+      "glyph": "台",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C44": {
+      "asset": "city-C44.svg",
+      "glyph": "南",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C45": {
+      "asset": "city-C45.svg",
+      "glyph": "柳",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C46": {
+      "asset": "city-C46.svg",
+      "glyph": "海",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C47": {
+      "asset": "city-C47.svg",
+      "glyph": "西",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C48": {
+      "asset": "city-C48.svg",
+      "glyph": "银",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C49": {
+      "asset": "city-C49.svg",
+      "glyph": "兰",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C50": {
+      "asset": "city-C50.svg",
+      "glyph": "张",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C51": {
+      "asset": "city-C51.svg",
+      "glyph": "酒",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C52": {
+      "asset": "city-C52.svg",
+      "glyph": "伊",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C53": {
+      "asset": "city-C53.svg",
+      "glyph": "绵",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C54": {
+      "asset": "city-C54.svg",
+      "glyph": "攀",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C55": {
+      "asset": "city-C55.svg",
+      "glyph": "大",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C56": {
+      "asset": "city-C56.svg",
+      "glyph": "景",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C57": {
+      "asset": "city-C57.svg",
+      "glyph": "遵",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C58": {
+      "asset": "city-C58.svg",
+      "glyph": "珠",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C59": {
+      "asset": "city-C59.svg",
+      "glyph": "汕",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C60": {
+      "asset": "city-C60.svg",
+      "glyph": "泉",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C61": {
+      "asset": "city-C61.svg",
+      "glyph": "赣",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C62": {
+      "asset": "city-C62.svg",
+      "glyph": "梧",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C63": {
+      "asset": "city-C63.svg",
+      "glyph": "齐",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    },
+    "city-C64": {
+      "asset": "city-C64.svg",
+      "glyph": "延",
+      "offset": [
+        0,
+        -1
+      ],
+      "available": false,
+      "note": "占位：正式近景地标 city-Cxx.svg 未交付（见 docs/MAP-LIMITATIONS.md）"
+    }
+  },
   "cities": [
     {
       "id": "C01",
@@ -29,7 +999,12 @@
       "position": [
         729,
         232
-      ]
+      ],
+      "labelPriority": {
+        "global": 84,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C02",
@@ -40,7 +1015,12 @@
       "position": [
         836,
         392
-      ]
+      ],
+      "labelPriority": {
+        "global": 56,
+        "region": 46,
+        "close": 30
+      }
     },
     {
       "id": "C03",
@@ -51,7 +1031,12 @@
       "position": [
         676,
         608
-      ]
+      ],
+      "labelPriority": {
+        "global": 68,
+        "region": 64,
+        "close": 33
+      }
     },
     {
       "id": "C04",
@@ -62,7 +1047,12 @@
       "position": [
         694,
         640
-      ]
+      ],
+      "labelPriority": {
+        "global": 54,
+        "region": 45,
+        "close": 30
+      }
     },
     {
       "id": "C05",
@@ -73,7 +1063,12 @@
       "position": [
         456,
         475
-      ]
+      ],
+      "labelPriority": {
+        "global": 66,
+        "region": 59,
+        "close": 30
+      }
     },
     {
       "id": "C06",
@@ -84,7 +1079,12 @@
       "position": [
         512,
         500
-      ]
+      ],
+      "labelPriority": {
+        "global": 62,
+        "region": 60,
+        "close": 31
+      }
     },
     {
       "id": "C07",
@@ -95,7 +1095,12 @@
       "position": [
         555,
         402
-      ]
+      ],
+      "labelPriority": {
+        "global": 58,
+        "region": 57,
+        "close": 30
+      }
     },
     {
       "id": "C08",
@@ -106,7 +1111,12 @@
       "position": [
         812,
         444
-      ]
+      ],
+      "labelPriority": {
+        "global": 62,
+        "region": 57,
+        "close": 30
+      }
     },
     {
       "id": "C09",
@@ -117,7 +1127,12 @@
       "position": [
         826,
         404
-      ]
+      ],
+      "labelPriority": {
+        "global": 54,
+        "region": 52,
+        "close": 30
+      }
     },
     {
       "id": "C10",
@@ -128,7 +1143,12 @@
       "position": [
         786,
         388
-      ]
+      ],
+      "labelPriority": {
+        "global": 54,
+        "region": 55,
+        "close": 30
+      }
     },
     {
       "id": "C11",
@@ -139,7 +1159,12 @@
       "position": [
         693,
         452
-      ]
+      ],
+      "labelPriority": {
+        "global": 62,
+        "region": 60,
+        "close": 31
+      }
     },
     {
       "id": "C12",
@@ -150,7 +1175,12 @@
       "position": [
         665,
         500
-      ]
+      ],
+      "labelPriority": {
+        "global": 64,
+        "region": 62,
+        "close": 33
+      }
     },
     {
       "id": "C13",
@@ -161,7 +1191,12 @@
       "position": [
         488,
         594
-      ]
+      ],
+      "labelPriority": {
+        "global": 62,
+        "region": 57,
+        "close": 30
+      }
     },
     {
       "id": "C14",
@@ -172,7 +1207,12 @@
       "position": [
         270,
         490
-      ]
+      ],
+      "labelPriority": {
+        "global": 64,
+        "region": 58,
+        "close": 30
+      }
     },
     {
       "id": "C15",
@@ -183,7 +1223,12 @@
       "position": [
         232,
         222
-      ]
+      ],
+      "labelPriority": {
+        "global": 58,
+        "region": 51,
+        "close": 30
+      }
     },
     {
       "id": "C16",
@@ -194,7 +1239,12 @@
       "position": [
         904,
         104
-      ]
+      ],
+      "labelPriority": {
+        "global": 56,
+        "region": 50,
+        "close": 30
+      }
     },
     {
       "id": "C17",
@@ -205,7 +1255,12 @@
       "position": [
         854,
         176
-      ]
+      ],
+      "labelPriority": {
+        "global": 52,
+        "region": 51,
+        "close": 30
+      }
     },
     {
       "id": "C18",
@@ -216,7 +1271,12 @@
       "position": [
         828,
         224
-      ]
+      ],
+      "labelPriority": {
+        "global": 42,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C19",
@@ -227,7 +1287,12 @@
       "position": [
         808,
         286
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 46,
+        "close": 30
+      }
     },
     {
       "id": "C20",
@@ -238,7 +1303,12 @@
       "position": [
         760,
         548
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C21",
@@ -249,7 +1319,12 @@
       "position": [
         792,
         534
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C22",
@@ -260,7 +1335,12 @@
       "position": [
         718,
         484
-      ]
+      ],
+      "labelPriority": {
+        "global": 52,
+        "region": 56,
+        "close": 33
+      }
     },
     {
       "id": "C23",
@@ -271,7 +1351,12 @@
       "position": [
         764,
         262
-      ]
+      ],
+      "labelPriority": {
+        "global": 42,
+        "region": 48,
+        "close": 30
+      }
     },
     {
       "id": "C24",
@@ -282,7 +1367,12 @@
       "position": [
         680,
         342
-      ]
+      ],
+      "labelPriority": {
+        "global": 50,
+        "region": 53,
+        "close": 30
+      }
     },
     {
       "id": "C25",
@@ -293,7 +1383,12 @@
       "position": [
         642,
         292
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 47,
+        "close": 30
+      }
     },
     {
       "id": "C26",
@@ -304,7 +1399,12 @@
       "position": [
         560,
         550
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C27",
@@ -315,7 +1415,12 @@
       "position": [
         630,
         682
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C28",
@@ -326,7 +1431,12 @@
       "position": [
         606,
         694
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C29",
@@ -337,7 +1447,12 @@
       "position": [
         842,
         462
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C30",
@@ -348,7 +1463,12 @@
       "position": [
         620,
         588
-      ]
+      ],
+      "labelPriority": {
+        "global": 48,
+        "region": 50,
+        "close": 30
+      }
     },
     {
       "id": "C31",
@@ -359,7 +1479,12 @@
       "position": [
         152,
         300
-      ]
+      ],
+      "labelPriority": {
+        "global": 54,
+        "region": 49,
+        "close": 30
+      }
     },
     {
       "id": "C32",
@@ -370,7 +1495,12 @@
       "position": [
         640,
         212
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 43,
+        "close": 30
+      }
     },
     {
       "id": "C33",
@@ -381,7 +1511,12 @@
       "position": [
         764,
         242
-      ]
+      ],
+      "labelPriority": {
+        "global": 30,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C34",
@@ -392,7 +1527,12 @@
       "position": [
         688,
         272
-      ]
+      ],
+      "labelPriority": {
+        "global": 26,
+        "region": 32,
+        "close": 30
+      }
     },
     {
       "id": "C35",
@@ -403,7 +1543,12 @@
       "position": [
         806,
         204
-      ]
+      ],
+      "labelPriority": {
+        "global": 28,
+        "region": 30,
+        "close": 30
+      }
     },
     {
       "id": "C36",
@@ -414,7 +1559,12 @@
       "position": [
         628,
         252
-      ]
+      ],
+      "labelPriority": {
+        "global": 28,
+        "region": 30,
+        "close": 30
+      }
     },
     {
       "id": "C37",
@@ -425,7 +1575,12 @@
       "position": [
         650,
         334
-      ]
+      ],
+      "labelPriority": {
+        "global": 32,
+        "region": 36,
+        "close": 30
+      }
     },
     {
       "id": "C38",
@@ -436,7 +1591,12 @@
       "position": [
         738,
         396
-      ]
+      ],
+      "labelPriority": {
+        "global": 38,
+        "region": 40,
+        "close": 30
+      }
     },
     {
       "id": "C39",
@@ -447,7 +1607,12 @@
       "position": [
         766,
         436
-      ]
+      ],
+      "labelPriority": {
+        "global": 48,
+        "region": 50,
+        "close": 30
+      }
     },
     {
       "id": "C40",
@@ -458,7 +1623,12 @@
       "position": [
         818,
         366
-      ]
+      ],
+      "labelPriority": {
+        "global": 42,
+        "region": 46,
+        "close": 30
+      }
     },
     {
       "id": "C41",
@@ -469,7 +1639,12 @@
       "position": [
         788,
         490
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C42",
@@ -480,7 +1655,12 @@
       "position": [
         788,
         466
-      ]
+      ],
+      "labelPriority": {
+        "global": 48,
+        "region": 50,
+        "close": 30
+      }
     },
     {
       "id": "C43",
@@ -491,7 +1671,12 @@
       "position": [
         822,
         486
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C44",
@@ -502,7 +1687,12 @@
       "position": [
         584,
         644
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C45",
@@ -513,7 +1703,12 @@
       "position": [
         610,
         620
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C46",
@@ -524,7 +1719,12 @@
       "position": [
         476,
         388
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C47",
@@ -535,7 +1735,12 @@
       "position": [
         470,
         410
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C48",
@@ -546,7 +1751,12 @@
       "position": [
         556,
         346
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 40,
+        "close": 30
+      }
     },
     {
       "id": "C49",
@@ -557,7 +1767,12 @@
       "position": [
         524,
         394
-      ]
+      ],
+      "labelPriority": {
+        "global": 46,
+        "region": 52,
+        "close": 31
+      }
     },
     {
       "id": "C50",
@@ -568,7 +1783,12 @@
       "position": [
         440,
         300
-      ]
+      ],
+      "labelPriority": {
+        "global": 48,
+        "region": 50,
+        "close": 30
+      }
     },
     {
       "id": "C51",
@@ -579,7 +1799,12 @@
       "position": [
         392,
         284
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C52",
@@ -590,7 +1815,12 @@
       "position": [
         206,
         262
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C53",
@@ -601,7 +1831,12 @@
       "position": [
         486,
         440
-      ]
+      ],
+      "labelPriority": {
+        "global": 42,
+        "region": 46,
+        "close": 30
+      }
     },
     {
       "id": "C54",
@@ -612,7 +1847,12 @@
       "position": [
         448,
         532
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C55",
@@ -623,7 +1863,12 @@
       "position": [
         410,
         566
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C56",
@@ -634,7 +1879,12 @@
       "position": [
         452,
         622
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C57",
@@ -645,7 +1895,12 @@
       "position": [
         548,
         520
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C58",
@@ -656,7 +1911,12 @@
       "position": [
         672,
         652
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C59",
@@ -667,7 +1927,12 @@
       "position": [
         730,
         594
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C60",
@@ -678,7 +1943,12 @@
       "position": [
         766,
         560
-      ]
+      ],
+      "labelPriority": {
+        "global": 40,
+        "region": 38,
+        "close": 30
+      }
     },
     {
       "id": "C61",
@@ -689,7 +1959,12 @@
       "position": [
         706,
         530
-      ]
+      ],
+      "labelPriority": {
+        "global": 48,
+        "region": 50,
+        "close": 30
+      }
     },
     {
       "id": "C62",
@@ -700,7 +1975,12 @@
       "position": [
         644,
         640
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 44,
+        "close": 30
+      }
     },
     {
       "id": "C63",
@@ -711,7 +1991,12 @@
       "position": [
         876,
         84
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 40,
+        "close": 30
+      }
     },
     {
       "id": "C64",
@@ -722,7 +2007,12 @@
       "position": [
         914,
         146
-      ]
+      ],
+      "labelPriority": {
+        "global": 44,
+        "region": 40,
+        "close": 30
+      }
     }
   ],
   "edges": [

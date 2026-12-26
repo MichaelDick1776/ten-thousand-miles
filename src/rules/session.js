@@ -280,6 +280,8 @@
     var cleanTurn = null;
     var rawTurn = raw.turn;
     var phase = raw.phase;
+    // 提前结束（END_GAME）的终局：没有“已提交移动”的回合，不走 COMMITTED_PHASES 的 committed/outcomePhase 要求
+    var earlyEndFlag = isObj(raw.endSummary) && raw.endSummary.endedEarly === true;
     if (phase === PHASES.SETUP) {
       if (cleanPlayers.length !== 0) vErr(errors, 'players', 'SETUP 阶段不应有玩家');
       if (rawTurn !== null && rawTurn !== undefined) vErr(errors, 'turn', 'SETUP 阶段 turn 必须为 null');
@@ -403,6 +405,10 @@
               vErr(errors, 'turn.planColors', '已选票序无法从起点重放：' + repR.reason);
             }
           }
+        } else if (COMMITTED_PHASES[phase] && earlyEndFlag) {
+          // 提前结束：保留当前回合的普通回合数据即可（不要求 committedTurnId / outcomePhase / confirmedPath >= 2）
+          if (committed) vErr(errors, 'turn.committedTurnId', '提前结束的终局不应再带 committedTurnId');
+          if (planColors.length > 0) vErr(errors, 'turn.planColors', '终局时 planColors 应为空');
         } else if (COMMITTED_PHASES[phase]) {
           if (!committed) vErr(errors, 'turn.committedTurnId', phase + ' 阶段必须有 committedTurnId === turnId');
           if (!OUTCOME[outcomePhase]) vErr(errors, 'turn.outcomePhase', phase + ' 阶段必须有预计算的 outcomePhase（RESULT/WON/DRAW）');
@@ -449,6 +455,7 @@
     var cleanSettlement = null;
     var cleanWinner = null;
     var committedNow = !!(cleanTurn && cleanTurn.committedTurnId !== null && cleanTurn.committedTurnId === raw.turnId);
+    if (earlyEndFlag) committedNow = false; // 提前结束由 endSummary 校验，不是一次已提交的移动结算
 
     if (committedNow && activePlayer && cleanTurn) {
       if (!isObj(rawSet)) {
@@ -599,9 +606,81 @@
       }
     }
 
+    // 提前结束（END_GAME）的终局：用 endSummary 校验，不走“当前玩家停在终点”的普通获胜校验
+    var earlyEnd = earlyEndFlag;
+    var cleanEndSummary = null;
+    if (raw.endSummary !== null && raw.endSummary !== undefined) {
+      if (!isObj(raw.endSummary)) {
+        vErr(errors, 'endSummary', 'endSummary 必须是对象或 null');
+      } else if (raw.endSummary.endedEarly !== true) {
+        vErr(errors, 'endSummary', 'endSummary 只用于提前结束的本局（endedEarly: true）');
+      } else if (phase !== PHASES.WON && phase !== PHASES.DRAW) {
+        vErr(errors, 'endSummary', 'endSummary 只允许出现在 WON / DRAW 阶段');
+      } else if (cleanPlayers.length > 0) {
+        var es = raw.endSummary;
+        var esScores = {};
+        cleanPlayers.forEach(function (p, i) { esScores[i] = scoreOfClean(p); });
+        if (!Array.isArray(es.scores) || es.scores.length !== cleanPlayers.length) {
+          vErr(errors, 'endSummary.scores', 'scores 长度应等于玩家数 ' + cleanPlayers.length);
+        } else {
+          es.scores.forEach(function (sc, i) {
+            if (!isObj(sc) || sc.seat !== cleanPlayers[i].seat || sc.points !== esScores[i]) {
+              vErr(errors, 'endSummary.scores[' + i + ']', '分数 ' + JSON.stringify(sc && sc.points) + ' 与玩家 ' + cleanPlayers[i].name + ' 的悬赏分 ' + esScores[i] + ' 不一致');
+            }
+          });
+        }
+        if (phase === PHASES.WON) {
+          if (!isObj(es.winner)) vErr(errors, 'endSummary.winner', '提前结束且 WON 时必须给出 winner');
+          else {
+            var ew = es.winner;
+            var ewi = ew.playerIndex;
+            if (!isInt(ewi) || ewi < 0 || ewi >= cleanPlayers.length) vErr(errors, 'endSummary.winner.playerIndex', 'playerIndex 越界');
+            else {
+              if (ew.seat !== cleanPlayers[ewi].seat) vErr(errors, 'endSummary.winner.seat', 'seat 与玩家座位不一致');
+              if (ew.finalPoints !== esScores[ewi]) vErr(errors, 'endSummary.winner.finalPoints', '赢家分数与悬赏分不一致（个人终点不加分）');
+              if (ew.finalPoints < engine.WIN_POINTS) vErr(errors, 'endSummary.winner.finalPoints', '赢家分数不足 ' + engine.WIN_POINTS);
+              cleanPlayers.forEach(function (p, i) { if (i !== ewi && esScores[i] > ew.finalPoints) vErr(errors, 'endSummary.winner', '玩家 ' + p.name + ' 分数更高，不应该是该赢家'); });
+              if (raw.mode === 'B' && ew.endedEarly !== true && ew.goalCityId !== cleanPlayers[ewi].goalCityId) vErr(errors, 'endSummary.winner.goalCityId', '赢家终点与个人终点不一致');
+            }
+          }
+        } else if (isObj(es.winner)) {
+          vErr(errors, 'endSummary.winner', 'DRAW 阶段 endSummary.winner 必须为 null');
+        }
+        if (!Array.isArray(es.personalGoals) || es.personalGoals.length !== cleanPlayers.length) {
+          vErr(errors, 'endSummary.personalGoals', 'personalGoals 长度应等于玩家数');
+        } else {
+          es.personalGoals.forEach(function (g, i) {
+            if (!isObj(g) || g.seat !== cleanPlayers[i].seat) { vErr(errors, 'endSummary.personalGoals[' + i + ']', '座位不一致'); return; }
+            if (g.goalBonus !== 0) vErr(errors, 'endSummary.personalGoals[' + i + '].goalBonus', '个人目标本身不加分（必须为 0）');
+            if (raw.mode === 'B' && g.won !== true) {
+              ['goalCityId', 'goalCityName', 'atGoal'].forEach(function (k) {
+                if (g[k] !== undefined) vErr(errors, 'endSummary.personalGoals[' + i + '].' + k, 'B 模式未获胜玩家不得带个人终点字段');
+              });
+            }
+          });
+        }
+        cleanEndSummary = clone(es);
+      }
+    }
     if (phase === PHASES.WON) {
       if (!isObj(raw.winner)) {
         vErr(errors, 'winner', 'WON 阶段必须有 winner');
+      } else if (earlyEnd) {
+        if (!isObj(raw.endSummary.winner) || raw.winner.seat !== raw.endSummary.winner.seat || raw.winner.finalPoints !== raw.endSummary.winner.finalPoints) {
+          vErr(errors, 'winner', '提前结束的 WON：winner 必须与 endSummary.winner 一致');
+        }
+        cleanWinner = {
+          seat: raw.winner.seat,
+          playerIndex: raw.winner.playerIndex,
+          playerId: raw.winner.playerId,
+          name: raw.winner.name,
+          cityId: raw.winner.cityId,
+          finalPoints: raw.winner.finalPoints,
+          earnedPoints: raw.winner.earnedPoints,
+          goalCityId: raw.winner.goalCityId,
+          cardPoints: 0,
+          endedEarly: true
+        };
       } else if (activePlayer && cleanTurn) {
         var w = raw.winner;
         var wScore = scoreOfClean(activePlayer);
@@ -678,6 +757,7 @@
       winner: cleanWinner,
       lastSettlement: cleanSettlement
     };
+    if (cleanEndSummary) state.endSummary = cleanEndSummary;
     if (isReview) state.review = true;
     if (isReview && !opts.allowReview) {
       return { ok: false, errors: [{ field: 'review', message: '快照字段 review：正式环境不允许载入复盘夹具快照（review:true）' }], state: null, reviewBlocked: true };
@@ -717,6 +797,7 @@
       winner: state.winner ? clone(state.winner) : null,
       lastSettlement: state.lastSettlement ? clone(state.lastSettlement) : null
     };
+    if (state.endSummary) snap.endSummary = clone(state.endSummary);
     if (state.review === true) snap.review = true;
     return snap;
   }

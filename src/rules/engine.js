@@ -69,7 +69,8 @@
     FINISH_ANIMATION: 'FINISH_ANIMATION',
     SKIP: 'SKIP',
     NEXT_PLAYER: 'NEXT_PLAYER',
-    NEW_GAME: 'NEW_GAME'
+    NEW_GAME: 'NEW_GAME',
+    END_GAME: 'END_GAME'
   };
 
   // 方向词（提示一级使用；y 轴向下，北 = -y）
@@ -117,6 +118,13 @@
   }
   function cityPoints(map, id) {
     return (map.pointsByCity && hasOwn(map.pointsByCity, id)) ? map.pointsByCity[id] : 0;
+  }
+  /** 地标/插画引用解析：优先旧 map.art[city.artId]，否则按 artId 查 map.landmarks；都没有返回 null。 */
+  function cityArt(map, city) {
+    if (!city || typeof city.artId !== 'string' || !city.artId) return null;
+    if (map.art && map.art[city.artId]) return map.art[city.artId];
+    if (map.landmarks && map.landmarks[city.artId]) return map.landmarks[city.artId];
+    return null;
   }
 
   // ───────────────────────────── 初始局面 ─────────────────────────────
@@ -406,6 +414,16 @@
 
     var offers = dealt.deck.slice(0, OFFER_SLOTS);
     var deck = dealt.deck.slice(OFFER_SLOTS);
+    // 可选：开局自带手票（直接发到第 1 位并跳过掷骰；仅用于“必须带既定手票开局”的测试局面/复盘夹具）。
+    // 普通开局不传 skipTickets，玩家手票为 0 且从 ROLL 开始。
+    var startTickets = null;
+    if (action.skipTickets !== undefined && action.skipTickets !== null) {
+      var st0 = action.skipTickets;
+      if (!Array.isArray(st0) || st0.length !== 5 || !st0.every(isNonNegInt)) {
+        return fail('BAD_TICKETS', 'skipTickets 必须是 5 个非负整数 [' + COLORS.join(',') + ']');
+      }
+      startTickets = vecClone(st0);
+    }
     var players = [];
     for (var p = 0; p < specs.length; p++) {
       players.push({
@@ -414,7 +432,7 @@
         seat: p + 1,
         cityId: map.startId,
         goalCityId: dealt.goals[p],
-        tickets: zeroVec(),
+        tickets: (p === 0 && startTickets) ? startTickets.slice() : zeroVec(),
         earnedCardIds: [],
         initialPoints: 0
       });
@@ -446,6 +464,10 @@
       winner: null,
       lastSettlement: null
     };
+    if (startTickets) {
+      // 手票已给：本回合不需要（也不能）再掷骰，直接进入规划或无法起步
+      next.phase = postRollPhase(next, map);
+    }
     return ok(next, [{
       type: 'GAME_STARTED',
       gameId: gameId,
@@ -456,7 +478,9 @@
       playerCount: players.length,
       seats: players.map(function (pl) { return { seat: pl.seat, name: pl.name }; }),
       offerCount: offers.filter(function (c) { return c !== null; }).length,
-      deckRemaining: deck.length
+      deckRemaining: deck.length,
+      skipTickets: !!startTickets,
+      phase: next.phase
     }]);
   }
 
@@ -917,6 +941,98 @@
     }]);
   }
 
+  // ───────────────────────────── END_GAME（家长/玩家提前结束本局） ─────────────────────────────
+
+  /**
+   * 提前结束本局，进入终局（WON / DRAW）并按公开信息生成结算：
+   *   - winner：达到获胜线（WIN_POINTS）的玩家中分数最高者（并列取座位靠前者）；无人达到则为 null
+   *   - DRAW：无人达到获胜线时 phase 记为 DRAW（本局无赢家 / 中途结束）
+   *   - scores：全员当前悬赏分（按座位）；personalGoals：个人目标判定（获胜/未获胜）——
+   *     A 模式公开终点城市；B 模式只在「确实获胜」时公开赢家终点，其余 players 不带任何终点字段（绝不在未获胜时泄露）。
+   *   - 个人目标本身不加分（D02）。已领悬赏卡与分数保持不变。
+   * 只允许在未处于终局（WON / DRAW）时执行；重复结束返回 ALREADY_ENDED，不产生副作用。
+   */
+  function handleEndGame(state, action, ctx) {
+    var map = ctx.map;
+    if (state.phase === PHASES.WON || state.phase === PHASES.DRAW) {
+      return fail('ALREADY_ENDED', '本局已经结束（' + state.phase + '）');
+    }
+    if (state.phase === PHASES.SETUP || state.phase === PHASES.MOVING || !state.turn) {
+      return fail('WRONG_PHASE', '当前阶段 ' + state.phase + ' 不能结束本局');
+    }
+    var next = clone(state);
+    var n = next.players.length;
+    var scores = next.players.map(function (p, i) {
+      return { seat: p.seat, playerIndex: i, playerId: p.id, name: p.name, points: scoreFromEarned(map, p) };
+    });
+    var best = null;
+    for (var i = 0; i < n; i++) {
+      if (scores[i].points >= WIN_POINTS && (best === null || scores[i].points > best.points)) best = scores[i];
+    }
+    var phase = best ? PHASES.WON : PHASES.DRAW;
+    var winner = null;
+    if (best) {
+      var wp = next.players[best.playerIndex];
+      winner = {
+        seat: wp.seat,
+        playerIndex: best.playerIndex,
+        playerId: wp.id,
+        name: wp.name,
+        cityId: wp.cityId,
+        finalPoints: best.points,
+        earnedPoints: best.points,
+        goalCityId: wp.goalCityId,
+        cardPoints: 0,
+        endedEarly: true
+      };
+    }
+    var goals = next.players.map(function (p, pi) {
+      var w = !!winner && winner.playerIndex === pi;
+      var out = {
+        seat: p.seat,
+        playerIndex: pi,
+        name: p.name,
+        won: w,
+        finalPoints: scores[pi].points,
+        goalBonus: 0,
+        achieved: w,
+        verdict: w ? 'reached' : (scores[pi].points >= WIN_POINTS ? 'points-only' : 'not-reached')
+      };
+      if (next.mode === 'A' || w) {
+        out.goalCityId = p.goalCityId;
+        out.goalCityName = cityName(map, p.goalCityId);
+        out.atGoal = p.cityId === p.goalCityId;
+      }
+      return out;
+    });
+    var summary = {
+      reason: action && typeof action.reason === 'string' && action.reason ? action.reason : 'ended-early',
+      endedEarly: true,
+      phase: phase,
+      turnId: next.turnId,
+      scores: scores,
+      winner: winner ? clone(winner) : null,
+      personalGoals: goals,
+      goalBonus: 0,
+      winPoints: WIN_POINTS
+    };
+    next.phase = phase;
+    next.winner = winner;
+    next.endSummary = summary;
+    if (next.turn) next.turn.planColors = []; // 未出发的规划不扣票，也不留在终局快照里
+    next.revision += 1;
+    return ok(next, [{
+      type: 'GAME_ENDED',
+      gameId: next.gameId,
+      turnId: next.turnId,
+      reason: summary.reason,
+      phase: phase,
+      winner: winner ? clone(winner) : null,
+      scores: clone(scores),
+      personalGoals: clone(goals)
+    }]);
+  }
+
   // ───────────────────────────── reduce 入口 ─────────────────────────────
 
   var HANDLERS = {};
@@ -931,6 +1047,7 @@
   HANDLERS[ACTIONS.SKIP] = function (s, a, c) { return handleFinish(s, a, c, true); };
   HANDLERS[ACTIONS.NEXT_PLAYER] = handleNextPlayer;
   HANDLERS[ACTIONS.NEW_GAME] = handleNewGame;
+  HANDLERS[ACTIONS.END_GAME] = handleEndGame;
 
   /**
    * 纯函数 reducer。
@@ -970,7 +1087,8 @@
       type: ACTIONS.START_GAME,
       players: opts.players,
       mode: opts.mode,
-      gameId: opts.gameId
+      gameId: opts.gameId,
+      skipTickets: opts.skipTickets
     }, { map: map, rng: opts.rng, gameId: opts.gameId });
   }
 
@@ -1055,6 +1173,7 @@
         cityId: p.cityId,
         cityName: cityName(map, p.cityId),
         points: scoreFromEarned(map, p),
+        ticketCount: vecSum(p.tickets),
         earnedCardIds: p.earnedCardIds.slice(),
         isActive: i === activeIndex && !isWon && state.phase !== PHASES.DRAW,
         isWinner: state.winner ? state.winner.seat === p.seat : false
@@ -1104,7 +1223,8 @@
       settlement: state.lastSettlement ? clone(state.lastSettlement) : null,
       winner: null,
       pendingOutcome: null,
-      hint: null
+      hint: null,
+      endSummary: state.endSummary ? clone(state.endSummary) : null
     };
 
     // 交接提示：下一位座位
@@ -1168,6 +1288,10 @@
     }
     if (state.phase === PHASES.WON && state.winner) {
       view.winner = clone(state.winner);
+    }
+    if ((state.phase === PHASES.WON || state.phase === PHASES.DRAW) && state.endSummary) {
+      // 提前结束的终局：只保留公开字段（B 模式未获胜玩家的终点字段在 handleEndGame 中已剔除）
+      view.endSummary = clone(state.endSummary);
     }
     if (state.phase === PHASES.DRAW) {
       view.winner = null;
@@ -1345,7 +1469,8 @@
     var c = map.citiesById[cityId];
     if (!c) return null;
     var story = (map.stories && c.storyId && map.stories[c.storyId]) ? clone(map.stories[c.storyId]) : null;
-    var art = (map.art && c.artId && map.art[c.artId]) ? clone(map.art[c.artId]) : null;
+    var artRaw = cityArt(map, c);
+    var art = artRaw ? clone(artRaw) : null;
     var neighbors = [];
     var slot = map.next[cityId];
     for (var i = 0; i < COLORS.length; i++) {
@@ -1381,6 +1506,7 @@
     WIN_POINTS: WIN_POINTS,
     createSetupState: createSetupState,
     createGame: createGame,
+    cityArt: cityArt,
     reduce: reduce,
     replayPlan: replayPlan,
     planInfo: planInfo,
