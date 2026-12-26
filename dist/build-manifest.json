@@ -2,7 +2,7 @@
   "buildId": "mfj-1.2.0-rule-engine",
   "version": "1.2.0",
   "rulesVersion": "1.2",
-  "generatedAt": "2026-12-26T09:40:28.034Z",
+  "generatedAt": "2026-12-26T10:11:05.275Z",
   "artifacts": {
     "review": {
       "dir": "dist/review/index.html",
