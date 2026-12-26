@@ -160,11 +160,10 @@ test('A8 路线几何纯函数：贝塞尔端点不变；直线不弯；交叉�
   approx(mid[0], 10, 1e-9, '弧长中点 x'); approx(mid[1], 0, 1e-9, '弧长中点 y');
 });
 
-test("A9 CN64 路线显示几何（第6批；7C1 起端点/残留检查待下一批重算）：覆盖显示边；无重复路径；路线在视窗内", function () {
+test("A9 CN64 路线显示几何（7C2 重算）：正式边端点与城市坐标精确一致；无孤立/重复路径；路线在视窗内；残留交叉/压点逐条登记", function () {
   var RG = require(path.join(ROOT, "src/ui/route-geometry.js"));
-  // 7C1：城市已改为真实投影坐标；现有 edgeGeometry 仍是旧示意坐标的手工路线，路线几何重算为下一批事项。
-  // 重算完成前，端点与残留交叉/压点检查暂停（不删除断言，重算后改为 false 即恢复）。
-  var ROUTE_GEOMETRY_PENDING = true;
+  // 7C2：edgeGeometry 由 tools/route-geometry.js 按真实城市坐标确定性重算（直线起点 + 有界绕行，无随机搜索）。
+  // 端点检查恒开启；残留交叉/压点只允许下方 KNOWN_CROSS / KNOWN_DOT 登记的项。
   var pack = JSON.parse(require("fs").readFileSync(path.join(ROOT, "src/content/packs/cn64.json"), "utf8"));
   assertTrue(Array.isArray(pack.edgeGeometry), "cn64.json 缺少 edgeGeometry");
   eq(pack.edgeGeometry.length, pack.edges.filter(function (e) { return e.status !== "candidate-pending"; }).length, "edgeGeometry 条数应等于已定边数（候选边无几何）");
@@ -179,8 +178,13 @@ test("A9 CN64 路线显示几何（第6批；7C1 起端点/残留检查待下一
     var P = geo[e.from + "\u0000" + e.to];
     if (e.status === "candidate-pending") return; // 待下一批确定的候选边无显示几何，渲染器退回直线
     assertTrue(P && P.length >= 2, "边 " + e.from + "-" + e.to + " 缺少显示路径");
-    if (!ROUTE_GEOMETRY_PENDING) eq(P[0], pos[e.from], "边 " + e.from + "-" + e.to + " 起点应为 from 城市坐标");
-    if (!ROUTE_GEOMETRY_PENDING) eq(P[P.length - 1], pos[e.to], "边 " + e.from + "-" + e.to + " 终点应为 to 城市坐标");
+    eq(P[0], pos[e.from], "边 " + e.from + "-" + e.to + " 起点应为 from 城市坐标");
+    eq(P[P.length - 1], pos[e.to], "边 " + e.from + "-" + e.to + " 终点应为 to 城市坐标");
+  });
+  var formalKeys = {};
+  pack.edges.forEach(function (e) { if (e.status !== "candidate-pending") formalKeys[e.from + "\u0000" + e.to] = true; });
+  pack.edgeGeometry.forEach(function (g) {
+    assertTrue(formalKeys[g.from + "\u0000" + g.to], "edgeGeometry 含非正式边（孤立几何）：" + g.from + "-" + g.to);
   });
   var seen = {};
   pack.edges.forEach(function (e) {
@@ -195,20 +199,36 @@ test("A9 CN64 路线显示几何（第6批；7C1 起端点/残留检查待下一
     });
   });
 
-  // 残留列表（人工布线后仍无法消除；每条都有拓扑或坐标层面的原因）。新增问题即失败；列表项消除后也要删除。
-  if (ROUTE_GEOMETRY_PENDING) { console.log("        7C1：城市已改真实投影坐标，路线几何待下一批重算；端点/残留交叉/压点检查暂停"); return; }
+  // 残留列表（有界绕行后仍无法消除；每条都有拓扑或坐标层面的原因）。新增问题即失败；列表项消除后也要删除。
   var r = RG.checkRouteGeometry(pack, { dotClearance: 20 });
   function canonCross(label) {
     return label.split(" x ").map(function (s) { return s.split("-").sort().join("-"); }).sort().join(" x ");
   }
   var KNOWN_CROSS = [
-    "C23-C24 x C37-C38",   // 郑州东北：洛阳→合肥绕过郑州北侧，与 济南→郑州 相交；手工核查未找到不相交的绕行
-    "C11-C10 x C38-C39"    // 合肥扇区：武汉→南京绕过合肥，与 合肥→黄山 相交；手工核查未找到不相交的绕行
+    "C24-C11 x C37-C38",   // 郑州—武汉与洛阳—合肥相交：洛阳→合肥的绕行无法同时避开郑州和武汉之间的边
+    "C11-C10 x C38-C39",   // 武汉→南京与合肥→黄山相交：合肥→黄山段紧贴武汉—南京走向，有界绕行未找到不相交解
+    "C07-C24 x C37-C38",   // 西安→郑州与洛阳→合肥相交：同一绕行问题（洛阳→合肥）
+    "C25-C24 x C34-C37"    // 太原→郑州与石家庄→洛阳相交：石家庄→洛阳的绕行与太原→郑州相交
   ];
+  // 7C2 登记（真实坐标 + 有界绕行后的全部残留，共 59 项；数值为该边到他城圆点的最近距离，地图单位）。
+  // 原因：长三角（上海—苏州—南通—杭州）、珠三角（广州—深圳—珠海）、厦门—泉州、海东—西宁、兰州/绵阳 等相邻城市本身
+  // 相距 5–20 单位，端点之间的边必然从邻近圆点旁经过；绕行会与相邻边相交，故保留为压点。测试要求不得比登记值更近。
   var KNOWN_DOT = {
-    "C02-C40|C09": 15.6, "C08-C09|C02": 15.6, "C09-C10|C02": 15.6, "C09-C40|C02": 15.6, // 上海与苏州相距 15.6，端点本身即在此距离
-    "C20-C61|C60": 13.4, "C20-C59|C60": 13.4, "C21-C60|C20": 13.4,                       // 厦门与泉州相距 13.4，端点本身即在此距离
-    "C28-C58|C27": 18                                                                       // 三亚至珠海只能贴海口南侧走视窗底边内，最远 18
+    "C01-C25|C33": 18, "C01-C25|C34": 17.8, "C01-C23|C33": 14.6, "C06-C05|C53": 18,
+    "C23-C24|C37": 18.1, "C24-C11|C37": 18.1, "C07-C24|C37": 15.3, "C25-C24|C37": 17.8,
+    "C01-C34|C33": 18, "C02-C40|C09": 13.1, "C02-C09|C08": 19.8, "C02-C09|C40": 13.7,
+    "C03-C62|C04": 17, "C03-C62|C58": 16.8, "C03-C61|C04": 17, "C03-C61|C58": 16.8,
+    "C03-C58|C04": 10.8, "C03-C04|C58": 10.8, "C03-C30|C04": 17, "C03-C30|C58": 16.8,
+    "C04-C59|C03": 17, "C04-C59|C58": 10.8, "C05-C14|C53": 18, "C05-C54|C53": 18,
+    "C06-C53|C05": 18, "C07-C53|C05": 18, "C08-C29|C09": 19.8, "C08-C09|C02": 13.1,
+    "C08-C09|C40": 13.7, "C08-C42|C09": 19.8, "C08-C39|C09": 19.8, "C09-C10|C02": 13.1,
+    "C09-C10|C08": 19.8, "C09-C10|C40": 13.5, "C09-C40|C02": 13.1, "C09-C40|C08": 19.8,
+    "C10-C40|C02": 17.1, "C10-C40|C09": 13.7, "C14-C47|C46": 5.1, "C19-C40|C02": 17.1,
+    "C19-C40|C09": 13.7, "C19-C33|C01": 18, "C20-C61|C60": 11, "C20-C59|C60": 11,
+    "C21-C41|C43": 17, "C21-C60|C20": 11, "C23-C33|C01": 18, "C28-C58|C03": 16.8,
+    "C28-C58|C04": 10.8, "C29-C43|C41": 17, "C33-C35|C01": 18, "C34-C37|C24": 15.5,
+    "C37-C38|C24": 11.6, "C41-C42|C43": 17, "C42-C43|C41": 16.3, "C46-C49|C47": 5.1,
+    "C46-C50|C47": 5.1, "C47-C50|C46": 5.1, "C49-C53|C05": 18
   };
   var knownCross = {};
   KNOWN_CROSS.forEach(function (s) { knownCross[canonCross(s)] = true; });
