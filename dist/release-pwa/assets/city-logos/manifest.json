@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "designVersion": "v0.2",
   "date": "2026-12-27",
-  "scope": "67 cities, artId city-C01..city-C67. C01–C64 from project pack cn64.json; C65 台北 added by owner decision, not yet in pack; C66 香港 and C67 澳门 are in pack cn64.json (7D1). C66/C67 entries omit the draft facts block (not published); C65 entry is unchanged.",
+  "scope": "66 cities, artId city-C01..city-C67 except city-C58 (珠海，第二批自 cn64.json 删除，Logo 同步移除). C01–C64 (except C58) from project pack cn64.json; C65 台北 added by owner decision, not yet in pack; C66 香港 and C67 澳门 are in pack cn64.json (7D1). C66/C67 entries omit the draft facts block (not published); C65 entry is unchanged.",
   "canvas": {
     "viewBox": "0 0 96 96",
     "background": "transparent",
@@ -466,7 +466,7 @@
         "anchor": "地理：厦门岛与海湾；风土：鼓浪屿建筑",
         "verification": "entry-level source in content plan; not yet opened"
       },
-      "notConfusableWith": "台州、珠海主图为岛屿；厦门主图为鸟"
+      "notConfusableWith": "台州主图为岛屿；厦门主图为鸟"
     },
     {
       "artId": "city-C21",
@@ -1207,26 +1207,6 @@
         "verification": "entry-level source in content plan; not yet opened"
       },
       "notConfusableWith": "成都为熊猫；遵义以竹节为主图"
-    },
-    {
-      "artId": "city-C58",
-      "cityId": "C58",
-      "name": "珠海",
-      "file": "city-C58.svg",
-      "viewBox": "0 0 96 96",
-      "status": "sketch",
-      "creative": {
-        "mainMotif": "海螺",
-        "secondary": "岛屿小点、珠江线",
-        "theme": "海螺岛链",
-        "mainHue": "D",
-        "mainHex": "#2A8A83"
-      },
-      "facts": {
-        "anchor": "地理：珠江口西岸、滨海平原与岛屿相连",
-        "verification": "entry-level source in content plan; not yet opened"
-      },
-      "notConfusableWith": "台州主图为三岛；珠海为海螺"
     },
     {
       "artId": "city-C59",

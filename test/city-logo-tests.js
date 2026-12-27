@@ -3,7 +3,7 @@
  * MyFirstJourney v1.2 — 城市 Logo 资源接入测试（纯 Node，无浏览器，Node 9 兼容）
  *   node test/city-logo-tests.js
  * 检查：
- *   - 资源目录 src/assets/city-logos：67 个 city-Cxx.svg（C01–C67）、fallback-map-pin.svg、manifest.json 齐全，清单引用的文件都存在；C66/C67 清单条目不含草稿 facts，且草稿事实不进入构建产物
+ *   - 资源目录 src/assets/city-logos：66 个 city-Cxx.svg（C01–C67，不含已删除的 C58 珠海）、fallback-map-pin.svg、manifest.json 齐全，清单引用的文件都存在；C66/C67 清单条目不含草稿 facts，且草稿事实不进入构建产物
  *   - SVG 无外部引用（无 href/url 指向网络、无 script/foreignObject）
  *   - 登记模块 src/ui/city-logos.js：按 artId 解析；C65 由清单识别（即使地图包尚未接入）；未知 artId 返回 null
  *   - 构建载荷：正式/评审包为内联 base64 data URL，内容与源文件一致；PWA 为相对地址
@@ -30,21 +30,24 @@ function read(p) { return fs.readFileSync(p, 'utf8'); }
 
 var manifest = JSON.parse(read(path.join(LOGO_DIR, 'manifest.json')));
 
-test('资源齐全：manifest 67 条（city-C01..C67）+ fallback + 清单引用文件全部存在', function () {
-  assert.strictEqual(manifest.assets.length, 67);
+test('资源齐全：manifest 66 条（city-C01..C67，不含已删除的 C58 珠海）+ fallback + 清单引用文件全部存在', function () {
+  assert.strictEqual(manifest.assets.length, 66);
   for (var i = 1; i <= 67; i++) {
+    if (i === 58) continue; // 珠海已删除
     var id = 'city-C' + (i < 10 ? '0' : '') + i;
     var hit = manifest.assets.filter(function (a) { return a.artId === id; });
     assert.strictEqual(hit.length, 1, id + ' 在清单中应恰好一条');
     assert.ok(fs.existsSync(path.join(LOGO_DIR, hit[0].file)), '缺文件 ' + hit[0].file);
   }
+  assert.strictEqual(manifest.assets.filter(function (a) { return a.artId === 'city-C58'; }).length, 0, '清单不应含 city-C58');
+  assert.ok(!fs.existsSync(path.join(LOGO_DIR, 'city-C58.svg')), '珠海 Logo 应已删除');
   assert.ok(fs.existsSync(path.join(LOGO_DIR, manifest.fallback.file)), '缺 fallback 图标');
   assert.strictEqual(manifest.fallback.file, 'fallback-map-pin.svg');
 });
 
 test('SVG 无外部引用：无 href/url 指向网络，无 script / foreignObject / 外链图片', function () {
   var files = fs.readdirSync(LOGO_DIR).filter(function (f) { return /\.svg$/.test(f); });
-  assert.strictEqual(files.length, 68);
+  assert.strictEqual(files.length, 67);
   files.forEach(function (f) {
     var s = read(path.join(LOGO_DIR, f));
     assert.ok(/^<svg[\s>]/.test(s), f + ' 不是 SVG 根元素');
@@ -67,9 +70,10 @@ test('登记模块：按 artId 解析；C65 由清单识别（地图包未接入
   var c67 = logos.resolve('city-C67');
   assert.ok(c67 && c67.cityId === 'C67' && c67.name === '澳门', 'C67 澳门应可识别');
   assert.strictEqual(logos.resolve('city-C68'), null, '未知 artId 应为 null');
+  assert.strictEqual(logos.resolve('city-C58'), null, '珠海 C58 已删除，应无 Logo');
   assert.strictEqual(logos.resolve(''), null, '空 artId 应为 null');
   assert.strictEqual(logos.resolve(undefined), null, 'undefined 应为 null');
-  assert.strictEqual(logos.ids().length, 67, 'ids 数量');
+  assert.strictEqual(logos.ids().length, 66, 'ids 数量');
   var fb = logos.fallback();
   assert.ok(fb && fb.file === 'fallback-map-pin.svg' && /^data:image\/svg\+xml;base64,/.test(fb.href), 'fallback 为内联图标');
 });
@@ -103,7 +107,7 @@ test('PWA 预缓存：构建后 sw.js 的 ASSETS 包含全部城市 Logo、fallb
   assert.ok(assets.indexOf('./assets/city-logos/' + manifest.fallback.file) !== -1, 'ASSETS 缺 fallback');
   assert.ok(assets.indexOf('./assets/city-logos/manifest.json') !== -1, 'ASSETS 缺 manifest.json');
   assert.ok(/var CACHE = "mfj-1\.2\.0-[0-9a-f]{10}"/.test(sw), '缓存名应为版本化');
-  assert.ok(meta.artifacts.cityLogos && meta.artifacts.cityLogos.count === 67, 'build-manifest 记录 Logo 数量');
+  assert.ok(meta.artifacts.cityLogos && meta.artifacts.cityLogos.count === 66, 'build-manifest 记录 Logo 数量');
   // 草稿事实不发布：C66/C67 的 facts 不进入 PWA 清单副本，也不进入正式/评审 HTML
   var pwaManifest = JSON.parse(read(path.join(pwaDir, 'assets', 'city-logos', 'manifest.json')));
   ['city-C66', 'city-C67'].forEach(function (id) {
@@ -126,7 +130,7 @@ test('界面代码：城市占位不再使用 charAt(0) 首字或 glyph；地图
   var ids = cn64.cities.map(function (c) { return c.artId; });
   assert.ok(ids.indexOf('city-C65') !== -1, 'CN64 应包含 city-C65');
   assert.ok(ids.indexOf('city-C66') !== -1 && ids.indexOf('city-C67') !== -1, 'CN64 应包含 city-C66 香港、city-C67 澳门（7D1；Logo 未交付时走回退图标）');
-  assert.strictEqual(cn64.cities.length, 67, 'CN64 城市数组为 67');
+  assert.strictEqual(cn64.cities.length, 66, 'CN64 城市数组为 66（不含 C58）');
 });
 
 console.log('\nRESULT: PASS ' + passed + ' / FAIL ' + failed);

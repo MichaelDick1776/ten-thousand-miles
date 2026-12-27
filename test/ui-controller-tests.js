@@ -45,7 +45,7 @@ test('boot：加载 CN64，进入 setup，无存档时 resume.available=false', 
   var v = c.boot({});
   assert.strictEqual(v.screen, 'setup');
   assert.strictEqual(v.mapId, 'CN64');
-  assert.strictEqual(v.map.cities.length, 67);
+  assert.strictEqual(v.map.cities.length, 66);
   assert.strictEqual(v.resume.available, false);
   assert.strictEqual(v.review, false);
 });
@@ -444,7 +444,7 @@ test('地图切换：对局中拒绝；设置页可切换 QA-harbor；不可用�
   var r2 = c.switchMap('CN64');
   assert.ok(r2.ok);
   assert.strictEqual(c.view.mapId, 'CN64');
-  assert.strictEqual(c.view.map.cities.length, 67);
+  assert.strictEqual(c.view.map.cities.length, 66);
   // 不可用 pack 名
   var r3 = c.switchMap('NoSuchMap');
   assert.strictEqual(r3.ok, false);

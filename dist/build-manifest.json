@@ -2,14 +2,14 @@
   "buildId": "mfj-1.2.0-rule-engine",
   "version": "1.2.0",
   "rulesVersion": "1.2",
-  "generatedAt": "2026-12-27T02:21:27.846Z",
+  "generatedAt": "2026-12-27T02:53:36.376Z",
   "artifacts": {
     "review": {
       "dir": "dist/review/index.html",
       "single": "dist/山河之旅-评审版.html",
-      "bytes": 730313,
-      "sha256": "7a69463d64e670733a54ccc2b2c6e085f77d5977724f231a11a3c9b4c2549876",
-      "gzipBytes": 184878,
+      "bytes": 728240,
+      "sha256": "a8f19c3b6a7830ba91fc8938ebbda87bd450d9daf18ef38b0680919ea05c72dc",
+      "gzipBytes": 184622,
       "packs": [
         {
           "file": "cn64.json",
@@ -34,9 +34,9 @@
     "release": {
       "dir": "dist/release/index.html",
       "single": "dist/山河之旅.html",
-      "bytes": 695169,
-      "sha256": "3bc7b8f7a7001fcdebf4a1fa907720ce6fe0bec18e8fb002b55a0432ca1f553f",
-      "gzipBytes": 173862,
+      "bytes": 693096,
+      "sha256": "d653ae011b27fde8f7fc2e7a9c6c1d3d46b5f06d59feb8e4c69e7a571cacba7c",
+      "gzipBytes": 173598,
       "packs": [
         {
           "file": "cn64.json",
@@ -48,7 +48,7 @@
     },
     "pwa": {
       "dir": "dist/release-pwa/",
-      "cache": "mfj-1.2.0-ed9e2e9080",
+      "cache": "mfj-1.2.0-f441cf3579",
       "assets": [
         "index.html",
         "manifest.webmanifest",
@@ -112,7 +112,6 @@
         "assets/city-logos/city-C55.svg",
         "assets/city-logos/city-C56.svg",
         "assets/city-logos/city-C57.svg",
-        "assets/city-logos/city-C58.svg",
         "assets/city-logos/city-C59.svg",
         "assets/city-logos/city-C60.svg",
         "assets/city-logos/city-C61.svg",
@@ -125,13 +124,13 @@
         "assets/city-logos/fallback-map-pin.svg",
         "assets/city-logos/manifest.json"
       ],
-      "bytes": 605986
+      "bytes": 605221
     },
     "cityLogos": {
       "source": "src/assets/city-logos",
-      "count": 67,
+      "count": 66,
       "fallback": "fallback-map-pin.svg",
-      "sha256": "52fa7848bdfbfc76681af4f06fbb94bbed46bdb2539d853fa42af024a4678b4f"
+      "sha256": "31f9482ffbe149c7fd5394f76c1dbcbee2dc137f303275e8cd5663b282075fcb"
     }
   }
 }

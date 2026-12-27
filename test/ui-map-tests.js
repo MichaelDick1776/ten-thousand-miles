@@ -323,8 +323,8 @@ function checkDomResult(d) {
   eq(L.fit.level, 'global', '适配全图 = 全局档');
   eq(L.fit.chip, '全局档', '档位徽标文案');
   eq(L.fit.dataLevel, 'global', '#mapSvg data-level 同步');
-  eq(L.fit.dots, 67, '全图节点 67（7D1 含香港 C66、澳门 C67）');
-  eq(L.fit.edges, 108, '全图路线 108（7D1 边集调整后；含台北两条候选直线）');
+  eq(L.fit.dots, 66, '全图节点 66（7D1 含香港 C66、澳门 C67；第二批删珠海 C58 后为 66）');
+  eq(L.fit.edges, 107, '全图路线 107（第二批删珠海后；含台北两条候选直线）');
   assertTrue(L.fit.backdrop >= 3, 'CN64 底图形状存在');
   eq(L.fit.landmarks, 0, '全局档不显示近景地标');
   eq(L.fit.edgeOpacity, '0.34', '全局档路网淡化');
@@ -335,7 +335,7 @@ function checkDomResult(d) {
   eq(L['region1.6'].landmarks, 0, '区域档不显示地标');
   eq(L['region1.6'].edgeOpacity, '0.72', '区域档路网加深');
   assertTrue(L['region1.6'].labels > L.fit.labels, '区域档标签数应多于全局档（实际 ' + L['region1.6'].labels + ' vs ' + L.fit.labels + '）');
-  assertTrue(L['region1.6'].labels <= 67, '区域档标签不超过城市总数');
+  assertTrue(L['region1.6'].labels <= 66, '区域档标签不超过城市总数');
   assertTrue(L['region1.6'].forks > 0, '区域档显示分岔节点');
   eq(L.close.level, 'close', '2.56 倍进入近景档');
   eq(L.close.chip, '近景档', '近景档徽标');
@@ -343,14 +343,14 @@ function checkDomResult(d) {
   assertTrue(L.close.landmarks > 0, '近景档显示地标');
   assertTrue(L.close.landmarks <= 12, '近景档地标不超过 maxLandmarks(12)，实际 ' + L.close.landmarks);
   // 香港 C66、澳门 C67 的正式 Logo 已接入（src/assets/city-logos）；近景不再有回退占位，回退占位数应为 0。
-  eq(L.close.placeholders, 0, 'C01–C67 均有正式城市 Logo；近景回退占位数为 0');
+  eq(L.close.placeholders, 0, 'C01–C67（不含已删除的 C58）均有正式城市 Logo；近景回退占位数为 0');
   eq(L.close.assets, L.close.landmarks - L.close.placeholders, '近景地标中正式城市 Logo 数 = 地标数 − 回退占位数（来自 city-logos 清单）');
   eq(L.close.edgeOpacity, '0.95', '近景档路网清晰');
-  assertTrue(L.close.labels >= 1 && L.close.labels <= 67, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 67）');
+  assertTrue(L.close.labels >= 1 && L.close.labels <= 66, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 66）');
   eq(L.close4.level, 'close', '最大缩放仍为近景档');
   assertTrue(L.close4.landmarks > 0 && L.close4.landmarks <= 12, '最大缩放近景档地标仍受上限约束');
-  eq(L.close4.dots, 67, '三档都保留全部 67 节点（点层不裁）');
-  eq(L.close4.edges, 108, '三档都保留完整 108 路线');
+  eq(L.close4.dots, 66, '三档都保留全部 66 节点（点层不裁）');
+  eq(L.close4.edges, 107, '三档都保留完整 107 路线');
   assertTrue(L.fit.provinceLabels >= 1, '全局档显示大省名称（实际 ' + L.fit.provinceLabels + '）');
   assertTrue(L['region1.6'].provinceLabels > L.fit.provinceLabels, '区域档省名多于全局档（实际 ' + L['region1.6'].provinceLabels + ' vs ' + L.fit.provinceLabels + '）');
   eq(L.close.provinceLabels, 0, '近景档隐藏省名（避免遮挡城市点与路线）');

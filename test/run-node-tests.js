@@ -127,18 +127,19 @@ function assertNoSecret(view, label) {
 // ───────────────────────────── A. 地图包 ─────────────────────────────
 
 group('A1 CN64 地图包');
-test('CN64 加载：67 城 / 108 边 / 颜色分布 / 连通性 / 度数 / 直径', function () {
+test('CN64 加载：66 城 / 107 边 / 颜色分布 / 连通性 / 度数 / 直径', function () {
   var raw = CN64_RAW;
   assert.strictEqual(raw.mapId, 'CN64');
   assert.strictEqual(raw.status, 'candidate');
   assert.strictEqual(CN64.status, 'candidate');
-  assert.strictEqual(CN64.cities.length, 67);
-  assert.strictEqual(CN64.edges.length, 108);
+  assert.strictEqual(CN64.cities.length, 66);
+  assert.strictEqual(CN64.edges.length, 107);
   var byColor = { red: 0, blue: 0, yellow: 0, purple: 0, green: 0 };
   CN64.edges.forEach(function (e) { byColor[e.color] += 1; });
   // 7D1：去掉 C37-C38（绿）、C11-C10（蓝）、C25-C24（黄），加入香港/澳门 3 条边后净减 3 条
-  assert.deepStrictEqual(byColor, { red: 23, blue: 21, yellow: 21, purple: 22, green: 21 });
-  assert.strictEqual(CN64.dealableCityIds.length, 66);
+  // 第二批：删除珠海 C58（黄 C03–C58、绿 C28–C58、紫 C67–C58），改接 C03–C67 黄、C28–C67 绿，紫减 1，共净减 1 条
+  assert.deepStrictEqual(byColor, { red: 23, blue: 21, yellow: 21, purple: 21, green: 21 });
+  assert.strictEqual(CN64.dealableCityIds.length, 65);
   assert.strictEqual(CN64.startId, 'C01');
   assert.strictEqual(CN64.citiesById.C01.points, 0);
   assert.strictEqual(CN64.citiesById.C01.name, '北京');
@@ -172,7 +173,7 @@ test('CN64 加载：67 城 / 108 边 / 颜色分布 / 连通性 / 度数 / 直�
   assert.strictEqual(hist[1], 4);
   assert.strictEqual(hist[2], 7);
   assert.strictEqual(hist[3], 10);
-  // 所有 65 城都有坐标（DataV 行政中心点经 Albers 投影，见 src/content/geo/cn64-coordinates.json）、故事/插画引用
+  // 所有 66 城都有坐标（DataV 行政中心点经 Albers 投影，见 src/content/geo/cn64-coordinates.json）、故事/插画引用
   CN64.cities.forEach(function (c) {
     assert.ok(Array.isArray(c.position) && c.position.length === 2, c.id + ' 缺坐标');
     assert.ok(c.storyId && c.artId, c.id + ' 缺 storyId/artId');
@@ -180,7 +181,25 @@ test('CN64 加载：67 城 / 108 边 / 颜色分布 / 连通性 / 度数 / 直�
   // 起点不发卡：除北京外都发卡
   assert.strictEqual(CN64.dealableCityIds.indexOf('C01'), -1);
   // 7D1：香港 C66 分值 4、澳门 C67 分值 3（候选值）→ 219 + 4 + 3
-  assert.strictEqual(CN64.totalCardPoints, 226);
+  // 第二批：删除珠海 C58（4 分）→ 215 + 4 + 3
+  assert.strictEqual(CN64.totalCardPoints, 222);
+});
+
+test('CN64 第二批：珠海 C58 从城市/边/几何/Logo 键中删除；广州—澳门黄、三亚—澳门绿、香港—澳门蓝在位', function () {
+  var raw = CN64_RAW;
+  assert.ok(!raw.cities.some(function (c) { return c.id === 'C58'; }), '城市数组不应含 C58');
+  assert.ok(!raw.edges.some(function (e) { return e.from === 'C58' || e.to === 'C58'; }), '边集不应含 C58');
+  assert.ok(!raw.edgeGeometry.some(function (g) { return g.from === 'C58' || g.to === 'C58'; }), '路线几何不应含 C58');
+  assert.ok(!Object.prototype.hasOwnProperty.call(raw.landmarks, 'city-C58'), 'landmarks 不应含 city-C58');
+  assert.strictEqual(JSON.stringify(raw).indexOf('珠海'), -1, 'CN64 数据中不应再出现“珠海”');
+  function hasEdge(a, b, color) { return raw.edges.some(function (e) { return e.color === color && ((e.from === a && e.to === b) || (e.from === b && e.to === a)); }); }
+  assert.ok(hasEdge('C03', 'C67', 'yellow'), '广州—澳门黄线应存在');
+  assert.ok(hasEdge('C28', 'C67', 'green'), '三亚—澳门绿线应存在');
+  assert.ok(hasEdge('C66', 'C67', 'blue'), '香港—澳门蓝线应保留');
+  assert.strictEqual(CN64.next.C67.yellow, 'C03');
+  assert.strictEqual(CN64.next.C67.green, 'C28');
+  assert.strictEqual(CN64.next.C67.blue, 'C66');
+  assert.strictEqual(CN64.next.C67.purple, null, '澳门紫色槽应已空（原紫线接珠海）');
 });
 
 test('CN64 真实坐标：Albers 复算一致、城市点落在省界内（投影后像素空间）、C65 接入、规则层不写死城市数', function () {
@@ -563,11 +582,11 @@ test('Q01 2/3/4 人开局：全员起点、0 分、三悬赏、票为零、固�
     // 个人终点互不相同
     var goals = s.players.map(function (p) { return p.goalCityId; });
     assert.strictEqual(new Set(goals).size, n);
-    // 卡片守恒：牌堆 + 三槽 + 已领 = 66 个可发卡地点，无重复
+    // 卡片守恒：牌堆 + 三槽 + 已领 = 65 个可发卡地点，无重复
     var all = s.offers.filter(Boolean).concat(s.deck).concat(s.players.reduce(function (acc, p) { return acc.concat(p.earnedCardIds); }, []));
-    assert.strictEqual(all.length, 66);
-    assert.strictEqual(new Set(all).size, 66);
-    assert.strictEqual(s.deck.length, 63);
+    assert.strictEqual(all.length, 65);
+    assert.strictEqual(new Set(all).size, 65);
+    assert.strictEqual(s.deck.length, 62);
     // 悬赏与终点独立：终点可以与悬赏同城，抽取互不影响（D03）
     // 轮转顺序：固定座位 0→1→…→n-1→0
     var cur = s;
@@ -2790,8 +2809,8 @@ test('所有模块在无 require/module 的浏览器 <script> 环境下挂到 wi
   };
   var w = sandbox;
   var cn = w.MFJ.packs.loadKnown('CN64');
-  assert.strictEqual(cn.cities.length, 67);
-  assert.strictEqual(cn.edges.length, 108);
+  assert.strictEqual(cn.cities.length, 66);
+  assert.strictEqual(cn.edges.length, 107);
   var harbor = w.MFJ.packs.loadExact('QA-harbor', 'test-1');
   assert.strictEqual(harbor.cities.length, 6);
   // 正式清单只含非 testOnly

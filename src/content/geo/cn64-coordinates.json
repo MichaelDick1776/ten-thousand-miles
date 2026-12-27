@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "mapId": "CN64",
   "revision": "candidate-3",
-  "generatedFor": "7C1 真实城市坐标与台北 C65；7D1 香港 C66、澳门 C67",
+  "generatedFor": "7C1 真实城市坐标与台北 C65；7D1 香港 C66、澳门 C67；第二批删除 C58 珠海",
   "retrieved": "2026-12-27",
   "coordinateSource": {
     "primary": "DataV areas_v3 行政区划边界（阿里云 DataV）：https://geo.datav.aliyun.com/areas_v3/bound/{adcode}_full.json 的 properties.center（行政中心点，经纬度）；台湾省取 100000_full 中 710000 的 center；香港 C66 取 810000、澳门 C67 取 820000 在同一 100000_full 文件中的 center（2026-12-27 在线获取）",
     "coordinateSystem": "按 WGS84 处理；DataV/高德体系数据可能为 GCJ-02 偏移坐标（偏移约 0.3–0.7 km，本图约 0.05–0.1 px，未做还原）。此项为推断，未核实。",
-    "crossCheck": "zh.wikipedia.org coordinates（action=query&prop=coordinates）：覆盖 32 城，最大偏差 12.8 km（桂林），其余 31 城偏差 ≤ 10.1 km；其余 33 城（C01北京、C06重庆、C07西安、C08杭州、C11武汉、C12长沙、C13昆明、C14拉萨、C17沈阳、C20厦门、C21福州、C22南昌、C25太原、C27海口、C28三亚、C29宁波、C31喀什、C33天津、C36大同、C38合肥、C39黄山、C42金华、C43台州、C46海东、C47西宁、C50张掖、C51酒泉、C54攀枝花、C56景洪、C57遵义、C61赣州、C64延吉、C65台北）仅有单一来源。7D1：香港 C66 与 zh.wikipedia 坐标（22.2806N, 114.1653E）偏差 4.5 km；澳门 C67 未取得第二来源（zh.wikipedia「澳門」页无 coordinates）。",
+    "crossCheck": "zh.wikipedia.org coordinates（action=query&prop=coordinates）：覆盖 31 城（不含香港 C66），最大偏差 12.8 km（桂林），次之 12.6 km（大理），其余 29 城偏差 ≤ 10.1 km；其余 33 城（C01北京、C06重庆、C07西安、C08杭州、C11武汉、C12长沙、C13昆明、C14拉萨、C17沈阳、C20厦门、C21福州、C22南昌、C25太原、C27海口、C28三亚、C29宁波、C31喀什、C33天津、C36大同、C38合肥、C39黄山、C42金华、C43台州、C46海东、C47西宁、C50张掖、C51酒泉、C54攀枝花、C56景洪、C57遵义、C61赣州、C64延吉、C65台北）仅有单一来源。7D1：香港 C66 与 zh.wikipedia 坐标（22.2806N, 114.1653E）偏差 4.5 km；澳门 C67 未取得第二来源（zh.wikipedia「澳門」页无 coordinates）。",
     "note": "坐标为在线数据快照，未与官方（自然资源部/国家统计局）原始数据逐点比对；不是正式发行版的地理数据。"
   },
   "containmentCheck": {
     "method": "每城经纬度行政中心点，对其所在省级边界多边形做点在多边形内判断（射线法，含多部件）；城市级单元同时检查；台北按台湾省多边形",
-    "result": "67 城中 67 城通过（7D1 增 C66 香港、C67 澳门，分别在 xianggang / aomen 省界多边形内）。C67 澳门坐标保留两位小数（679.02, 603.63）：DataV 中心点距澳门岸线仅约 0.02 单位（约 120 m），一位小数取整会落到海上，使省界检查失败。",
+    "result": "66 城中 66 城通过（第二批删除 C58 珠海；7D1 增 C66 香港、C67 澳门，分别在 xianggang / aomen 省界多边形内）。C67 澳门坐标保留两位小数（679.02, 603.63）：DataV 中心点距澳门岸线仅约 0.02 单位（约 120 m），一位小数取整会落到海上，使省界检查失败。",
     "pixelSpaceTest": "test/run-node-tests.js（CN64 真实坐标组）在投影后像素空间对 backdrop.shapes 重做同一检查，并用 projection 参数从 lon/lat 复算 position"
   },
   "uncertain": [
@@ -980,22 +980,6 @@
       "inProvince": true,
       "inUnit": true,
       "wikiKm": null
-    },
-    {
-      "id": "C58",
-      "name": "珠海",
-      "adcode": "440400",
-      "unit": "珠海市",
-      "lon": 113.553986,
-      "lat": 22.224979,
-      "position": [
-        679,
-        603.2
-      ],
-      "provinceId": "guangdong",
-      "inProvince": true,
-      "inUnit": true,
-      "wikiKm": 5.6
     },
     {
       "id": "C59",
