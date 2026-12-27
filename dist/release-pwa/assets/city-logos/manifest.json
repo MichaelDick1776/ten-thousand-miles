@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "designVersion": "v0.2",
   "date": "2026-12-27",
-  "scope": "65 cities, artId city-C01..city-C65. C01–C64 from project pack cn64.json; C65 台北 added by owner decision, not yet in pack.",
+  "scope": "67 cities, artId city-C01..city-C67. C01–C64 from project pack cn64.json; C65 台北 added by owner decision, not yet in pack; C66 香港 and C67 澳门 are in pack cn64.json (7D1). C66/C67 entries omit the draft facts block (not published); C65 entry is unchanged.",
   "canvas": {
     "viewBox": "0 0 96 96",
     "background": "transparent",
@@ -1367,6 +1367,38 @@
         "verification": "台北：资料表未收录，草稿待核验（owner 已决定新增）"
       },
       "notConfusableWith": "金华为盆地圈加商路箭头；台北为山环加河弯，夜市灯串只在台北"
+    },
+    {
+      "artId": "city-C66",
+      "cityId": "C66",
+      "name": "香港",
+      "file": "city-C66.svg",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "双层电车（叮叮车）剪影，车下有轨道",
+        "secondary": "维多利亚港两岸水线",
+        "theme": "港城电车",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "notConfusableWith": "深圳主图为双峰夹海湾加高楼天际线；香港为双层电车，无峰、无高楼"
+    },
+    {
+      "artId": "city-C67",
+      "cityId": "C67",
+      "name": "澳门",
+      "file": "city-C67.svg",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "带观景球体的细塔（澳门旅游塔轮廓意象）",
+        "secondary": "南湾水纹",
+        "theme": "海湾细塔",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "notConfusableWith": "大连主图为海岸灯塔；澳门为带观景球体的细塔，无灯室、无海岸线"
     }
   ]
 }

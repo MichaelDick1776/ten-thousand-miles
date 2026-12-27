@@ -3,7 +3,7 @@
  * MyFirstJourney v1.2 — 城市 Logo 资源接入测试（纯 Node，无浏览器，Node 9 兼容）
  *   node test/city-logo-tests.js
  * 检查：
- *   - 资源目录 src/assets/city-logos：65 个 city-Cxx.svg、fallback-map-pin.svg、manifest.json 齐全，清单引用的文件都存在
+ *   - 资源目录 src/assets/city-logos：67 个 city-Cxx.svg（C01–C67）、fallback-map-pin.svg、manifest.json 齐全，清单引用的文件都存在；C66/C67 清单条目不含草稿 facts，且草稿事实不进入构建产物
  *   - SVG 无外部引用（无 href/url 指向网络、无 script/foreignObject）
  *   - 登记模块 src/ui/city-logos.js：按 artId 解析；C65 由清单识别（即使地图包尚未接入）；未知 artId 返回 null
  *   - 构建载荷：正式/评审包为内联 base64 data URL，内容与源文件一致；PWA 为相对地址
@@ -30,9 +30,9 @@ function read(p) { return fs.readFileSync(p, 'utf8'); }
 
 var manifest = JSON.parse(read(path.join(LOGO_DIR, 'manifest.json')));
 
-test('资源齐全：manifest 65 条（city-C01..C65）+ fallback + 清单引用文件全部存在', function () {
-  assert.strictEqual(manifest.assets.length, 65);
-  for (var i = 1; i <= 65; i++) {
+test('资源齐全：manifest 67 条（city-C01..C67）+ fallback + 清单引用文件全部存在', function () {
+  assert.strictEqual(manifest.assets.length, 67);
+  for (var i = 1; i <= 67; i++) {
     var id = 'city-C' + (i < 10 ? '0' : '') + i;
     var hit = manifest.assets.filter(function (a) { return a.artId === id; });
     assert.strictEqual(hit.length, 1, id + ' 在清单中应恰好一条');
@@ -44,7 +44,7 @@ test('资源齐全：manifest 65 条（city-C01..C65）+ fallback + 清单引用
 
 test('SVG 无外部引用：无 href/url 指向网络，无 script / foreignObject / 外链图片', function () {
   var files = fs.readdirSync(LOGO_DIR).filter(function (f) { return /\.svg$/.test(f); });
-  assert.strictEqual(files.length, 66);
+  assert.strictEqual(files.length, 68);
   files.forEach(function (f) {
     var s = read(path.join(LOGO_DIR, f));
     assert.ok(/^<svg[\s>]/.test(s), f + ' 不是 SVG 根元素');
@@ -62,10 +62,14 @@ test('登记模块：按 artId 解析；C65 由清单识别（地图包未接入
   var c65 = logos.resolve('city-C65');
   assert.ok(c65 && c65.cityId === 'C65' && c65.name === '台北', 'C65 应可识别');
   assert.ok(logos.known('city-C65'), 'known(C65)');
-  assert.strictEqual(logos.resolve('city-C66'), null, '未知 artId 应为 null');
+  var c66 = logos.resolve('city-C66');
+  assert.ok(c66 && c66.cityId === 'C66' && c66.name === '香港', 'C66 香港应可识别');
+  var c67 = logos.resolve('city-C67');
+  assert.ok(c67 && c67.cityId === 'C67' && c67.name === '澳门', 'C67 澳门应可识别');
+  assert.strictEqual(logos.resolve('city-C68'), null, '未知 artId 应为 null');
   assert.strictEqual(logos.resolve(''), null, '空 artId 应为 null');
   assert.strictEqual(logos.resolve(undefined), null, 'undefined 应为 null');
-  assert.strictEqual(logos.ids().length, 65, 'ids 数量');
+  assert.strictEqual(logos.ids().length, 67, 'ids 数量');
   var fb = logos.fallback();
   assert.ok(fb && fb.file === 'fallback-map-pin.svg' && /^data:image\/svg\+xml;base64,/.test(fb.href), 'fallback 为内联图标');
 });
@@ -99,7 +103,19 @@ test('PWA 预缓存：构建后 sw.js 的 ASSETS 包含全部城市 Logo、fallb
   assert.ok(assets.indexOf('./assets/city-logos/' + manifest.fallback.file) !== -1, 'ASSETS 缺 fallback');
   assert.ok(assets.indexOf('./assets/city-logos/manifest.json') !== -1, 'ASSETS 缺 manifest.json');
   assert.ok(/var CACHE = "mfj-1\.2\.0-[0-9a-f]{10}"/.test(sw), '缓存名应为版本化');
-  assert.ok(meta.artifacts.cityLogos && meta.artifacts.cityLogos.count === 65, 'build-manifest 记录 Logo 数量');
+  assert.ok(meta.artifacts.cityLogos && meta.artifacts.cityLogos.count === 67, 'build-manifest 记录 Logo 数量');
+  // 草稿事实不发布：C66/C67 的 facts 不进入 PWA 清单副本，也不进入正式/评审 HTML
+  var pwaManifest = JSON.parse(read(path.join(pwaDir, 'assets', 'city-logos', 'manifest.json')));
+  ['city-C66', 'city-C67'].forEach(function (id) {
+    var e = pwaManifest.assets.filter(function (a) { return a.artId === id; })[0];
+    assert.ok(e, 'PWA 清单缺 ' + id);
+    assert.ok(!Object.prototype.hasOwnProperty.call(e, 'facts'), id + ' 的草稿 facts 不应进入 PWA 清单');
+  });
+  ['香港：资料表未收录', '澳门：资料表未收录', '维多利亚港两岸（待核验）', '澳门半岛、南湾水域（待核验）'].forEach(function (s) {
+    assert.ok(read(path.join(pwaDir, 'assets', 'city-logos', 'manifest.json')).indexOf(s) === -1, 'PWA 清单含草稿事实：' + s);
+    assert.ok(read(path.join(ROOT, 'dist', 'release', 'index.html')).indexOf(s) === -1, '正式包含草稿事实：' + s);
+    assert.ok(read(path.join(ROOT, 'dist', 'review', 'index.html')).indexOf(s) === -1, '评审包含草稿事实：' + s);
+  });
 });
 
 test('界面代码：城市占位不再使用 charAt(0) 首字或 glyph；地图包含 C65 台北（artId city-C65）', function () {

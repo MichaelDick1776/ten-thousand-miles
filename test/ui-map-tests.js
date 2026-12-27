@@ -324,8 +324,8 @@ function checkDomResult(d) {
   eq(L.close.dataLevel, 'close', '近景档 data-level');
   assertTrue(L.close.landmarks > 0, '近景档显示地标');
   assertTrue(L.close.landmarks <= 12, '近景档地标不超过 maxLandmarks(12)，实际 ' + L.close.landmarks);
-  // 7D1：香港 C66、澳门 C67 的正式 Logo 尚未接入（下一批由 UI 工作区交付），近景以回退图标占位；交付后改回 0。
-  eq(L.close.placeholders, 2, 'C01–C65 有正式城市 Logo；香港 C66、澳门 C67 暂为回退占位（待下一批 SVG）');
+  // 香港 C66、澳门 C67 的正式 Logo 已接入（src/assets/city-logos）；近景不再有回退占位，回退占位数应为 0。
+  eq(L.close.placeholders, 0, 'C01–C67 均有正式城市 Logo；近景回退占位数为 0');
   eq(L.close.assets, L.close.landmarks - L.close.placeholders, '近景地标中正式城市 Logo 数 = 地标数 − 回退占位数（来自 city-logos 清单）');
   eq(L.close.edgeOpacity, '0.95', '近景档路网清晰');
   assertTrue(L.close.labels >= 1 && L.close.labels <= 67, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 67）');
