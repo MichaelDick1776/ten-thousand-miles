@@ -241,6 +241,24 @@ test("A9 CN64 路线显示几何（7D1 验收）：正式边端点与城市坐�
 
 // ───────────── B. 浏览器 DOM 级（headless Chrome + CDP 真实输入） ─────────────
 
+test('A10 放大上限：CN64 地图包 zoom.maxRatio = 16（相对全图）；其他地图包与通用默认（界面缺省 8 倍）不变', function () {
+  var ml = require(path.join(ROOT, 'src/content/map-loader.js'));
+  var fs = require('fs');
+  var pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/content/packs/cn64.json'), 'utf8'));
+  var cn = ml.loadMapPackage(pack);
+  assertTrue(cn.zoom && cn.zoom.maxRatio === 16, 'CN64 放大上限应为全图的 16 倍，实际 ' + JSON.stringify(cn.zoom));
+  var bare = JSON.parse(JSON.stringify(pack));
+  delete bare.zoom;
+  eq(ml.loadMapPackage(bare).zoom, null, '未声明 zoom 的地图包应保持 null（通用默认）');
+  ['qa-harbor.json', 'v7.json'].forEach(function (f) {
+    var other = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/content/packs', f), 'utf8'));
+    eq(ml.loadMapPackage(other).zoom, null, f + ' 不得声明放大上限（应保持通用默认）');
+  });
+  var appSrc = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
+  includes(appSrc, 'var ratio = (zc && zc.maxRatio) || 8;', '界面通用默认放大倍数应仍为 8');
+  includes(appSrc, 'return fitScale() * ratio;', '最大缩放应按全图缩放 × 倍数计算');
+});
+
 console.log('\n== B. 浏览器 DOM 级（headless Chrome + CDP）');
 
 var cdp = require(path.join(ROOT, 'test/support/cdp.js'));

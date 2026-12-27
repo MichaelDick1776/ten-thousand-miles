@@ -46565,6 +46565,9 @@
     "closeAt": 2.3,
     "hysteresis": 0.12
   },
+  "zoom": {
+    "maxRatio": 16
+  },
   "labelPriority": {
     "default": {
       "global": 40,
