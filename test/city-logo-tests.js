@@ -109,7 +109,8 @@ test('界面代码：城市占位不再使用 charAt(0) 首字或 glyph；地图
   var cn64 = JSON.parse(read(path.join(ROOT, 'src', 'content', 'packs', 'cn64.json')));
   var ids = cn64.cities.map(function (c) { return c.artId; });
   assert.ok(ids.indexOf('city-C65') !== -1, 'CN64 应包含 city-C65');
-  assert.strictEqual(cn64.cities.length, 65, 'CN64 城市数组为 65');
+  assert.ok(ids.indexOf('city-C66') !== -1 && ids.indexOf('city-C67') !== -1, 'CN64 应包含 city-C66 香港、city-C67 澳门（7D1；Logo 未交付时走回退图标）');
+  assert.strictEqual(cn64.cities.length, 67, 'CN64 城市数组为 67');
 });
 
 console.log('\nRESULT: PASS ' + passed + ' / FAIL ' + failed);

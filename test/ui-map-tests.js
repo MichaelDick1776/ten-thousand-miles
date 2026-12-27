@@ -160,7 +160,7 @@ test('A8 路线几何纯函数：贝塞尔端点不变；直线不弯；交叉�
   approx(mid[0], 10, 1e-9, '弧长中点 x'); approx(mid[1], 0, 1e-9, '弧长中点 y');
 });
 
-test("A9 CN64 路线显示几何（7C2 重算）：正式边端点与城市坐标精确一致；无孤立/重复路径；路线在视窗内；残留交叉/压点逐条登记", function () {
+test("A9 CN64 路线显示几何（7D1 验收）：正式边端点与城市坐标精确一致；无孤立/重复路径；路线在视窗内；台北候选直线计入；0 交叉；压点与近平行均为端点结构性", function () {
   var RG = require(path.join(ROOT, "src/ui/route-geometry.js"));
   // 7C2：edgeGeometry 由 tools/route-geometry.js 按真实城市坐标确定性重算（直线起点 + 有界绕行，无随机搜索）。
   // 端点检查恒开启；残留交叉/压点只允许下方 KNOWN_CROSS / KNOWN_DOT 登记的项。
@@ -199,57 +199,44 @@ test("A9 CN64 路线显示几何（7C2 重算）：正式边端点与城市坐�
     });
   });
 
-  // 残留列表（有界绕行后仍无法消除；每条都有拓扑或坐标层面的原因）。新增问题即失败；列表项消除后也要删除。
-  var r = RG.checkRouteGeometry(pack, { dotClearance: 20 });
-  function canonCross(label) {
-    return label.split(" x ").map(function (s) { return s.split("-").sort().join("-"); }).sort().join(" x ");
+  // 7D1 几何验收（边集改动见 docs/MAP-LIMITATIONS.md 7D1）。
+  // 计入绘制的全部直线：正式边的 edgeGeometry 折线 + 台北两条候选边（无几何，渲染器退回城市坐标直线）。
+  // 1) 非共享端点交叉必须为 0（本批不再登记 KNOWN_CROSS）。
+  // 2) 少于 14 单位的压点必须是结构性的：边 A–B 的折线经过端点 A、B，城市 X 到折线的距离不大于 min(|AX|,|BX|)；
+  //    若 min(|AX|,|BX|) >= 14 仍压点，即为可消除压点，测试失败。
+  // 3) 少于 6 单位的近平行同样判据（端点间距 < 6 才允许）。
+  var DOT_CLEAR = 14, PAR_CLEAR = 6;
+  var drawn = pack.edges.map(function (e) {
+    var P = geo[e.from + "\u0000" + e.to] || [pos[e.from], pos[e.to]];
+    return { from: e.from, to: e.to, path: P, pending: e.status === "candidate-pending" };
+  });
+  function cityDist(a, b) { return Math.hypot(pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]); }
+  var dotHits = 0, dotForced = 0, parHits = 0, parForced = 0, crossHits = 0;
+  drawn.forEach(function (A) {
+    pack.cities.forEach(function (c) {
+      if (c.id === A.from || c.id === A.to) return;
+      var d = RG.pointPolylineDistance(c.position, A.path);
+      if (d >= DOT_CLEAR) return;
+      dotHits++;
+      var gap = Math.min(cityDist(A.from, c.id), cityDist(A.to, c.id));
+      if (gap < DOT_CLEAR) dotForced++;
+      assertTrue(gap < DOT_CLEAR, "可消除压点（端点到该城 >= 14）：" + A.from + "-" + A.to + " 距 " + c.id + " " + d.toFixed(2));
+    });
+  });
+  for (var i = 0; i < drawn.length; i++) for (var j = i + 1; j < drawn.length; j++) {
+    var P = drawn[i], Q = drawn[j];
+    var shared = [P.from, P.to].some(function (x) { return x === Q.from || x === Q.to; });
+    var cr = RG.polylineCrossings(P.path, Q.path);
+    if (cr) { crossHits += cr; assertTrue(false, "路线交叉（须为 0）：" + P.from + "-" + P.to + " x " + Q.from + "-" + Q.to + (shared ? "（共享端点）" : "")); }
+    if (shared) continue;
+    var md = RG.polylineMinDistance(P.path, Q.path);
+    if (md >= PAR_CLEAR) continue;
+    parHits++;
+    var gap2 = Math.min(cityDist(P.from, Q.from), cityDist(P.from, Q.to), cityDist(P.to, Q.from), cityDist(P.to, Q.to));
+    if (gap2 < PAR_CLEAR) parForced++;
+    assertTrue(gap2 < PAR_CLEAR, "可消除近平行（端点间距 >= 6）：" + P.from + "-" + P.to + " / " + Q.from + "-" + Q.to + " " + md.toFixed(2));
   }
-  var KNOWN_CROSS = [
-    "C24-C11 x C37-C38",   // 郑州—武汉与洛阳—合肥相交：洛阳→合肥的绕行无法同时避开郑州和武汉之间的边
-    "C11-C10 x C38-C39",   // 武汉→南京与合肥→黄山相交：合肥→黄山段紧贴武汉—南京走向，有界绕行未找到不相交解
-    "C07-C24 x C37-C38",   // 西安→郑州与洛阳→合肥相交：同一绕行问题（洛阳→合肥）
-    "C25-C24 x C34-C37"    // 太原→郑州与石家庄→洛阳相交：石家庄→洛阳的绕行与太原→郑州相交
-  ];
-  // 7C2 登记（真实坐标 + 有界绕行后的全部残留，共 59 项；数值为该边到他城圆点的最近距离，地图单位）。
-  // 原因：长三角（上海—苏州—南通—杭州）、珠三角（广州—深圳—珠海）、厦门—泉州、海东—西宁、兰州/绵阳 等相邻城市本身
-  // 相距 5–20 单位，端点之间的边必然从邻近圆点旁经过；绕行会与相邻边相交，故保留为压点。测试要求不得比登记值更近。
-  var KNOWN_DOT = {
-    "C01-C25|C33": 18, "C01-C25|C34": 17.8, "C01-C23|C33": 14.6, "C06-C05|C53": 18,
-    "C23-C24|C37": 18.1, "C24-C11|C37": 18.1, "C07-C24|C37": 15.3, "C25-C24|C37": 17.8,
-    "C01-C34|C33": 18, "C02-C40|C09": 13.1, "C02-C09|C08": 19.8, "C02-C09|C40": 13.7,
-    "C03-C62|C04": 17, "C03-C62|C58": 16.8, "C03-C61|C04": 17, "C03-C61|C58": 16.8,
-    "C03-C58|C04": 10.8, "C03-C04|C58": 10.8, "C03-C30|C04": 17, "C03-C30|C58": 16.8,
-    "C04-C59|C03": 17, "C04-C59|C58": 10.8, "C05-C14|C53": 18, "C05-C54|C53": 18,
-    "C06-C53|C05": 18, "C07-C53|C05": 18, "C08-C29|C09": 19.8, "C08-C09|C02": 13.1,
-    "C08-C09|C40": 13.7, "C08-C42|C09": 19.8, "C08-C39|C09": 19.8, "C09-C10|C02": 13.1,
-    "C09-C10|C08": 19.8, "C09-C10|C40": 13.5, "C09-C40|C02": 13.1, "C09-C40|C08": 19.8,
-    "C10-C40|C02": 17.1, "C10-C40|C09": 13.7, "C14-C47|C46": 5.1, "C19-C40|C02": 17.1,
-    "C19-C40|C09": 13.7, "C19-C33|C01": 18, "C20-C61|C60": 11, "C20-C59|C60": 11,
-    "C21-C41|C43": 17, "C21-C60|C20": 11, "C23-C33|C01": 18, "C28-C58|C03": 16.8,
-    "C28-C58|C04": 10.8, "C29-C43|C41": 17, "C33-C35|C01": 18, "C34-C37|C24": 15.5,
-    "C37-C38|C24": 11.6, "C41-C42|C43": 17, "C42-C43|C41": 16.3, "C46-C49|C47": 5.1,
-    "C46-C50|C47": 5.1, "C47-C50|C46": 5.1, "C49-C53|C05": 18
-  };
-  var knownCross = {};
-  KNOWN_CROSS.forEach(function (s) { knownCross[canonCross(s)] = true; });
-  var foundCross = {};
-  r.problems.filter(function (p) { return p.kind === "cross"; }).forEach(function (p) {
-    var c = canonCross(p.a);
-    foundCross[c] = true;
-    console.log("        残留交叉（非共享端点）：" + p.a);
-    assertTrue(knownCross[c], "新增非共享端点交叉：" + p.a);
-  });
-  Object.keys(knownCross).forEach(function (c) { assertTrue(foundCross[c], "已知交叉已消除，请从 KNOWN_CROSS 删除：" + c); });
-  var foundDot = {};
-  r.problems.filter(function (p) { return p.kind === "dot"; }).forEach(function (p) {
-    var key = p.a + "|" + p.b;
-    foundDot[key] = true;
-    console.log("        残留压点（<20）：" + p.a + " 距 " + p.b + " " + p.value);
-    assertTrue(Object.prototype.hasOwnProperty.call(KNOWN_DOT, key), "新增压点（<20）：" + key + " " + p.value);
-    assertTrue(p.value >= KNOWN_DOT[key] - 0.15, "压点比已知更近：" + key + " " + p.value);
-  });
-  Object.keys(KNOWN_DOT).forEach(function (k) { assertTrue(foundDot[k], "已知压点已消除，请从 KNOWN_DOT 删除：" + k); });
-  console.log("      共享端点近重合（未纳入本批要求，仅计数）：" + r.problems.filter(function (p) { return p.kind === "overlap"; }).length);
+  console.log("      几何验收（含台北候选直线）：交叉 " + crossHits + "；压点<14 共 " + dotHits + " 项，结构性 " + dotForced + "；近平行<6 共 " + parHits + " 对，结构性 " + parForced);
 });
 
 // ───────────── B. 浏览器 DOM 级（headless Chrome + CDP 真实输入） ─────────────
@@ -318,8 +305,8 @@ function checkDomResult(d) {
   eq(L.fit.level, 'global', '适配全图 = 全局档');
   eq(L.fit.chip, '全局档', '档位徽标文案');
   eq(L.fit.dataLevel, 'global', '#mapSvg data-level 同步');
-  eq(L.fit.dots, 65, '全图节点 65');
-  eq(L.fit.edges, 108, '全图路线 108');
+  eq(L.fit.dots, 67, '全图节点 67（7D1 含香港 C66、澳门 C67）');
+  eq(L.fit.edges, 108, '全图路线 108（7D1 边集调整后；含台北两条候选直线）');
   assertTrue(L.fit.backdrop >= 3, 'CN64 底图形状存在');
   eq(L.fit.landmarks, 0, '全局档不显示近景地标');
   eq(L.fit.edgeOpacity, '0.34', '全局档路网淡化');
@@ -330,20 +317,21 @@ function checkDomResult(d) {
   eq(L['region1.6'].landmarks, 0, '区域档不显示地标');
   eq(L['region1.6'].edgeOpacity, '0.72', '区域档路网加深');
   assertTrue(L['region1.6'].labels > L.fit.labels, '区域档标签数应多于全局档（实际 ' + L['region1.6'].labels + ' vs ' + L.fit.labels + '）');
-  assertTrue(L['region1.6'].labels <= 65, '区域档标签不超过城市总数');
+  assertTrue(L['region1.6'].labels <= 67, '区域档标签不超过城市总数');
   assertTrue(L['region1.6'].forks > 0, '区域档显示分岔节点');
   eq(L.close.level, 'close', '2.56 倍进入近景档');
   eq(L.close.chip, '近景档', '近景档徽标');
   eq(L.close.dataLevel, 'close', '近景档 data-level');
   assertTrue(L.close.landmarks > 0, '近景档显示地标');
   assertTrue(L.close.landmarks <= 12, '近景档地标不超过 maxLandmarks(12)，实际 ' + L.close.landmarks);
-  eq(L.close.placeholders, 0, 'CN64 城市均有正式城市 Logo（city-Cxx.svg），近景无占位');
-  eq(L.close.assets, L.close.landmarks, '近景地标全部使用正式城市 Logo（来自 city-logos 清单）');
+  // 7D1：香港 C66、澳门 C67 的正式 Logo 尚未接入（下一批由 UI 工作区交付），近景以回退图标占位；交付后改回 0。
+  eq(L.close.placeholders, 2, 'C01–C65 有正式城市 Logo；香港 C66、澳门 C67 暂为回退占位（待下一批 SVG）');
+  eq(L.close.assets, L.close.landmarks - L.close.placeholders, '近景地标中正式城市 Logo 数 = 地标数 − 回退占位数（来自 city-logos 清单）');
   eq(L.close.edgeOpacity, '0.95', '近景档路网清晰');
-  assertTrue(L.close.labels >= 1 && L.close.labels <= 65, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 65）');
+  assertTrue(L.close.labels >= 1 && L.close.labels <= 67, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 67）');
   eq(L.close4.level, 'close', '最大缩放仍为近景档');
   assertTrue(L.close4.landmarks > 0 && L.close4.landmarks <= 12, '最大缩放近景档地标仍受上限约束');
-  eq(L.close4.dots, 65, '三档都保留全部 65 节点（点层不裁）');
+  eq(L.close4.dots, 67, '三档都保留全部 67 节点（点层不裁）');
   eq(L.close4.edges, 108, '三档都保留完整 108 路线');
   assertTrue(L.fit.provinceLabels >= 1, '全局档显示大省名称（实际 ' + L.fit.provinceLabels + '）');
   assertTrue(L['region1.6'].provinceLabels > L.fit.provinceLabels, '区域档省名多于全局档（实际 ' + L['region1.6'].provinceLabels + ' vs ' + L.fit.provinceLabels + '）');

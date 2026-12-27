@@ -2,19 +2,19 @@
   "buildId": "mfj-1.2.0-rule-engine",
   "version": "1.2.0",
   "rulesVersion": "1.2",
-  "generatedAt": "2026-12-26T17:19:07.737Z",
+  "generatedAt": "2026-12-27T02:03:34.359Z",
   "artifacts": {
     "review": {
       "dir": "dist/review/index.html",
       "single": "dist/山河之旅-评审版.html",
-      "bytes": 726608,
-      "sha256": "d7b40bc9d67b12b3f69dbd976b0e2ec43e1e37d568fc3bf319feb4851d60b5fc",
-      "gzipBytes": 184484,
+      "bytes": 726654,
+      "sha256": "6b77a678aea0a97c89f19161fb0114f5a5a56294fb2c3cff33f50231f0da21e8",
+      "gzipBytes": 184471,
       "packs": [
         {
           "file": "cn64.json",
           "mapId": "CN64",
-          "revision": "candidate-2",
+          "revision": "candidate-3",
           "testOnly": false
         },
         {
@@ -34,21 +34,21 @@
     "release": {
       "dir": "dist/release/index.html",
       "single": "dist/山河之旅.html",
-      "bytes": 691464,
-      "sha256": "96a80686b33d1a94a2162cd561b2108d34bc15cffde46c5f750836f4d08ed37c",
-      "gzipBytes": 173482,
+      "bytes": 691510,
+      "sha256": "f6d114e01f5d88035ccef505adbca42cda67ad509801ddfeaf5df805bfcde0e1",
+      "gzipBytes": 173456,
       "packs": [
         {
           "file": "cn64.json",
           "mapId": "CN64",
-          "revision": "candidate-2",
+          "revision": "candidate-3",
           "testOnly": false
         }
       ]
     },
     "pwa": {
       "dir": "dist/release-pwa/",
-      "cache": "mfj-1.2.0-c4133849d0",
+      "cache": "mfj-1.2.0-51eb851bbe",
       "assets": [
         "index.html",
         "manifest.webmanifest",
@@ -123,7 +123,7 @@
         "assets/city-logos/fallback-map-pin.svg",
         "assets/city-logos/manifest.json"
       ],
-      "bytes": 605689
+      "bytes": 605735
     },
     "cityLogos": {
       "source": "src/assets/city-logos",
