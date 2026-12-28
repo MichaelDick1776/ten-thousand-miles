@@ -74,8 +74,6 @@
   var pendingOverwrite = false; // 设置页：存在上一局记录时点“开始旅行”先弹覆盖确认
   var pendingEndGame = false;   // 常驻“结束本局”二次确认
   var lodLevel = 'global';      // 当前三档档位（全局/区域/近景），由 controller.setMapView 同步
-  var landmarkCache = {};       // 近景地标（按需创建）：artId -> { asset | fallbackHref | name } —— 只保存已解码的本地资源
-  var imgDecode = {};           // artId -> 'pending' | 'ok' | 'fail'（按需解码状态）
   var mapViewportSnapshot = null;
   var lastStageScaleApplied = 0;
 
@@ -339,7 +337,8 @@
       var flags = [];
       pv.players.forEach(function (p) { if (p.earnedCardIds.indexOf(o.cityId) !== -1) flags.push(p.seat); });
       h += '<button type="button" class="offer' + (v.focusCityId === o.cityId ? ' focus' : '') + '" data-slot="' + i + '" data-action="offer:' + esc(o.cityId) + '" aria-pressed="' + (v.focusCityId === o.cityId) + '" aria-label="悬赏：' + esc(o.name) + '，' + o.points + ' 分，点击定位地图">';
-      h += '<span class="offer-art" aria-hidden="true">' + cityArtHtml(card ? card.artId : null, o.name, true) + '</span>';
+      var bgLogo = (CL && card) ? CL.resolve(card.artId) : null;
+      if (bgLogo) h += '<img class="offer-bg" src="' + esc(bgLogo.href) + '" alt="' + esc(o.name) + ' 城市标识"/>';
       h += '<span class="offer-info"><span class="offer-name">' + esc(o.name) + '</span><span class="offer-sub">' + esc(title || '悬赏城市') + '</span></span>';
       h += '<span class="offer-pts">+' + o.points + '</span>';
       if (flags.length) h += '<span class="offer-flags" aria-hidden="true">' + flags.map(function (s) { return '<i class="mini-flag" style="background:' + seatColor(s) + '">' + s + '</i>'; }).join('') + '</span>';
@@ -411,14 +410,6 @@
     var html = buildMapHtml(v, v.publicView, v.diagram);
     var svg = $('mapSvg');
     if (svg && svg.parentNode === host && updateMapSvgInPlace(svg, html)) {
-      // 地标资源按需解码失败时落回占位（有正式资源时）
-      var imgs = svg.querySelectorAll('.landmark image');
-      for (var i = 0; i < imgs.length; i++) {
-        (function (img) {
-          img.addEventListener('error', function () { img.style.display = 'none'; });
-          img.addEventListener('load', function () { img.setAttribute('data-loaded', '1'); });
-        })(imgs[i]);
-      }
     } else {
       host.innerHTML = html;
       bindMapEvents();
@@ -597,9 +588,10 @@
     // ── 省级底图名称（数据驱动）：全局档只显示屏幕面积够大的省；区域档显示视口内的省；近景档全部隐藏（避免遮挡城市点与路线）。
     //    名称位于底图之上、路线与城市点之下；与城市标签、城市点、棋子、界面控件不相交才放置；文字屏幕尺寸固定，位置随地图移动。
     var regionHtml = [];
+    var regionTopHtml = [];
     var provinceObs = [];
     var regionList = (map.backdrop && map.backdrop.regionLabels) || [];
-    if (LOD && regionList.length && level !== 'close') {
+    if (LOD && regionList.length) {
       var areaById = {};
       (map.backdrop.shapes || []).forEach(function (sh) {
         var base = sh.id.replace(/-\d+$/, '');
@@ -611,16 +603,17 @@
         if (!LOD.regionLabelVisible(level, screenArea)) return;
         if (level !== 'global' && !inView(rl.x, rl.y, 40)) return;
         var lw = rl.name.length * 14 + 14, lh = 22; // 屏幕 px
-        regionItems.push({ id: rl.id, x: rl.x, y: rl.y, w: lw * inv, h: lh * inv, priority: screenArea });
+        regionItems.push({ id: rl.id, x: rl.x, y: rl.y, w: lw * inv, h: lh * inv, priority: screenArea, allowDotOverlap: !!rl.allowDotOverlap });
         regionByid[rl.id] = rl;
       });
       var regionObs = mapObstructions.concat(markerObs);
-      var regionRects = LOD.placeRegionLabels(regionItems, { bounds: mapBounds, obstructions: regionObs });
+      var regionRects = LOD.placeRegionLabels(regionItems, { bounds: mapBounds, obstructions: regionObs, baseObstructions: mapObstructions });
       Object.keys(regionRects).forEach(function (k) { provinceObs.push(regionRects[k]); });
       regionItems.forEach(function (it) {
         if (!regionRects[it.id]) return;
         var rl = regionByid[it.id];
-        regionHtml.push(at(rl.x, rl.y, '<text class="province-label" data-region="' + esc(it.id) + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800" letter-spacing="1" fill="#5B4A1E" stroke="#FFF8DD" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + esc(rl.name) + '</text>'));
+        var labelSvg = at(rl.x, rl.y, '<text class="province-label" data-region="' + esc(it.id) + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800" letter-spacing="1" fill="#5B4A1E" stroke="#FFF8DD" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + esc(rl.name) + '</text>');
+        (it.allowDotOverlap ? regionTopHtml : regionHtml).push(labelSvg);
       });
     }
     if (regionHtml.length) pieces.push('<g class="province-label-layer" data-level="' + level + '">' + regionHtml.join('') + '</g>');
@@ -652,35 +645,6 @@
       hit.push(at(c.x, c.y, '<circle class="spot" data-city="' + esc(c.id) + '" r="22" fill="transparent" role="button" tabindex="-1" aria-label="' + esc(c.name) + '"/>'));
       if (pl) hit.push('<rect class="spot-label" data-city="' + esc(c.id) + '" x="' + (pl.rect.x0).toFixed(1) + '" y="' + (pl.rect.y0).toFixed(1) + '" width="' + pl.w.toFixed(1) + '" height="' + pl.h.toFixed(1) + '" rx="' + (12 * (pl.w / 77)).toFixed(1) + '" fill="transparent"/>');
     });
-
-    // ── 近景档：地标（按视口按需创建/解码本地资源；缺 Logo 用 fallback 图标 + 城市名） ──
-    var landmarkHtml = [];
-    var landmarkShown = 0;
-    if (level === 'close' && map.landmarks) {
-      var maxLm = LOD ? LOD.maxLandmarks(level, map) : 12;
-      var candidates = d.cities.filter(function (c) { return inView(c.x, c.y, 40); }).map(function (c) {
-        var flags = { current: c.isCurrent && c.isCurrent.length > 0, offer: !!c.isOffer, planned: !!(c.onPath || c.onConfirmedPath) };
-        return { c: c, prio: LOD ? LOD.labelPriority(c, level, map, flags) : 0 };
-      }).sort(function (a, b) { return b.prio - a.prio; });
-      candidates.forEach(function (cand) {
-        var c = cand.c;
-        var lm = landmarkFor(map, byId[c.id]);
-        if (!lm) return;
-        var must = (c.isCurrent && c.isCurrent.length) || c.isOffer || c.isTail;
-        if (!must && landmarkShown >= maxLm) return;
-        var pl = placed[c.id];
-        // 地标锚点：放在标签对侧（避开标签/棋子/规划线）；同城棋子已作为障碍计入标签避让
-        var anchor = lm.anchor || (pl ? oppositeAnchor(pl.anchor) : (c.labelAnchor || 'top'));
-        var box = lm.box; // 屏幕 px
-        var r = LOD ? LOD.anchorRect(anchor, c.x, c.y, box.w * inv, box.h * inv, (box.off || 40) * inv) : null;
-        if (!r) return;
-        landmarkShown += 1;
-        var inner = lm.asset
-          ? '<image href="' + esc(lm.asset) + '" x="' + r.x0.toFixed(1) + '" y="' + r.y0.toFixed(1) + '" width="' + (r.x1 - r.x0).toFixed(1) + '" height="' + (r.y1 - r.y0).toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/>'
-          : fallbackLandmarkSvg(lm, r, box, inv);
-        landmarkHtml.push('<g class="landmark' + (lm.asset ? ' asset' : ' placeholder') + '" data-city="' + esc(c.id) + '" data-art="' + esc(lm.key || '') + '" aria-label="' + esc(c.name) + ' 地标">' + inner + '</g>');
-      });
-    }
 
     // ── 棋子（同城并排；活动棋子带光环） ──
     var pieceHtml = [];
@@ -720,7 +684,7 @@
       '<g class="fork-layer">' + edgeNodes.join('') + '</g>' +
       '<g class="glow-layer">' + glow.join('') + '</g>' +
       '<g class="dot-layer">' + dots.join('') + '</g>' +
-      '<g class="landmark-layer" data-level="' + level + '">' + landmarkHtml.join('') + '</g>' +
+      '<g class="province-label-top" data-level="' + level + '">' + regionTopHtml.join('') + '</g>' +
       '<g class="label-layer" data-level="' + level + '">' + labels.join('') + '</g>' +
       '<g class="flag-layer">' + flags.join('') + '</g>' +
       '<g class="piece-layer">' + pieceHtml.join('') + '</g>' +
@@ -743,51 +707,6 @@
       case 'bottom-right': return 'top-left';
       default: return 'bottom';
     }
-  }
-
-  // 近景地标：城市 Logo 按 artId 从 city-logos 清单解析（正式 SVG）。地图包自带的 assets 仍优先（旧数据路径）。
-  // 都没有时使用 fallback 图标 + 完整城市名；不使用首字或 ID。
-  function landmarkFor(map, city) {
-    if (!city) return null;
-    // 绘图城市对象（diagram）不带 artId：以地图包 citiesById 为准
-    var mc = (map.citiesById && map.citiesById[city.id]) || null;
-    var artId = city.artId || (mc && mc.artId) || null;
-    var lm = (map.landmarks && artId && map.landmarks[artId]) || null;
-    var key = artId || city.id;
-    var anchor = (lm && lm.anchor) || 'bottom';
-    var box = { w: 64, h: 52, fs: 30, off: 44 };
-    if (!landmarkCache[key]) {
-      var href = null;
-      if (map.assets && artId && map.assets[artId]) {
-        href = map.assets[artId];
-        if (/^<svg[\s>]/i.test(href)) {
-          try { href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(href); } catch (e) { href = null; }
-        }
-      } else if (CL && CL.resolve(artId)) {
-        href = CL.resolve(artId).href;
-      }
-      landmarkCache[key] = { asset: href, fallbackHref: href ? null : fallbackHref(), name: city.name || '', key: key, anchor: anchor, box: box };
-      if (href && imgDecode[key] !== 'ok') imgDecode[key] = 'pending';
-    }
-    return landmarkCache[key];
-  }
-
-  function fallbackHref() {
-    var f = CL ? CL.fallback() : null;
-    return f ? f.href : null;
-  }
-
-  // 无正式 Logo 的近景地标：fallback 图标 + 完整城市名（字号按框宽自适应，屏幕像素固定）
-  function fallbackLandmarkSvg(lm, r, box, inv) {
-    var name = lm.name || '';
-    var fs = Math.min(13, (box.w - 6) / Math.max(1, name.length)) * inv;
-    var boxW = r.x1 - r.x0, boxH = r.y1 - r.y0;
-    var pin = Math.max(0, Math.min(boxW - 4 * inv, boxH - fs * 1.6));
-    var px = r.x0 + (boxW - pin) / 2, py = r.y0 + 2 * inv;
-    var out = '<rect x="' + r.x0.toFixed(1) + '" y="' + r.y0.toFixed(1) + '" width="' + boxW.toFixed(1) + '" height="' + boxH.toFixed(1) + '" rx="' + (12 * inv).toFixed(1) + '" fill="#FFF6DA" stroke="#D9B56B" stroke-width="' + (2 * inv).toFixed(2) + '"/>';
-    if (lm.fallbackHref) out += '<image href="' + esc(lm.fallbackHref) + '" x="' + px.toFixed(1) + '" y="' + py.toFixed(1) + '" width="' + pin.toFixed(1) + '" height="' + pin.toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/>';
-    out += '<text x="' + r.cx.toFixed(1) + '" y="' + (r.y1 - fs * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" font-weight="850" fill="#6A4A12">' + esc(name) + '</text>';
-    return out;
   }
 
   // ── 玩家栏 ──
@@ -1068,6 +987,15 @@
         h += '<div class="dlg-small">个人终点只用于判胜（个人目标本身 0 分），额外得分为 0</div>';
         h += '<div class="dlg-btns"><button type="button" class="dlg-btn" data-action="restart">再来一局</button><button type="button" class="dlg-btn secondary" data-action="to-setup">回到设置</button></div>';
         h += '</div></div>';
+      } else if (st.phase === 'RESULT' && v.toast && v.toast.kind === 'claim') {
+        h += '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="悬赏到达"><div class="dialog arrival-dialog">';
+        h += '<span class="dlg-city-art arrival-art" aria-hidden="true">' + cityArtHtml(artIdOf(v, v.toast.cityId), v.toast.cityName, false) + '</span>';
+        h += '<h2 class="big">抵达' + esc(v.toast.cityName) + '！</h2>';
+        h += '<div class="dlg-sub">悬赏到达</div>';
+        h += '<div class="dlg-line">原有 ' + (s ? s.oldPoints : 0) + ' 分   ＋   悬赏 ' + v.toast.points + ' 分</div>';
+        h += '<div class="dlg-total">共 ' + (s ? s.newPoints : 0) + ' 分</div>';
+        h += '<div class="dlg-btns"><button type="button" class="dlg-btn" data-action="dismiss-arrival">知道了</button></div>';
+        h += '</div></div>';
       } else if (st.phase === 'DRAW') {
         h += '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="本局无赢家"><div class="dialog draw-dialog">';
         h += '<h2 class="big">本局无赢家</h2><div class="dlg-sub">剩余悬赏分已不足让任何玩家达到 10 分</div>';
@@ -1289,6 +1217,7 @@
       case 'skip': stopAnimationLoop(); ctrl.skipAnimation(); render(); break;
       case 'next': ctrl.nextPlayer(); render(); break;
       case 'handoff-ready': ctrl.closeHandoff(); render(); break;
+      case 'dismiss-arrival': ctrl.dismissArrival(); render(); break;
       case 'restart': {
         resumeDismissed = false;
         activeRng = null;
@@ -1588,14 +1517,6 @@
     mapPointers.clear();
     mapClickCity = null;
     bindMapEvents();
-    // 近景档：地标资源按需解码（<image> 仅在视口内创建；失败则落回占位）
-    var imgs = svg.querySelectorAll('.landmark image');
-    for (var i = 0; i < imgs.length; i++) {
-      (function (img) {
-        img.addEventListener('error', function () { img.style.display = 'none'; });
-        img.addEventListener('load', function () { img.setAttribute('data-loaded', '1'); });
-      })(imgs[i]);
-    }
   }
 
   /** 滚轮：普通滚动=平移（上下→纵向、横向→横向），不缩放；Ctrl/⌘ + 滚轮（含触控板捏合）=以指针为锚点缩放。 */
@@ -1907,7 +1828,6 @@
       return {
         level: svg.getAttribute('data-level'), viewport: svg.querySelector('#mapViewport') ? svg.querySelector('#mapViewport').getAttribute('transform') : null,
         labels: svg.querySelectorAll('.city-label').length, landmarks: svg.querySelectorAll('.landmark').length,
-        landmarkAssets: svg.querySelectorAll('.landmark.asset').length, landmarkPlaceholders: svg.querySelectorAll('.landmark.placeholder').length,
         dots: svg.querySelectorAll('.dot-layer circle').length, edges: svg.querySelectorAll('.edge-layer .edge').length,
         edgeOpacity: getComputedStyle(svg.querySelector('.edge-layer')).opacity,
         planSteps: svg.querySelectorAll('.plan-step').length, planSegs: svg.querySelectorAll('.plan-seg').length,
@@ -1918,6 +1838,6 @@
         svgW: svg.clientWidth, svgH: svg.clientHeight, dpr: dpr(), stageScale: stageScale
       };
     },
-    _debug: { mapT: mapT, landmarkCache: landmarkCache }
+    _debug: { mapT: mapT }
   };
 })();

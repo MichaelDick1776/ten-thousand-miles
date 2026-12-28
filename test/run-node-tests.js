@@ -127,18 +127,20 @@ function assertNoSecret(view, label) {
 // ───────────────────────────── A. 地图包 ─────────────────────────────
 
 group('A1 CN64 地图包');
-test('CN64 加载：66 城 / 107 边 / 颜色分布 / 连通性 / 度数 / 直径', function () {
+test('CN64 加载：66 城 / 102 边 / 颜色分布 / 连通性 / 度数 / 直径', function () {
   var raw = CN64_RAW;
   assert.strictEqual(raw.mapId, 'CN64');
   assert.strictEqual(raw.status, 'candidate');
   assert.strictEqual(CN64.status, 'candidate');
   assert.strictEqual(CN64.cities.length, 66);
-  assert.strictEqual(CN64.edges.length, 107);
+  assert.strictEqual(CN64.edges.length, 102);
   var byColor = { red: 0, blue: 0, yellow: 0, purple: 0, green: 0 };
   CN64.edges.forEach(function (e) { byColor[e.color] += 1; });
   // 7D1：去掉 C37-C38（绿）、C11-C10（蓝）、C25-C24（黄），加入香港/澳门 3 条边后净减 3 条
   // 第二批：删除珠海 C58（黄 C03–C58、绿 C28–C58、紫 C67–C58），改接 C03–C67 黄、C28–C67 绿，紫减 1，共净减 1 条
-  assert.deepStrictEqual(byColor, { red: 23, blue: 21, yellow: 21, purple: 21, green: 21 });
+  // 第三批：删西安–郑州（紫）、合肥–黄山（黄）、上海–南通（红），加武汉–合肥（蓝）、上海–宁波（紫），共净减 1 条
+    // 第五批：删海东 C46（红 西宁、紫 兰州、绿 张掖），删张掖–兰州（红），补西宁–兰州（红），共净减 3 条
+  assert.deepStrictEqual(byColor, { red: 18, blue: 22, yellow: 22, purple: 20, green: 20 });
   assert.strictEqual(CN64.dealableCityIds.length, 65);
   assert.strictEqual(CN64.startId, 'C01');
   assert.strictEqual(CN64.citiesById.C01.points, 0);
@@ -165,14 +167,14 @@ test('CN64 加载：66 城 / 107 边 / 颜色分布 / 连通性 / 度数 / 直�
   });
   assert.strictEqual(globalMax, 11, '全图直径应为 11，实际 ' + globalMax);
   assert.strictEqual(globalMin, 1);
-  // 从北京出发的 BFS 直方图与 06-Map-Notes 的分值试算一致（1 段 4 城、2 段 7 城、3 段 10 城）
+  // 从北京出发的 BFS 直方图（大同/哈尔滨替代太原/济南、长春接入后：1 段 4 城、2 段 9 城、3 段 7 城）
   var fromStart = loader.shortestDistances(CN64, 'C01');
   var hist = {};
   CN64.cityIds.forEach(function (id) { hist[fromStart[id]] = (hist[fromStart[id]] || 0) + 1; });
   assert.strictEqual(hist[0], 1);
   assert.strictEqual(hist[1], 4);
-  assert.strictEqual(hist[2], 7);
-  assert.strictEqual(hist[3], 10);
+  assert.strictEqual(hist[2], 9);
+  assert.strictEqual(hist[3], 7);
   // 所有 66 城都有坐标（DataV 行政中心点经 Albers 投影，见 src/content/geo/cn64-coordinates.json）、故事/插画引用
   CN64.cities.forEach(function (c) {
     assert.ok(Array.isArray(c.position) && c.position.length === 2, c.id + ' 缺坐标');
@@ -182,7 +184,8 @@ test('CN64 加载：66 城 / 107 边 / 颜色分布 / 连通性 / 度数 / 直�
   assert.strictEqual(CN64.dealableCityIds.indexOf('C01'), -1);
   // 7D1：香港 C66 分值 4、澳门 C67 分值 3（候选值）→ 219 + 4 + 3
   // 第二批：删除珠海 C58（4 分）→ 215 + 4 + 3
-  assert.strictEqual(CN64.totalCardPoints, 222);
+  // 第五批：删除海东 C46（4 分）→ 218
+  assert.strictEqual(CN64.totalCardPoints, 221);
 });
 
 test('CN64 第二批：珠海 C58 从城市/边/几何/Logo 键中删除；广州—澳门黄、三亚—澳门绿、香港—澳门蓝在位', function () {
@@ -267,9 +270,9 @@ test('CN64 真实坐标：Albers 复算一致、城市点落在省界内（投�
 
 test('CN64 出线速查与 06-Map-Notes 一致（C01 四色出口）', function () {
   assert.strictEqual(CN64.next.C01.red, 'C34');    // 石家庄
-  assert.strictEqual(CN64.next.C01.blue, 'C25');   // 太原
+  assert.strictEqual(CN64.next.C01.blue, 'C36');   // 大同
   assert.strictEqual(CN64.next.C01.yellow, 'C33'); // 天津
-  assert.strictEqual(CN64.next.C01.purple, 'C23'); // 济南
+  assert.strictEqual(CN64.next.C01.purple, 'C16'); // 哈尔滨
   assert.strictEqual(CN64.next.C01.green, null);
   assert.strictEqual(CN64.next.C23.blue, 'C33');   // 济南蓝 -> 天津
   assert.strictEqual(CN64.next.C05.green, 'C06');  // 成都绿 -> 重庆
@@ -582,7 +585,7 @@ test('Q01 2/3/4 人开局：全员起点、0 分、三悬赏、票为零、固�
     // 个人终点互不相同
     var goals = s.players.map(function (p) { return p.goalCityId; });
     assert.strictEqual(new Set(goals).size, n);
-    // 卡片守恒：牌堆 + 三槽 + 已领 = 65 个可发卡地点，无重复
+    // 卡片守恒：牌堆 + 三槽 + 已领 = 64 个可发卡地点，无重复
     var all = s.offers.filter(Boolean).concat(s.deck).concat(s.players.reduce(function (acc, p) { return acc.concat(p.earnedCardIds); }, []));
     assert.strictEqual(all.length, 65);
     assert.strictEqual(new Set(all).size, 65);
@@ -864,13 +867,13 @@ test('Q06 同上另持上回合蓝票：蓝可用，不误判为无法起步', f
   // 可点蓝
   var picked = must(r.state, { type: A.PICK_COLOR, color: 'blue' }, ctxOf(V7));
   assert.strictEqual(picked.effects[0].cityId, 'C25');
-  // 64 城参照：给北京玩家两张绿票且没有旧票 → BLOCKED；再加入一张旧蓝票 → 可走到太原（06-Map-Notes）
+  // 64 城参照：给北京玩家两张绿票且没有旧票 → BLOCKED；再加入一张旧蓝票 → 可走到大同
   var g = startOn(CN64, { players: ['甲', '乙'], mode: 'A', rngOpts: { deckOrder: CN64.dealableCityIds.slice() } });
   var roll = must(g.state, { type: A.ROLL_DICE }, ctxOf(CN64, random.createRng({ dice: ['green', 'green'] })));
   assert.strictEqual(roll.state.phase, P.BLOCKED);
   var withBlue = deepCopy(roll.state);
   withBlue.players[0].tickets[1] += 1; // 模拟上回合留下的蓝票
-  assert.strictEqual(engine.legalMoves(withBlue, CN64).stops.some(function (st) { return st.cityId === 'C25' && st.color === 'blue'; }), true);
+  assert.strictEqual(engine.legalMoves(withBlue, CN64).stops.some(function (st) { return st.cityId === 'C36' && st.color === 'blue'; }), true);
 });
 
 test('Q07 V7 点蓝、红：北京→太原→西安，棋子仍在北京，共 7 已选 2 未选 5', function () {
@@ -1093,20 +1096,20 @@ test('Q14 已选蓝后再点蓝：立即折返被拒，原路线未破坏', func
   var back2 = reject(p2, { type: A.PICK_COLOR, color: 'green' }, v7ctx());
   assert.strictEqual(back2.error, 'REVISIT_CITY');
   assert.strictEqual(back2.cityId, 'C06');
-  // CN64 长回路：C01 蓝→太原 红→西安 蓝→重庆 紫→武汉 绿→郑州
+  // CN64 长回路：C01 蓝→大同 紫→太原 红→西安 蓝→洛阳 黄→郑州
   var g = startOn(CN64, { players: ['甲', '乙'], mode: 'A', rngOpts: { deckOrder: CN64.dealableCityIds.slice() } });
   g.state.phase = P.PLAN;
   g.state.players[0].tickets = [2, 2, 2, 2, 2];
   g.state.turn.roll = ['red', 'red']; g.state.turn.goSelections = [];
-  var walk = pick(g.state, ['blue', 'red', 'blue', 'purple', 'green'], ctxOf(CN64));
-  assert.deepStrictEqual(walk.last.effects[0].path, ['C01', 'C25', 'C07', 'C06', 'C11', 'C24']);
-  // 从郑州：绿→武汉 已访问被拒；红→济南 允许（新城市）
-  var revisitW = reject(walk.state, { type: A.PICK_COLOR, color: 'green' }, ctxOf(CN64));
+  var walk = pick(g.state, ['blue', 'purple', 'red', 'blue', 'yellow'], ctxOf(CN64));
+  assert.deepStrictEqual(walk.last.effects[0].path, ['C01', 'C36', 'C25', 'C07', 'C37', 'C24']);
+  // 从郑州：黄→洛阳 已访问被拒；红→济南 允许（新城市）
+  var revisitW = reject(walk.state, { type: A.PICK_COLOR, color: 'yellow' }, ctxOf(CN64));
   assert.strictEqual(revisitW.error, 'REVISIT_CITY');
-  assert.strictEqual(revisitW.cityId, 'C11');
+  assert.strictEqual(revisitW.cityId, 'C37');
   var onward = must(walk.state, { type: A.PICK_COLOR, color: 'red' }, ctxOf(CN64));
   assert.strictEqual(onward.effects[0].cityId, 'C23');
-  assert.deepStrictEqual(onward.effects[0].path, ['C01', 'C25', 'C07', 'C06', 'C11', 'C24', 'C23']);
+  assert.deepStrictEqual(onward.effects[0].path, ['C01', 'C36', 'C25', 'C07', 'C37', 'C24', 'C23']);
   // 每个城市只能访问一次（路径无重复）
   var pathSeen = new Set(onward.effects[0].path);
   assert.strictEqual(pathSeen.size, onward.effects[0].path.length);
@@ -1405,16 +1408,16 @@ test('Q18 已有 10 分但不在终点，或只经过终点：继续游戏；最
   assert.strictEqual(d2.finished.state.lastSettlement.win, false);
   assert.strictEqual(d2.finished.state.phase, P.RESULT); // 继续游戏
   assert.strictEqual(d2.finished.state.winner, null);
-  // 只经过终点：用 CN64 图，小雨 goal 重庆 C06；西安(C07) 蓝→重庆(C06) 绿→成都(C05)；停在成都，经过重庆不判胜
-  var g3 = startOn(CN64, { players: ['小雨', '爸爸'], mode: 'A', rngOpts: { deckOrder: CN64.dealableCityIds.slice(), goalOrder: ['C06', 'C64'] } });
+  // 只经过终点：用 CN64 图，小雨 goal 洛阳 C37；西安(C07) 蓝→洛阳(C37) 黄→郑州(C24)；停在郑州，经过洛阳不判胜
+  var g3 = startOn(CN64, { players: ['小雨', '爸爸'], mode: 'A', rngOpts: { deckOrder: CN64.dealableCityIds.slice(), goalOrder: ['C37', 'C64'] } });
   var s3 = deepCopy(g3.state);
-  s3.players[0].cityId = 'C07'; s3.players[0].tickets = [0, 1, 0, 0, 1]; s3.players[0].initialPoints = 10;
-  s3.turn = { startCityId: 'C07', roll: ['blue', 'green'], goSelections: [], planColors: [], confirmedPath: ['C07'], committedTurnId: null, outcomePhase: null };
+  s3.players[0].cityId = 'C07'; s3.players[0].tickets = [0, 1, 1, 0, 0]; s3.players[0].initialPoints = 10;
+  s3.turn = { startCityId: 'C07', roll: ['blue', 'yellow'], goSelections: [], planColors: [], confirmedPath: ['C07'], committedTurnId: null, outcomePhase: null };
   s3.phase = P.PLAN;
-  var p3 = pick(s3, ['blue', 'green'], ctxOf(CN64));
-  assert.deepStrictEqual(p3.last.effects[0].path, ['C07', 'C06', 'C05']);
+  var p3 = pick(s3, ['blue', 'yellow'], ctxOf(CN64));
+  assert.deepStrictEqual(p3.last.effects[0].path, ['C07', 'C37', 'C24']);
   var d3 = departToPhase(p3.state, ctxOf(CN64));
-  assert.strictEqual(d3.finished.state.lastSettlement.cityId, 'C05');
+  assert.strictEqual(d3.finished.state.lastSettlement.cityId, 'C24');
   var gain3 = d3.finished.state.lastSettlement.cardPoints;
   assert.strictEqual(d3.finished.state.lastSettlement.newPoints, 10 + gain3);
   assert.strictEqual(d3.finished.state.lastSettlement.win, false); // 经过终点但未停在终点
@@ -2021,28 +2024,29 @@ test('提示在规划中途、无路可接时说明原因（不误导）', funct
   var u = must(p, { type: A.UNDO }, v7ctx()).state;
   var hu = engine.selectHint(u, V7, 3);
   assert.deepStrictEqual(hu.stops, [{ cityId: 'C07', color: 'red' }, { cityId: 'C24', color: 'yellow' }]); // 太原 红→西安、黄→郑州
-  // CN64：路径 蓝(太原) 红(西安) 蓝(重庆) 紫(武汉) 绿(郑州) 停在郑州 C24
+  // CN64：路径 蓝(大同) 紫(太原) 红(西安) 蓝(洛阳) 黄(郑州) 停在郑州 C24
   var g = startOn(CN64, { players: ['甲', '乙'], mode: 'A', rngOpts: { deckOrder: CN64.dealableCityIds.slice() } });
   g.state.phase = P.PLAN; g.state.players[0].tickets = [2, 2, 2, 2, 2];
   g.state.turn.roll = ['red', 'red']; g.state.turn.goSelections = [];
-  var q = pick(g.state, ['blue', 'red', 'blue', 'purple', 'green'], ctxOf(CN64)).state; // 郑州 C24
-  assert.deepStrictEqual(engine.selectPublicView(q, CN64).route.path, ['C01', 'C25', 'C07', 'C06', 'C11', 'C24']);
-  // 郑州出线：红→济南(未访问)、蓝→洛阳(未访问)、黄→太原(已访问)、紫→西安(已访问)、绿→武汉(已访问)
-  // 已用票：蓝2 红1 紫1 绿1。剩余只有紫、绿：对应邻站(西安/武汉)均已访问 → NO_MATCHING_TICKET
-  q.players[0].tickets = [1, 2, 0, 2, 2];
+  var q = pick(g.state, ['blue', 'purple', 'red', 'blue', 'yellow'], ctxOf(CN64)).state; // 郑州 C24
+  assert.deepStrictEqual(engine.selectPublicView(q, CN64).route.path, ['C01', 'C36', 'C25', 'C07', 'C37', 'C24']);
+  // 郑州出线：红→济南(未访问)、绿→武汉(未访问)、黄→洛阳(已访问)
+  // 手票为全部持有数（已排的蓝2 紫1 红1 黄1 不计入未选）：未选 = 手票 − 已排
+  // 未选只剩黄：黄→洛阳 已访问 → NO_MATCHING_TICKET
+  q.players[0].tickets = [1, 2, 2, 1, 0];
   var hq = engine.selectHint(q, CN64, 3);
   assert.strictEqual(hq.reason, 'NO_MATCHING_TICKET');
   assert.deepStrictEqual(hq.stops, []);
-  // 剩余只有黄：黄→太原已访问 → 同样无路
-  q.players[0].tickets = [1, 2, 1, 1, 1];
+  // 未选只剩紫：郑州没有紫线 → 同样无路
+  q.players[0].tickets = [1, 2, 1, 2, 0];
   var hq2 = engine.selectHint(q, CN64, 3);
   assert.strictEqual(hq2.reason, 'NO_MATCHING_TICKET');
-  // 剩余多一张蓝：蓝→洛阳 未访问且有票 → 可选
-  q.players[0].tickets = [1, 3, 0, 1, 1];
+  // 未选一张红：红→济南 未访问且有票 → 可选
+  q.players[0].tickets = [2, 2, 1, 1, 0];
   var hq3 = engine.selectHint(q, CN64, 3);
-  assert.deepStrictEqual(hq3.stops, [{ cityId: 'C37', color: 'blue' }]);
+  assert.deepStrictEqual(hq3.stops, [{ cityId: 'C23', color: 'red' }]);
   // 无任何未选票（全部已排）：NO_TICKETS
-  q.players[0].tickets = [1, 2, 0, 1, 1];
+  q.players[0].tickets = [1, 2, 1, 1, 0];
   var hq4 = engine.selectHint(q, CN64, 3);
   assert.strictEqual(hq4.reason, 'NO_TICKETS');
 });
@@ -2309,8 +2313,8 @@ test('Q49 码头至花园蓝线改绿线：原蓝票不能从码头出发，绿�
   assert.strictEqual(back, 'pier');
   // 中国图不受影响
   var cnAgain = packs.loadKnown('CN64');
-  assert.strictEqual(cnAgain.next.C01.blue, 'C25');
-  assert.strictEqual(cnAgain.next.C25.blue, 'C01');
+  assert.strictEqual(cnAgain.next.C01.blue, 'C36');
+  assert.strictEqual(cnAgain.next.C36.blue, 'C01');
   assert.strictEqual(cnAgain.revision, 'candidate-3');
 });
 
@@ -2358,7 +2362,7 @@ group('C3 Q51–Q52 存档与地图版本');
 test('Q51 两张地图都含 C01：各存一局并交替恢复，手票/路线/得分/旗标/故事各自独立', function () {
   var mem = session.createMemoryStorage();
   var sess = session.createSession({ storage: mem, prefix: 'q51.' });
-  // CN64 局：小雨（终点由 goalOrder 指定 C05）掷骰得蓝 + GO 选紫，排蓝（北京→太原）
+  // CN64 局：小雨（终点由 goalOrder 指定 C05）掷骰得蓝 + GO 选紫，排蓝（北京→大同）
   var rngCn = random.createRng({ deckOrder: CN64.dealableCityIds.slice(), goalOrder: ['C05', 'C06'] });
   var gCn = engine.createGame(CN64, { players: ['小雨', '爸爸'], mode: 'A', rng: rngCn, gameId: 'cn-1' });
   assert.ok(gCn.ok);
@@ -2367,7 +2371,7 @@ test('Q51 两张地图都含 C01：各存一局并交替恢复，手票/路线/�
   cn = must(cn, { type: A.PICK_COLOR, color: 'blue' }, ctxOf(CN64)).state;
   assert.strictEqual(cn.turn.startCityId, 'C01'); // 北京
   assert.strictEqual(CN64.citiesById.C01.name, '北京');
-  assert.strictEqual(engine.selectPublicView(cn, CN64).route.tailName, '太原');
+  assert.strictEqual(engine.selectPublicView(cn, CN64).route.tailName, '大同');
   // QA-harbor 局：小雨走到花园，领 3 分，占槽 0 补 stage
   var rngH = random.createRng({ deckOrder: ['park', 'books', 'C01', 'stage', 'clock'], goalOrder: ['C01', 'stage'] });
   var gH = engine.createGame(HARBOR, { players: ['小雨', '爸爸'], mode: 'A', rng: rngH, gameId: 'h-1' });
@@ -2391,13 +2395,13 @@ test('Q51 两张地图都含 C01：各存一局并交替恢复，手票/路线/�
   assert.strictEqual(r1.state.mapId, 'CN64');
   assert.strictEqual(r2.state.mapId, 'QA-harbor');
   assert.strictEqual(r3.state.mapId, 'CN64');
-  // CN64 局：手票 [0,1,0,1,0]（蓝+紫，排了蓝未扣）、路线 太原、得分 0、无旗标、城市卡=北京
+  // CN64 局：手票 [0,1,0,1,0]（蓝+紫，排了蓝未扣）、路线 大同、得分 0、无旗标、城市卡=北京
   assert.deepStrictEqual(r3.state.players[0].tickets, [0, 1, 0, 1, 0]);
   assert.deepStrictEqual(r3.state.turn.planColors, ['blue']);
   assert.strictEqual(r3.state.players[0].cityId, 'C01');
   assert.deepStrictEqual(r3.state.players[0].earnedCardIds, []);
   assert.strictEqual(engine.scoreOf(r3.state, CN64, 0), 0);
-  assert.strictEqual(engine.selectPublicView(r3.state, CN64).route.tailName, '太原');
+  assert.strictEqual(engine.selectPublicView(r3.state, CN64).route.tailName, '大同');
   assert.strictEqual(engine.selectCity(CN64, 'C01').name, '北京');
   // QA-harbor 局：手票 余黄、位置花园、得分 3、旗标 park、城市 C01=灯塔、故事不同
   assert.deepStrictEqual(r2.state.players[0].tickets, [0, 0, 1, 0, 0]);
@@ -2528,7 +2532,7 @@ test('快照字段完整（T03）；未提交规划每步保存并可恢复；�
   // 排票：每步保存未提交规划
   var p1 = sess.apply(ld.state, { type: A.PICK_COLOR, color: 'blue' }, ctxOf(CN64));
   assert.strictEqual(p1.savePoint, 'plan');
-  var p2 = sess.apply(p1.state, { type: A.PICK_COLOR, color: 'purple' }, ctxOf(CN64)); // 太原 紫→大同(C36)
+  var p2 = sess.apply(p1.state, { type: A.PICK_COLOR, color: 'purple' }, ctxOf(CN64)); // 大同 紫→太原(C25)
   assert.ok(p2.ok, p2.reason);
   var ld2 = sess.load('CN64');
   assert.ok(ld2.ok, ld2.reason);
@@ -2546,7 +2550,7 @@ test('快照字段完整（T03）；未提交规划每步保存并可恢复；�
   assert.strictEqual(resumed.ok, true);
   assert.strictEqual(resumed.resumed, true);
   assert.strictEqual(resumed.state.phase, P.RESULT);
-  assert.strictEqual(resumed.state.players[0].cityId, 'C25');
+  assert.strictEqual(resumed.state.players[0].cityId, 'C36');
   // 交接保存点
   var n = sess.apply(resumed.state, { type: A.NEXT_PLAYER }, ctxOf(CN64));
   assert.strictEqual(n.savePoint, 'handoff');
@@ -2810,7 +2814,7 @@ test('所有模块在无 require/module 的浏览器 <script> 环境下挂到 wi
   var w = sandbox;
   var cn = w.MFJ.packs.loadKnown('CN64');
   assert.strictEqual(cn.cities.length, 66);
-  assert.strictEqual(cn.edges.length, 107);
+  assert.strictEqual(cn.edges.length, 102);
   var harbor = w.MFJ.packs.loadExact('QA-harbor', 'test-1');
   assert.strictEqual(harbor.cities.length, 6);
   // 正式清单只含非 testOnly

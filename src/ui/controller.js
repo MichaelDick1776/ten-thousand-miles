@@ -568,6 +568,12 @@
       return { ok: true };
     }
 
+    function dismissArrival() {
+      if (view.modal !== 'arrival') return { ok: false };
+      view.modal = null; refresh();
+      return { ok: true };
+    }
+
     function nextPlayer() {
       var res = dispatch({ type: A.NEXT_PLAYER });
       if (res.ok) {
@@ -1121,6 +1127,7 @@
       confirmEndGame: confirmEndGame,
       endSummaryData: endSummaryData,
       closeArrival: closeArrival,
+      dismissArrival: dismissArrival,
       nextPlayer: nextPlayer,
       closeHandoff: closeHandoff,
       requestStop: requestStop,

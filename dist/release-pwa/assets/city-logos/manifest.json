@@ -72,7 +72,7 @@
       "artId": "city-C01",
       "cityId": "C01",
       "name": "北京",
-      "file": "city-C01.svg",
+      "file": "city-C01.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -92,7 +92,7 @@
       "artId": "city-C02",
       "cityId": "C02",
       "name": "上海",
-      "file": "city-C02.svg",
+      "file": "city-C02.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -112,7 +112,7 @@
       "artId": "city-C03",
       "cityId": "C03",
       "name": "广州",
-      "file": "city-C03.svg",
+      "file": "city-C03.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -132,7 +132,7 @@
       "artId": "city-C04",
       "cityId": "C04",
       "name": "深圳",
-      "file": "city-C04.svg",
+      "file": "city-C04.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -152,7 +152,7 @@
       "artId": "city-C05",
       "cityId": "C05",
       "name": "成都",
-      "file": "city-C05.svg",
+      "file": "city-C05.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -172,7 +172,7 @@
       "artId": "city-C06",
       "cityId": "C06",
       "name": "重庆",
-      "file": "city-C06.svg",
+      "file": "city-C06.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -192,7 +192,7 @@
       "artId": "city-C07",
       "cityId": "C07",
       "name": "西安",
-      "file": "city-C07.svg",
+      "file": "city-C07.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -212,7 +212,7 @@
       "artId": "city-C08",
       "cityId": "C08",
       "name": "杭州",
-      "file": "city-C08.svg",
+      "file": "city-C08.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -232,7 +232,7 @@
       "artId": "city-C09",
       "cityId": "C09",
       "name": "苏州",
-      "file": "city-C09.svg",
+      "file": "city-C09.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -252,7 +252,7 @@
       "artId": "city-C10",
       "cityId": "C10",
       "name": "南京",
-      "file": "city-C10.svg",
+      "file": "city-C10.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -272,7 +272,7 @@
       "artId": "city-C11",
       "cityId": "C11",
       "name": "武汉",
-      "file": "city-C11.svg",
+      "file": "city-C11.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -292,7 +292,7 @@
       "artId": "city-C12",
       "cityId": "C12",
       "name": "长沙",
-      "file": "city-C12.svg",
+      "file": "city-C12.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -312,7 +312,7 @@
       "artId": "city-C13",
       "cityId": "C13",
       "name": "昆明",
-      "file": "city-C13.svg",
+      "file": "city-C13.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -332,7 +332,7 @@
       "artId": "city-C14",
       "cityId": "C14",
       "name": "拉萨",
-      "file": "city-C14.svg",
+      "file": "city-C14.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -352,7 +352,7 @@
       "artId": "city-C15",
       "cityId": "C15",
       "name": "乌鲁木齐",
-      "file": "city-C15.svg",
+      "file": "city-C15.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -372,7 +372,7 @@
       "artId": "city-C16",
       "cityId": "C16",
       "name": "哈尔滨",
-      "file": "city-C16.svg",
+      "file": "city-C16.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -392,7 +392,7 @@
       "artId": "city-C17",
       "cityId": "C17",
       "name": "沈阳",
-      "file": "city-C17.svg",
+      "file": "city-C17.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -412,7 +412,7 @@
       "artId": "city-C18",
       "cityId": "C18",
       "name": "大连",
-      "file": "city-C18.svg",
+      "file": "city-C18.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -432,7 +432,7 @@
       "artId": "city-C19",
       "cityId": "C19",
       "name": "青岛",
-      "file": "city-C19.svg",
+      "file": "city-C19.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -452,7 +452,7 @@
       "artId": "city-C20",
       "cityId": "C20",
       "name": "厦门",
-      "file": "city-C20.svg",
+      "file": "city-C20.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -472,7 +472,7 @@
       "artId": "city-C21",
       "cityId": "C21",
       "name": "福州",
-      "file": "city-C21.svg",
+      "file": "city-C21.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -492,7 +492,7 @@
       "artId": "city-C22",
       "cityId": "C22",
       "name": "南昌",
-      "file": "city-C22.svg",
+      "file": "city-C22.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -512,7 +512,7 @@
       "artId": "city-C23",
       "cityId": "C23",
       "name": "济南",
-      "file": "city-C23.svg",
+      "file": "city-C23.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -532,7 +532,7 @@
       "artId": "city-C24",
       "cityId": "C24",
       "name": "郑州",
-      "file": "city-C24.svg",
+      "file": "city-C24.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -552,7 +552,7 @@
       "artId": "city-C25",
       "cityId": "C25",
       "name": "太原",
-      "file": "city-C25.svg",
+      "file": "city-C25.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -572,7 +572,7 @@
       "artId": "city-C26",
       "cityId": "C26",
       "name": "贵阳",
-      "file": "city-C26.svg",
+      "file": "city-C26.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -592,7 +592,7 @@
       "artId": "city-C27",
       "cityId": "C27",
       "name": "海口",
-      "file": "city-C27.svg",
+      "file": "city-C27.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -612,7 +612,7 @@
       "artId": "city-C28",
       "cityId": "C28",
       "name": "三亚",
-      "file": "city-C28.svg",
+      "file": "city-C28.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -632,7 +632,7 @@
       "artId": "city-C29",
       "cityId": "C29",
       "name": "宁波",
-      "file": "city-C29.svg",
+      "file": "city-C29.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -652,7 +652,7 @@
       "artId": "city-C30",
       "cityId": "C30",
       "name": "桂林",
-      "file": "city-C30.svg",
+      "file": "city-C30.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -672,7 +672,7 @@
       "artId": "city-C31",
       "cityId": "C31",
       "name": "喀什",
-      "file": "city-C31.svg",
+      "file": "city-C31.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -692,7 +692,7 @@
       "artId": "city-C32",
       "cityId": "C32",
       "name": "呼和浩特",
-      "file": "city-C32.svg",
+      "file": "city-C32.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -712,7 +712,7 @@
       "artId": "city-C33",
       "cityId": "C33",
       "name": "天津",
-      "file": "city-C33.svg",
+      "file": "city-C33.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -732,7 +732,7 @@
       "artId": "city-C34",
       "cityId": "C34",
       "name": "石家庄",
-      "file": "city-C34.svg",
+      "file": "city-C34.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -752,7 +752,7 @@
       "artId": "city-C35",
       "cityId": "C35",
       "name": "秦皇岛",
-      "file": "city-C35.svg",
+      "file": "city-C35.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -772,7 +772,7 @@
       "artId": "city-C36",
       "cityId": "C36",
       "name": "大同",
-      "file": "city-C36.svg",
+      "file": "city-C36.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -792,7 +792,7 @@
       "artId": "city-C37",
       "cityId": "C37",
       "name": "洛阳",
-      "file": "city-C37.svg",
+      "file": "city-C37.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -812,7 +812,7 @@
       "artId": "city-C38",
       "cityId": "C38",
       "name": "合肥",
-      "file": "city-C38.svg",
+      "file": "city-C38.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -832,7 +832,7 @@
       "artId": "city-C39",
       "cityId": "C39",
       "name": "黄山",
-      "file": "city-C39.svg",
+      "file": "city-C39.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -852,7 +852,7 @@
       "artId": "city-C40",
       "cityId": "C40",
       "name": "南通",
-      "file": "city-C40.svg",
+      "file": "city-C40.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -872,7 +872,7 @@
       "artId": "city-C41",
       "cityId": "C41",
       "name": "温州",
-      "file": "city-C41.svg",
+      "file": "city-C41.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -892,7 +892,7 @@
       "artId": "city-C42",
       "cityId": "C42",
       "name": "金华",
-      "file": "city-C42.svg",
+      "file": "city-C42.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -912,7 +912,7 @@
       "artId": "city-C43",
       "cityId": "C43",
       "name": "台州",
-      "file": "city-C43.svg",
+      "file": "city-C43.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -932,7 +932,7 @@
       "artId": "city-C44",
       "cityId": "C44",
       "name": "南宁",
-      "file": "city-C44.svg",
+      "file": "city-C44.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -952,7 +952,7 @@
       "artId": "city-C45",
       "cityId": "C45",
       "name": "柳州",
-      "file": "city-C45.svg",
+      "file": "city-C45.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -969,30 +969,10 @@
       "notConfusableWith": "福州主图为榕树冠"
     },
     {
-      "artId": "city-C46",
-      "cityId": "C46",
-      "name": "海东",
-      "file": "city-C46.svg",
-      "viewBox": "0 0 96 96",
-      "status": "sketch",
-      "creative": {
-        "mainMotif": "黄土梯田等高线",
-        "secondary": "黄河线",
-        "theme": "黄土河湟",
-        "mainHue": "B",
-        "mainHex": "#8B5A2B"
-      },
-      "facts": {
-        "anchor": "地理：黄河上游谷地、黄土高原交接",
-        "verification": "entry-level source in content plan; not yet opened"
-      },
-      "notConfusableWith": "兰州主图为水车；张掖为丹霞条纹"
-    },
-    {
       "artId": "city-C47",
       "cityId": "C47",
       "name": "西宁",
-      "file": "city-C47.svg",
+      "file": "city-C47.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1012,7 +992,7 @@
       "artId": "city-C48",
       "cityId": "C48",
       "name": "银川",
-      "file": "city-C48.svg",
+      "file": "city-C48.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1032,7 +1012,7 @@
       "artId": "city-C49",
       "cityId": "C49",
       "name": "兰州",
-      "file": "city-C49.svg",
+      "file": "city-C49.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1052,7 +1032,7 @@
       "artId": "city-C50",
       "cityId": "C50",
       "name": "张掖",
-      "file": "city-C50.svg",
+      "file": "city-C50.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1072,7 +1052,7 @@
       "artId": "city-C51",
       "cityId": "C51",
       "name": "酒泉",
-      "file": "city-C51.svg",
+      "file": "city-C51.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1092,7 +1072,7 @@
       "artId": "city-C52",
       "cityId": "C52",
       "name": "伊宁",
-      "file": "city-C52.svg",
+      "file": "city-C52.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1112,7 +1092,7 @@
       "artId": "city-C53",
       "cityId": "C53",
       "name": "绵阳",
-      "file": "city-C53.svg",
+      "file": "city-C53.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1132,7 +1112,7 @@
       "artId": "city-C54",
       "cityId": "C54",
       "name": "攀枝花",
-      "file": "city-C54.svg",
+      "file": "city-C54.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1152,7 +1132,7 @@
       "artId": "city-C55",
       "cityId": "C55",
       "name": "大理",
-      "file": "city-C55.svg",
+      "file": "city-C55.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1172,7 +1152,7 @@
       "artId": "city-C56",
       "cityId": "C56",
       "name": "景洪",
-      "file": "city-C56.svg",
+      "file": "city-C56.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1192,7 +1172,7 @@
       "artId": "city-C57",
       "cityId": "C57",
       "name": "遵义",
-      "file": "city-C57.svg",
+      "file": "city-C57.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1212,7 +1192,7 @@
       "artId": "city-C59",
       "cityId": "C59",
       "name": "汕头",
-      "file": "city-C59.svg",
+      "file": "city-C59.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1232,7 +1212,7 @@
       "artId": "city-C60",
       "cityId": "C60",
       "name": "泉州",
-      "file": "city-C60.svg",
+      "file": "city-C60.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1252,7 +1232,7 @@
       "artId": "city-C61",
       "cityId": "C61",
       "name": "赣州",
-      "file": "city-C61.svg",
+      "file": "city-C61.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1272,7 +1252,7 @@
       "artId": "city-C62",
       "cityId": "C62",
       "name": "梧州",
-      "file": "city-C62.svg",
+      "file": "city-C62.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1292,7 +1272,7 @@
       "artId": "city-C63",
       "cityId": "C63",
       "name": "齐齐哈尔",
-      "file": "city-C63.svg",
+      "file": "city-C63.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1312,7 +1292,7 @@
       "artId": "city-C64",
       "cityId": "C64",
       "name": "延吉",
-      "file": "city-C64.svg",
+      "file": "city-C64.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1332,7 +1312,7 @@
       "artId": "city-C65",
       "cityId": "C65",
       "name": "台北",
-      "file": "city-C65.svg",
+      "file": "city-C65.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1352,7 +1332,7 @@
       "artId": "city-C66",
       "cityId": "C66",
       "name": "香港",
-      "file": "city-C66.svg",
+      "file": "city-C66.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1368,7 +1348,7 @@
       "artId": "city-C67",
       "cityId": "C67",
       "name": "澳门",
-      "file": "city-C67.svg",
+      "file": "city-C67.png",
       "viewBox": "0 0 96 96",
       "status": "sketch",
       "creative": {
@@ -1379,6 +1359,22 @@
         "mainHex": "#35497D"
       },
       "notConfusableWith": "大连主图为海岸灯塔；澳门为带观景球体的细塔，无灯室、无海岸线"
+    },
+    {
+      "artId": "city-C68",
+      "cityId": "C68",
+      "name": "长春",
+      "file": "city-C68.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "长影旧址式老楼加高铁与红色老式轿车（汽车与电影之城意象）",
+        "secondary": "净月潭湖面与雪松",
+        "theme": "冰雪汽车城",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "notConfusableWith": "沈阳主图为故宫式宫殿；长春为带高铁与红色老式轿车的老楼，无宫殿飞檐主体"
     }
   ]
 }

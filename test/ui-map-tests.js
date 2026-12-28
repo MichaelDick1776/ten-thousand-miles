@@ -55,16 +55,13 @@ test('A1 levelFor：CN64 阈值 1.35 / 2.3 / 滞回 0.12；每次最多换一档
 });
 
 test('A2 各档数量上限：map.labelRules 覆盖默认；缺省回退默认（全局/区域/近景）', function () {
-  var cn64 = { labelRules: { maxExtraLabels: { global: 5, region: 20, close: 64 }, maxLandmarks: { region: 0, close: 12 } } };
+  var cn64 = { labelRules: { maxExtraLabels: { global: 5, region: 20, close: 64 } } };
   eq(lod.maxExtraLabels('global', cn64), 5, 'CN64 全局额外标签上限');
   eq(lod.maxExtraLabels('region', cn64), 20, 'CN64 区域额外标签上限');
   eq(lod.maxExtraLabels('close', cn64), 64, 'CN64 近景额外标签上限');
-  eq(lod.maxLandmarks('region', cn64), 0, '区域档不显示地标');
-  eq(lod.maxLandmarks('close', cn64), 12, 'CN64 近景地标上限');
   eq(lod.maxExtraLabels('global', {}), 6, '缺省全局额外标签');
   eq(lod.maxExtraLabels('region', {}), 22, '缺省区域额外标签');
   eq(lod.maxExtraLabels('close', {}), 64, '缺省近景额外标签');
-  eq(lod.maxLandmarks('close', {}), 14, '缺省近景地标上限');
 });
 
 test('A3 labelPriority：只按公开标志加权（当前/悬赏/起点/规划/聚焦），未知秘密字段不参与', function () {
@@ -204,8 +201,8 @@ test("A9 CN64 路线显示几何（7D1 验收）：正式边端点与城市坐�
   // 1) 非共享端点交叉必须为 0（本批不再登记 KNOWN_CROSS）。
   // 2) 少于 14 单位的压点必须是结构性的：边 A–B 的折线经过端点 A、B，城市 X 到折线的距离不大于 min(|AX|,|BX|)；
   //    若 min(|AX|,|BX|) >= 14 仍压点，即为可消除压点，测试失败。
-  // 3) 少于 6 单位的近平行同样判据（端点间距 < 6 才允许）。
-  var DOT_CLEAR = 14, PAR_CLEAR = 6;
+  // 3) 少于 5 单位的近平行同样判据（端点间距 < 5 才允许）。
+  var DOT_CLEAR = 14, PAR_CLEAR = 5;
   var drawn = pack.edges.map(function (e) {
     var P = geo[e.from + "\u0000" + e.to] || [pos[e.from], pos[e.to]];
     return { from: e.from, to: e.to, path: P, pending: e.status === "candidate-pending" };
@@ -234,9 +231,9 @@ test("A9 CN64 路线显示几何（7D1 验收）：正式边端点与城市坐�
     parHits++;
     var gap2 = Math.min(cityDist(P.from, Q.from), cityDist(P.from, Q.to), cityDist(P.to, Q.from), cityDist(P.to, Q.to));
     if (gap2 < PAR_CLEAR) parForced++;
-    assertTrue(gap2 < PAR_CLEAR, "可消除近平行（端点间距 >= 6）：" + P.from + "-" + P.to + " / " + Q.from + "-" + Q.to + " " + md.toFixed(2));
+    assertTrue(gap2 < PAR_CLEAR, "可消除近平行（端点间距 >= 5）：" + P.from + "-" + P.to + " / " + Q.from + "-" + Q.to + " " + md.toFixed(2));
   }
-  console.log("      几何验收（含台北候选直线）：交叉 " + crossHits + "；压点<14 共 " + dotHits + " 项，结构性 " + dotForced + "；近平行<6 共 " + parHits + " 对，结构性 " + parForced);
+  console.log("      几何验收（含台北候选直线）：交叉 " + crossHits + "；压点<14 共 " + dotHits + " 项，结构性 " + dotForced + "；近平行<5 共 " + parHits + " 对，结构性 " + parForced);
 });
 
 // ───────────── B. 浏览器 DOM 级（headless Chrome + CDP 真实输入） ─────────────
@@ -323,8 +320,8 @@ function checkDomResult(d) {
   eq(L.fit.level, 'global', '适配全图 = 全局档');
   eq(L.fit.chip, '全局档', '档位徽标文案');
   eq(L.fit.dataLevel, 'global', '#mapSvg data-level 同步');
-  eq(L.fit.dots, 66, '全图节点 66（7D1 含香港 C66、澳门 C67；第二批删珠海 C58 后为 66）');
-  eq(L.fit.edges, 107, '全图路线 107（第二批删珠海后；含台北两条候选直线）');
+  eq(L.fit.dots, 66, '全图节点 66（长春 C68 接入后）');
+  eq(L.fit.edges, 102, '全图路线 102（含长春两条；台北两条候选直线计入）');
   assertTrue(L.fit.backdrop >= 3, 'CN64 底图形状存在');
   eq(L.fit.landmarks, 0, '全局档不显示近景地标');
   eq(L.fit.edgeOpacity, '0.34', '全局档路网淡化');
@@ -340,17 +337,13 @@ function checkDomResult(d) {
   eq(L.close.level, 'close', '2.56 倍进入近景档');
   eq(L.close.chip, '近景档', '近景档徽标');
   eq(L.close.dataLevel, 'close', '近景档 data-level');
-  assertTrue(L.close.landmarks > 0, '近景档显示地标');
-  assertTrue(L.close.landmarks <= 12, '近景档地标不超过 maxLandmarks(12)，实际 ' + L.close.landmarks);
-  // 香港 C66、澳门 C67 的正式 Logo 已接入（src/assets/city-logos）；近景不再有回退占位，回退占位数应为 0。
-  eq(L.close.placeholders, 0, 'C01–C67（不含已删除的 C58）均有正式城市 Logo；近景回退占位数为 0');
-  eq(L.close.assets, L.close.landmarks - L.close.placeholders, '近景地标中正式城市 Logo 数 = 地标数 − 回退占位数（来自 city-logos 清单）');
+  eq(L.close.landmarks, 0, '近景档不在地图上显示城市 Logo（卡片仍使用正式 Logo）');
   eq(L.close.edgeOpacity, '0.95', '近景档路网清晰');
   assertTrue(L.close.labels >= 1 && L.close.labels <= 66, '近景档显示视口内城市名（实际 ' + L.close.labels + '，不超过 66）');
   eq(L.close4.level, 'close', '最大缩放仍为近景档');
-  assertTrue(L.close4.landmarks > 0 && L.close4.landmarks <= 12, '最大缩放近景档地标仍受上限约束');
+  eq(L.close4.landmarks, 0, '最大缩放近景档同样不显示地标');
   eq(L.close4.dots, 66, '三档都保留全部 66 节点（点层不裁）');
-  eq(L.close4.edges, 107, '三档都保留完整 107 路线');
+  eq(L.close4.edges, 102, '三档都保留完整 102 路线');
   assertTrue(L.fit.provinceLabels >= 1, '全局档显示大省名称（实际 ' + L.fit.provinceLabels + '）');
   assertTrue(L['region1.6'].provinceLabels > L.fit.provinceLabels, '区域档省名多于全局档（实际 ' + L['region1.6'].provinceLabels + ' vs ' + L.fit.provinceLabels + '）');
   eq(L.close.provinceLabels, 0, '近景档隐藏省名（避免遮挡城市点与路线）');

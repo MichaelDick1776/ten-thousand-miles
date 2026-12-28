@@ -24,7 +24,6 @@
   var DEFAULT_LABEL = { global: 40, region: 40, close: 50 };
   var DEFAULT_BOOST = { start: 60, offer: 90, current: 80, planned: 70, focus: 20 };
   var DEFAULT_MAX_EXTRA = { global: 6, region: 22, close: 64 };
-  var DEFAULT_MAX_LANDMARKS = { region: 0, close: 14 };
   var ANCHORS = ['top', 'bottom', 'right', 'left', 'top-right', 'top-left', 'bottom-right', 'bottom-left'];
 
   function num(v, fallback) { return (typeof v === 'number' && isFinite(v)) ? v : fallback; }
@@ -60,13 +59,6 @@
     var m = map && map.labelRules && map.labelRules.maxExtraLabels;
     var v = m && m[level];
     return num(v, DEFAULT_MAX_EXTRA[level] === undefined ? 6 : DEFAULT_MAX_EXTRA[level]);
-  }
-
-  /** 近景档视口内最多显示的地标数量（must 地标不占额度）。 */
-  function maxLandmarks(level, map) {
-    var m = map && map.labelRules && map.labelRules.maxLandmarks;
-    var v = m && m[level];
-    return num(v, DEFAULT_MAX_LANDMARKS[level] === undefined ? 0 : DEFAULT_MAX_LANDMARKS[level]);
   }
 
   /** 某一档下某城市的标签优先级。只用公开标志；不要传个人终点相关标志。 */
@@ -185,7 +177,7 @@
   }
 
   /* ── 省级底图名称（数据驱动；只按屏幕面积与档位决定显隐，不按省名分支） ── */
-  var REGION_MIN_SCREEN_AREA = { global: 6000, region: 1500 }; // 屏幕像素²：全局档只显示足够大的省，区域档显示视口内的省，近景档全部隐藏
+  var REGION_MIN_SCREEN_AREA = { global: 1500, region: 1500, close: 1500 }; // 屏幕像素²：各档面积达到门槛的省才候选；候选再由避让布局剔除与城市点、路线标记、控件相交者
 
   /** 多边形面积（地图坐标，鞋带公式绝对值）。points: [[x,y],...] */
   function polygonArea(points) {
@@ -198,10 +190,10 @@
     return Math.abs(A) / 2;
   }
 
-  /** 省名在某档是否显示：屏幕面积够大才显示；近景档一律隐藏，避免遮挡城市点与路线。 */
+  /** 省名在某档是否候选：屏幕面积达到该档门槛即可；是否真正放置由避让布局决定（不与城市点、路线标记、控件相交）。 */
   function regionLabelVisible(level, screenArea) {
-    if (level === 'close') return false;
-    var min = (level === 'global') ? REGION_MIN_SCREEN_AREA.global : REGION_MIN_SCREEN_AREA.region;
+    var min = REGION_MIN_SCREEN_AREA[level];
+    if (typeof min !== 'number') min = REGION_MIN_SCREEN_AREA.region;
     return num(screenArea, 0) >= min;
   }
 
@@ -214,13 +206,15 @@
     opts = opts || {};
     var bounds = opts.bounds || null;
     var obstructions = opts.obstructions || [];
+    var baseObstructions = opts.baseObstructions || obstructions;
     var list = (items || []).slice().sort(function (a, b) { return num(b.priority, 0) - num(a.priority, 0) || (a.id < b.id ? -1 : 1); });
     var placedRects = [];
     var out = {};
     list.forEach(function (it) {
       var r = { x0: it.x - it.w / 2, y0: it.y - it.h / 2, x1: it.x + it.w / 2, y1: it.y + it.h / 2 };
       if (bounds && (r.x0 < bounds.x0 || r.y0 < bounds.y0 || r.x1 > bounds.x1 || r.y1 > bounds.y1)) return;
-      for (var j = 0; j < obstructions.length; j++) if (rectsIntersect(r, obstructions[j], 0)) return;
+      var obs = it.allowDotOverlap ? baseObstructions : obstructions;
+      for (var j = 0; j < obs.length; j++) if (rectsIntersect(r, obs[j], 0)) return;
       for (var k = 0; k < placedRects.length; k++) if (rectsIntersect(r, placedRects[k], 1)) return;
       placedRects.push(r);
       out[it.id] = r;
@@ -235,12 +229,10 @@
     DEFAULT_LABEL: DEFAULT_LABEL,
     DEFAULT_BOOST: DEFAULT_BOOST,
     DEFAULT_MAX_EXTRA: DEFAULT_MAX_EXTRA,
-    DEFAULT_MAX_LANDMARKS: DEFAULT_MAX_LANDMARKS,
     ANCHORS: ANCHORS,
     thresholds: thresholds,
     levelFor: levelFor,
     maxExtraLabels: maxExtraLabels,
-    maxLandmarks: maxLandmarks,
     labelPriority: labelPriority,
     anchorRect: anchorRect,
     rectsIntersect: rectsIntersect,

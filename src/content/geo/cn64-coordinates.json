@@ -7,7 +7,7 @@
   "coordinateSource": {
     "primary": "DataV areas_v3 行政区划边界（阿里云 DataV）：https://geo.datav.aliyun.com/areas_v3/bound/{adcode}_full.json 的 properties.center（行政中心点，经纬度）；台湾省取 100000_full 中 710000 的 center；香港 C66 取 810000、澳门 C67 取 820000 在同一 100000_full 文件中的 center（2026-12-27 在线获取）",
     "coordinateSystem": "按 WGS84 处理；DataV/高德体系数据可能为 GCJ-02 偏移坐标（偏移约 0.3–0.7 km，本图约 0.05–0.1 px，未做还原）。此项为推断，未核实。",
-    "crossCheck": "zh.wikipedia.org coordinates（action=query&prop=coordinates）：覆盖 31 城（不含香港 C66），最大偏差 12.8 km（桂林），次之 12.6 km（大理），其余 29 城偏差 ≤ 10.1 km；其余 33 城（C01北京、C06重庆、C07西安、C08杭州、C11武汉、C12长沙、C13昆明、C14拉萨、C17沈阳、C20厦门、C21福州、C22南昌、C25太原、C27海口、C28三亚、C29宁波、C31喀什、C33天津、C36大同、C38合肥、C39黄山、C42金华、C43台州、C46海东、C47西宁、C50张掖、C51酒泉、C54攀枝花、C56景洪、C57遵义、C61赣州、C64延吉、C65台北）仅有单一来源。7D1：香港 C66 与 zh.wikipedia 坐标（22.2806N, 114.1653E）偏差 4.5 km；澳门 C67 未取得第二来源（zh.wikipedia「澳門」页无 coordinates）。",
+    "crossCheck": "zh.wikipedia.org coordinates（action=query&prop=coordinates）：覆盖 31 城（不含香港 C66），最大偏差 12.8 km（桂林），次之 12.6 km（大理），其余 29 城偏差 ≤ 10.1 km；其余 34 城（C01北京、C06重庆、C07西安、C08杭州、C11武汉、C12长沙、C13昆明、C14拉萨、C17沈阳、C20厦门、C21福州、C22南昌、C25太原、C27海口、C28三亚、C29宁波、C31喀什、C33天津、C36大同、C38合肥、C39黄山、C42金华、C43台州、C46海东、C47西宁、C50张掖、C51酒泉、C54攀枝花、C56景洪、C57遵义、C61赣州、C64延吉、C65台北、C68长春）仅有单一来源。7D1：香港 C66 与 zh.wikipedia 坐标（22.2806N, 114.1653E）偏差 4.5 km；澳门 C67 未取得第二来源（zh.wikipedia「澳門」页无 coordinates）。",
     "note": "坐标为在线数据快照，未与官方（自然资源部/国家统计局）原始数据逐点比对；不是正式发行版的地理数据。"
   },
   "containmentCheck": {
@@ -16,11 +16,6 @@
     "pixelSpaceTest": "test/run-node-tests.js（CN64 真实坐标组）在投影后像素空间对 backdrop.shapes 重做同一检查，并用 projection 参数从 lon/lat 复算 position"
   },
   "uncertain": [
-    {
-      "id": "C46",
-      "name": "海东",
-      "reason": "DataV 行政中心点为 (102.10, 36.50)。据模型记忆，海东市政府驻地（乐都区）约在 102.4°E，两者相差约 0.3°（约 25–30 km）；DataV 点是否为驻地未经核实。未找到可交叉核实的在线来源，需人工核实。"
-    },
     {
       "id": "C65",
       "name": "台北",
@@ -51,7 +46,6 @@
     "C39黄山",
     "C42金华",
     "C43台州",
-    "C46海东",
     "C47西宁",
     "C50张掖",
     "C51酒泉",
@@ -61,7 +55,8 @@
     "C61赣州",
     "C64延吉",
     "C65台北",
-    "C67澳门"
+    "C67澳门",
+    "C68长春"
   ],
   "excludedFromBackdrop": [
     "100000_JD（九段线/界线要素，非省级行政区）",
@@ -790,22 +785,6 @@
       "wikiKm": 2.1
     },
     {
-      "id": "C46",
-      "name": "海东",
-      "adcode": "630200",
-      "unit": "海东市",
-      "lon": 102.10327,
-      "lat": 36.502916,
-      "position": [
-        492.5,
-        348.4
-      ],
-      "provinceId": "qinghai",
-      "inProvince": true,
-      "inUnit": true,
-      "wikiKm": null
-    },
-    {
       "id": "C47",
       "name": "西宁",
       "adcode": "630100",
@@ -1121,6 +1100,22 @@
         603.63
       ],
       "provinceId": "aomen",
+      "inProvince": true,
+      "inUnit": true,
+      "wikiKm": null
+    },
+    {
+      "id": "C68",
+      "name": "长春",
+      "adcode": "220100",
+      "unit": "长春市",
+      "lon": 125.3245,
+      "lat": 43.886841,
+      "position": [
+        796,
+        186.2
+      ],
+      "provinceId": "jilin",
       "inProvince": true,
       "inUnit": true,
       "wikiKm": null

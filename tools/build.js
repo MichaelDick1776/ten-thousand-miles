@@ -80,30 +80,31 @@ function inlineJsonTag(name, data) {
 
 // ───────────── 城市 Logo（离线资源；清单驱动，不写死任何城市） ─────────────
 
-/** 读取 src/assets/city-logos：manifest + 全部 SVG + fallback 图标（只读）。 */
+/** 读取 src/assets/city-logos：manifest + 全部城市 Logo（PNG/SVG）+ fallback 图标（只读）。 */
 function readLogoSource() {
   var manifest = JSON.parse(fs.readFileSync(path.join(LOGO_DIR, 'manifest.json'), 'utf8'));
   var names = manifest.assets.map(function (a) { return a.file; });
   names.push(manifest.fallback.file);
   names = names.filter(function (f, i) { return names.indexOf(f) === i; });
-  var files = names.map(function (f) { return { file: f, text: fs.readFileSync(path.join(LOGO_DIR, f), 'utf8') }; });
-  files.push({ file: 'manifest.json', text: fs.readFileSync(path.join(LOGO_DIR, 'manifest.json'), 'utf8') });
-  var sha = sha256(files.map(function (f) { return f.file + '\n' + f.text; }).join('\u0000'));
+  var files = names.map(function (f) { return { file: f, buf: fs.readFileSync(path.join(LOGO_DIR, f)) }; });
+  files.push({ file: 'manifest.json', buf: fs.readFileSync(path.join(LOGO_DIR, 'manifest.json')) });
+  var sha = sha256(files.map(function (f) { return f.file + '\n' + f.buf.toString('base64'); }).join('\u0000'));
   return { manifest: manifest, files: files, sha: sha };
 }
 
 /**
  * 运行时载荷 window.MFJ_CITY_LOGOS：artId → href。
- * 正式包 / 评审包：SVG 以 base64 data URL 内联（单文件 HTML 可离线）；PWA：相对地址 assets/city-logos/（随 SW 预缓存）。
+ * 正式包 / 评审包：Logo 以 base64 data URL 内联（单文件 HTML 可离线）；PWA：相对地址 assets/city-logos/（随 SW 预缓存）。
  */
 function logoPayload(mode, src) {
   src = src || readLogoSource();
   var m = src.manifest;
-  var text = {};
-  src.files.forEach(function (f) { text[f.file] = f.text; });
+  var bufs = {};
+  src.files.forEach(function (f) { bufs[f.file] = f.buf; });
   function hrefOf(file) {
     if (mode === 'pwa') return LOGO_URL_BASE + file;
-    return 'data:image/svg+xml;base64,' + Buffer.from(text[file], 'utf8').toString('base64');
+    var mime = /\.png$/.test(file) ? 'image/png' : 'image/svg+xml';
+    return 'data:' + mime + ';base64,' + bufs[file].toString('base64');
   }
   return {
     schemaVersion: m.schemaVersion,
@@ -237,7 +238,7 @@ function buildPwa(releaseHtml, releaseSha) {
   fs.writeFileSync(path.join(dir, 'icon-512.png'), pngIcon(512));
   ensureDir(path.join(dir, 'assets'));
   ensureDir(path.join(dir, 'assets', 'city-logos'));
-  logos.files.forEach(function (f) { fs.writeFileSync(path.join(dir, 'assets', 'city-logos', f.file), f.text); });
+  logos.files.forEach(function (f) { fs.writeFileSync(path.join(dir, 'assets', 'city-logos', f.file), f.buf); });
   var assets = ['index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png'].concat(logos.files.map(function (f) { return 'assets/city-logos/' + f.file; }));
   // 版本化缓存名含构建标识 + 内容哈希（含城市 Logo 资源哈希，资源变化即换缓存）
   var cacheName = pwaCacheName(pwaHtml, logos.sha);
@@ -331,11 +332,12 @@ function check() {
     { path: path.join(OUT.pwaDir, 'icon-192.png'), kind: 'exists' },
     { path: path.join(OUT.pwaDir, 'icon-512.png'), kind: 'exists' }
   ];
-  logos.files.forEach(function (f) { expected.push({ path: path.join(OUT.pwaDir, 'assets', 'city-logos', f.file), kind: 'text', value: f.text }); });
+  logos.files.forEach(function (f) { expected.push({ path: path.join(OUT.pwaDir, 'assets', 'city-logos', f.file), kind: 'buffer', value: f.buf }); });
   var problems = [];
   expected.forEach(function (e) {
     if (!fs.existsSync(e.path)) { problems.push('缺少产物 ' + path.relative(ROOT, e.path)); return; }
     if (e.kind === 'text' && fs.readFileSync(e.path, 'utf8') !== e.value) problems.push('内容与源码不一致 ' + path.relative(ROOT, e.path));
+    if (e.kind === 'buffer' && !fs.readFileSync(e.path).equals(e.value)) problems.push('内容与源码不一致 ' + path.relative(ROOT, e.path));
     if (e.kind === 'contains' && fs.readFileSync(e.path, 'utf8').indexOf(e.value) === -1) problems.push('缓存名不一致 ' + path.relative(ROOT, e.path));
   });
   if (problems.length) {
