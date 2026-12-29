@@ -1,0 +1,26 @@
+{
+  "name": "万里行",
+  "short_name": "万里行",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1B4545",
+  "theme_color": "#1B4545",
+  "description": "离线 64 城中国地图旅行桌游（家庭同屏）",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
