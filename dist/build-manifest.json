@@ -1,0 +1,136 @@
+{
+  "buildId": "mfj-1.2.0-rule-engine",
+  "version": "1.2.0",
+  "rulesVersion": "1.2",
+  "generatedAt": "2026-12-29T13:38:48.507Z",
+  "artifacts": {
+    "review": {
+      "dir": "dist/review/index.html",
+      "single": "dist/万里行-评审版.html",
+      "bytes": 28141395,
+      "sha256": "ee88341455da8758e5d87297142a74e707874b4f5d8243fd37615bf3034585df",
+      "gzipBytes": 20928353,
+      "packs": [
+        {
+          "file": "cn64.json",
+          "mapId": "CN64",
+          "revision": "candidate-3",
+          "testOnly": false
+        },
+        {
+          "file": "qa-harbor.json",
+          "mapId": "QA-harbor",
+          "revision": "test-1",
+          "testOnly": true
+        },
+        {
+          "file": "v7.json",
+          "mapId": "V7-partial",
+          "revision": "v7-1",
+          "testOnly": true
+        }
+      ]
+    },
+    "release": {
+      "dir": "dist/release/index.html",
+      "single": "dist/万里行.html",
+      "bytes": 28106226,
+      "sha256": "67f611f3773004ec64d3780d3281c8373cd5361cadc51f092935360ad1412907",
+      "gzipBytes": 20917480,
+      "packs": [
+        {
+          "file": "cn64.json",
+          "mapId": "CN64",
+          "revision": "candidate-3",
+          "testOnly": false
+        }
+      ]
+    },
+    "pwa": {
+      "dir": "dist/release-pwa/",
+      "cache": "mfj-1.2.0-841aa7365b",
+      "assets": [
+        "index.html",
+        "manifest.webmanifest",
+        "sw.js",
+        "icon-192.png",
+        "icon-512.png",
+        "assets/city-logos/city-C01.png",
+        "assets/city-logos/city-C02.png",
+        "assets/city-logos/city-C03.png",
+        "assets/city-logos/city-C04.png",
+        "assets/city-logos/city-C05.png",
+        "assets/city-logos/city-C06.png",
+        "assets/city-logos/city-C07.png",
+        "assets/city-logos/city-C08.png",
+        "assets/city-logos/city-C09.png",
+        "assets/city-logos/city-C10.png",
+        "assets/city-logos/city-C11.png",
+        "assets/city-logos/city-C12.png",
+        "assets/city-logos/city-C13.png",
+        "assets/city-logos/city-C14.png",
+        "assets/city-logos/city-C15.png",
+        "assets/city-logos/city-C16.png",
+        "assets/city-logos/city-C17.png",
+        "assets/city-logos/city-C18.png",
+        "assets/city-logos/city-C19.png",
+        "assets/city-logos/city-C20.png",
+        "assets/city-logos/city-C21.png",
+        "assets/city-logos/city-C22.png",
+        "assets/city-logos/city-C23.png",
+        "assets/city-logos/city-C24.png",
+        "assets/city-logos/city-C25.png",
+        "assets/city-logos/city-C26.png",
+        "assets/city-logos/city-C27.png",
+        "assets/city-logos/city-C28.png",
+        "assets/city-logos/city-C29.png",
+        "assets/city-logos/city-C30.png",
+        "assets/city-logos/city-C31.png",
+        "assets/city-logos/city-C32.png",
+        "assets/city-logos/city-C33.png",
+        "assets/city-logos/city-C34.png",
+        "assets/city-logos/city-C35.png",
+        "assets/city-logos/city-C36.png",
+        "assets/city-logos/city-C37.png",
+        "assets/city-logos/city-C38.png",
+        "assets/city-logos/city-C39.png",
+        "assets/city-logos/city-C40.png",
+        "assets/city-logos/city-C41.png",
+        "assets/city-logos/city-C42.png",
+        "assets/city-logos/city-C43.png",
+        "assets/city-logos/city-C44.png",
+        "assets/city-logos/city-C45.png",
+        "assets/city-logos/city-C47.png",
+        "assets/city-logos/city-C48.png",
+        "assets/city-logos/city-C49.png",
+        "assets/city-logos/city-C50.png",
+        "assets/city-logos/city-C51.png",
+        "assets/city-logos/city-C52.png",
+        "assets/city-logos/city-C53.png",
+        "assets/city-logos/city-C54.png",
+        "assets/city-logos/city-C55.png",
+        "assets/city-logos/city-C56.png",
+        "assets/city-logos/city-C57.png",
+        "assets/city-logos/city-C59.png",
+        "assets/city-logos/city-C60.png",
+        "assets/city-logos/city-C61.png",
+        "assets/city-logos/city-C62.png",
+        "assets/city-logos/city-C63.png",
+        "assets/city-logos/city-C64.png",
+        "assets/city-logos/city-C65.png",
+        "assets/city-logos/city-C66.png",
+        "assets/city-logos/city-C67.png",
+        "assets/city-logos/city-C68.png",
+        "assets/city-logos/fallback-map-pin.svg",
+        "assets/city-logos/manifest.json"
+      ],
+      "bytes": 598519
+    },
+    "cityLogos": {
+      "source": "src/assets/city-logos",
+      "count": 66,
+      "fallback": "fallback-map-pin.svg",
+      "sha256": "9da48a350cab07efaea7d4146897b0618856f09849eaa2b3d897621b5eddb19a"
+    }
+  }
+}

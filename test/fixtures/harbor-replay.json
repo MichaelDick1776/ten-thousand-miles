@@ -1,0 +1,115 @@
+{
+  "fixture": "Q47",
+  "mapId": "QA-harbor",
+  "mapRevision": "test-1",
+  "players": [
+    "小雨",
+    "爸爸"
+  ],
+  "mode": "A",
+  "goals": [
+    "C01",
+    "stage"
+  ],
+  "deckOrder": [
+    "park",
+    "books",
+    "C01",
+    "stage",
+    "clock"
+  ],
+  "turns": [
+    {
+      "roll": [
+        "blue",
+        "yellow"
+      ],
+      "plan": [
+        "blue"
+      ],
+      "city": "park",
+      "score": 3,
+      "tickets": [
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "roll": [
+        "purple",
+        "purple"
+      ],
+      "plan": [],
+      "city": "pier",
+      "score": 0,
+      "tickets": [
+        0,
+        0,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "roll": [
+        "red",
+        "green"
+      ],
+      "plan": [
+        "red"
+      ],
+      "city": "books",
+      "score": 6,
+      "tickets": [
+        0,
+        0,
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "roll": [
+        "purple",
+        "purple"
+      ],
+      "plan": [],
+      "city": "pier",
+      "score": 0,
+      "tickets": [
+        0,
+        0,
+        0,
+        4,
+        0
+      ]
+    },
+    {
+      "roll": [
+        "blue",
+        "yellow"
+      ],
+      "plan": [
+        "blue"
+      ],
+      "city": "C01",
+      "score": 10,
+      "tickets": [
+        0,
+        0,
+        2,
+        0,
+        1
+      ]
+    }
+  ],
+  "expectedWinnerSeat": 1,
+  "expectedSlots": [
+    "stage",
+    "clock",
+    null
+  ]
+}

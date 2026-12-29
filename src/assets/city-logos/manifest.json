@@ -1,0 +1,1380 @@
+{
+  "schemaVersion": 2,
+  "designVersion": "v0.2",
+  "date": "2026-12-27",
+  "scope": "66 cities, artId city-C01..city-C67 except city-C58 (珠海，第二批自 cn64.json 删除，Logo 同步移除). C01–C64 (except C58) from project pack cn64.json; C65 台北 added by owner decision, not yet in pack; C66 香港 and C67 澳门 are in pack cn64.json (7D1). C66/C67 entries omit the draft facts block (not published); C65 entry is unchanged.",
+  "canvas": {
+    "viewBox": "0 0 96 96",
+    "background": "transparent",
+    "frame": {
+      "x": 4,
+      "y": 4,
+      "w": 88,
+      "h": 88,
+      "rx": 20,
+      "stroke": "#203E40",
+      "strokeWidth": 3
+    },
+    "safeArea": {
+      "x": 16,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "minDisplayPx": 44
+  },
+  "palette": {
+    "ink": "#203E40",
+    "accent": "#F0B43C",
+    "highlight": "#FFFCF1",
+    "river": "#3A8FC4",
+    "hues": {
+      "A": {
+        "name": "朱橙",
+        "hex": "#E06A3B"
+      },
+      "B": {
+        "name": "赭棕",
+        "hex": "#8B5A2B"
+      },
+      "C": {
+        "name": "橄榄绿",
+        "hex": "#6E8B3D"
+      },
+      "D": {
+        "name": "青瓷",
+        "hex": "#2A8A83"
+      },
+      "E": {
+        "name": "天青",
+        "hex": "#3A8FC4"
+      },
+      "F": {
+        "name": "靛青",
+        "hex": "#35497D"
+      },
+      "G": {
+        "name": "玫红",
+        "hex": "#C2457A"
+      },
+      "H": {
+        "name": "石板灰",
+        "hex": "#7D8B8F"
+      }
+    }
+  },
+  "fallback": {
+    "file": "fallback-map-pin.svg",
+    "rule": "缺失或解析失败时显示此图标与城市全名；禁止单字、首字与 ID 占位"
+  },
+  "assets": [
+    {
+      "artId": "city-C01",
+      "cityId": "C01",
+      "name": "北京",
+      "file": "city-C01.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "重檐宫殿屋顶剪影",
+        "secondary": "胡同门洞线、燕山三峰细线",
+        "theme": "古都宫殿",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "风土：四合院、胡同",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "沈阳主图为齿轮，宫殿只作小剪影"
+    },
+    {
+      "artId": "city-C02",
+      "cityId": "C02",
+      "name": "上海",
+      "file": "city-C02.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "三角形江口（两岸收窄入海）",
+        "secondary": "弄堂门框小方格",
+        "theme": "江海口岸",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "地理：长江入海口，江南水网",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "南通主图为扇形滩涂"
+    },
+    {
+      "artId": "city-C03",
+      "cityId": "C03",
+      "name": "广州",
+      "file": "city-C03.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "醒狮头",
+        "secondary": "珠江弯线",
+        "theme": "岭南醒狮",
+        "mainHue": "B",
+        "mainHex": "#8B5A2B"
+      },
+      "facts": {
+        "anchor": "风土：醒狮、骑楼",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "梧州主图为骑楼拱廊；醒狮只属于广州"
+    },
+    {
+      "artId": "city-C04",
+      "cityId": "C04",
+      "name": "深圳",
+      "file": "city-C04.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "双峰夹海湾",
+        "secondary": "三根高楼天际线、海浪小弧",
+        "theme": "山海新城",
+        "mainHue": "D",
+        "mainHex": "#2A8A83"
+      },
+      "facts": {
+        "anchor": "地理：背靠群山、面向海湾",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "乌鲁木齐双峰间用驿道虚线，无海浪"
+    },
+    {
+      "artId": "city-C05",
+      "cityId": "C05",
+      "name": "成都",
+      "file": "city-C05.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "大熊猫头",
+        "secondary": "岷江水波线",
+        "theme": "天府熊猫",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "风土：茶馆、川剧；地理：成都平原、岷江水系。熊猫为旧版卡图指定，文化表未收录，待补核验",
+        "verification": "成都有大熊猫：owner 指示（聊天 e73）不需上网核验，按事实记录；资料表未收录，来源入口待补"
+      },
+      "notConfusableWith": "全 65 城唯一熊猫；不与西宁花灯、拉萨雪峰混"
+    },
+    {
+      "artId": "city-C06",
+      "cityId": "C06",
+      "name": "重庆",
+      "file": "city-C06.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "两江汇流 Y 形与台阶",
+        "secondary": "吊桥小线",
+        "theme": "两江山城",
+        "mainHue": "B",
+        "mainHex": "#8B5A2B"
+      },
+      "facts": {
+        "anchor": "地理：长江与嘉陵江交汇，山地江峡",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "武汉主图为楼阁，重庆主图为 Y 形两江线"
+    },
+    {
+      "artId": "city-C07",
+      "cityId": "C07",
+      "name": "西安",
+      "file": "city-C07.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "城墙段（连续垛口与城门洞）",
+        "secondary": "秦岭小三角",
+        "theme": "古城墙",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "风土：城墙；地理：关中平原、秦岭、渭河",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "秦皇岛为海边山口拱门；西安有连续垛口"
+    },
+    {
+      "artId": "city-C08",
+      "cityId": "C08",
+      "name": "杭州",
+      "file": "city-C08.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "龙井茶芽",
+        "secondary": "西湖圆形湖面线",
+        "theme": "西湖茶香",
+        "mainHue": "D",
+        "mainHex": "#2A8A83"
+      },
+      "facts": {
+        "anchor": "风土：龙井茶园、西湖传说",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "大理主图为洱海月牙；杭州为单片茶芽"
+    },
+    {
+      "artId": "city-C09",
+      "cityId": "C09",
+      "name": "苏州",
+      "file": "city-C09.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "圆形月洞门",
+        "secondary": "弯曲水巷线、小拱桥",
+        "theme": "园林水巷",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "风土：园林、水巷",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "全 65 城仅苏州用圆门主图"
+    },
+    {
+      "artId": "city-C10",
+      "cityId": "C10",
+      "name": "南京",
+      "file": "city-C10.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "紫金山三峰弧",
+        "secondary": "城门拱小圆",
+        "theme": "紫金山城",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "地理：紫金山、秦淮河；风土：城墙",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "西安主图为城墙段；南京主图为山形弧"
+    },
+    {
+      "artId": "city-C11",
+      "cityId": "C11",
+      "name": "武汉",
+      "file": "city-C11.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "黄鹤楼轮廓（五层楼阁，金字匾额）",
+        "secondary": "青铜鹤雕塑与水线",
+        "theme": "江城楼阁",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "地理：长江与汉江交汇、江城渡口。黄鹤楼为旧版卡图指定；名称与外观经 owner 照片确认，文字事实未核验",
+        "verification": "黄鹤楼：资料表未收录。网络核验未完成：wuhan.gov.cn 可访问，首页未见黄鹤楼；huanghelou.com、whb.gov.cn 不可达"
+      },
+      "notConfusableWith": "南昌主图为湖面水纹，无楼阁；黄鹤楼为多层楼阁加鹤雕"
+    },
+    {
+      "artId": "city-C12",
+      "cityId": "C12",
+      "name": "长沙",
+      "file": "city-C12.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "书卷（岳麓书院意象）",
+        "secondary": "湘江弯线",
+        "theme": "书院湘江",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "风土：岳麓书院；地理：湘江穿城",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "济南主图为泉水；长沙主图为书卷"
+    },
+    {
+      "artId": "city-C13",
+      "cityId": "C13",
+      "name": "昆明",
+      "file": "city-C13.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "五瓣山茶花",
+        "secondary": "滇池湖形小椭圆",
+        "theme": "高原花城",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "地理：滇池北岸；风土：鲜花市场",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "洛阳为层叠大花牡丹，昆明为单层五瓣"
+    },
+    {
+      "artId": "city-C14",
+      "cityId": "C14",
+      "name": "拉萨",
+      "file": "city-C14.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "雪峰与日光",
+        "secondary": "青稞穗",
+        "theme": "雪域高原",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "地理：高原河谷、阳光与雪山；特产：青稞制品",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "呼和浩特无太阳；南宁铜鼓为同心圆"
+    },
+    {
+      "artId": "city-C15",
+      "cityId": "C15",
+      "name": "乌鲁木齐",
+      "file": "city-C15.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "天山双峰（带雪线）",
+        "secondary": "驿道虚线",
+        "theme": "天山驿站",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "地理：天山北麓；风土：丝路交通",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "深圳双峰间有海浪；乌鲁木齐用驿道虚线"
+    },
+    {
+      "artId": "city-C16",
+      "cityId": "C16",
+      "name": "哈尔滨",
+      "file": "city-C16.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "洋葱形穹顶",
+        "secondary": "松花江冰纹线",
+        "theme": "冰雪洋葱顶",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "风土：俄式建筑、冰雪节",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "全 65 城仅哈尔滨用洋葱穹顶"
+    },
+    {
+      "artId": "city-C17",
+      "cityId": "C17",
+      "name": "沈阳",
+      "file": "city-C17.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "齿轮（工业遗产）",
+        "secondary": "宫殿屋脊小剪影、辽河弯线",
+        "theme": "工业辽河",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "风土：工业遗产、故宫建筑",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "北京主图为宫殿屋顶，无齿轮"
+    },
+    {
+      "artId": "city-C18",
+      "cityId": "C18",
+      "name": "大连",
+      "file": "city-C18.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "海岸灯塔",
+        "secondary": "海湾弧线",
+        "theme": "海岸灯塔",
+        "mainHue": "D",
+        "mainHex": "#2A8A83"
+      },
+      "facts": {
+        "anchor": "风土：海港城市；地理：三面临海、多山地海岸",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "青岛主图为红瓦屋顶"
+    },
+    {
+      "artId": "city-C19",
+      "cityId": "C19",
+      "name": "青岛",
+      "file": "city-C19.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "红瓦屋顶三角",
+        "secondary": "海浪",
+        "theme": "红瓦海湾",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "风土：红瓦街区、近代建筑；地理：山东半岛南岸",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "大连主图为灯塔；青岛为三角屋顶"
+    },
+    {
+      "artId": "city-C20",
+      "cityId": "C20",
+      "name": "厦门",
+      "file": "city-C20.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "鹭鸟",
+        "secondary": "鼓浪屿小岛圆",
+        "theme": "鹭岛海风",
+        "mainHue": "D",
+        "mainHex": "#2A8A83"
+      },
+      "facts": {
+        "anchor": "地理：厦门岛与海湾；风土：鼓浪屿建筑",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "台州主图为岛屿；厦门主图为鸟"
+    },
+    {
+      "artId": "city-C21",
+      "cityId": "C21",
+      "name": "福州",
+      "file": "city-C21.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "榕树冠",
+        "secondary": "闽江弯线",
+        "theme": "榕城古厝",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "城市别称“榕城”（儿童介绍）；地理：闽江下游",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "南宁主图为铜鼓；柳州主图为柳叶"
+    },
+    {
+      "artId": "city-C22",
+      "cityId": "C22",
+      "name": "南昌",
+      "file": "city-C22.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "湖面三层水纹",
+        "secondary": "赣江线、小帆船",
+        "theme": "湖上水乡",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "地理：赣江穿城、鄱阳湖平原西南侧",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "武汉主图为楼阁；南昌只用水纹"
+    },
+    {
+      "artId": "city-C23",
+      "cityId": "C23",
+      "name": "济南",
+      "file": "city-C23.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "三股泉涌",
+        "secondary": "小清河线",
+        "theme": "泉城水脉",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "风土：泉水城市、曲水流觞；地理：泉水汇入小清河",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "长沙主图为书卷；济南主图为泉"
+    },
+    {
+      "artId": "city-C24",
+      "cityId": "C24",
+      "name": "郑州",
+      "file": "city-C24.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "黄河 S 弯",
+        "secondary": "嵩山小三角",
+        "theme": "黄河古都",
+        "mainHue": "B",
+        "mainHex": "#8B5A2B"
+      },
+      "facts": {
+        "anchor": "地理：黄河南岸、嵩山丘陵交界",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "洛阳主图为牡丹；郑州主图为河弯"
+    },
+    {
+      "artId": "city-C25",
+      "cityId": "C25",
+      "name": "太原",
+      "file": "city-C25.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "晋商票号铜钱",
+        "secondary": "汾河线",
+        "theme": "晋商铜钱",
+        "mainHue": "B",
+        "mainHex": "#8B5A2B"
+      },
+      "facts": {
+        "anchor": "风土：晋商票号；地理：汾河谷地",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "广州主图为醒狮；太原为方孔铜钱"
+    },
+    {
+      "artId": "city-C26",
+      "cityId": "C26",
+      "name": "贵阳",
+      "file": "city-C26.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "喀斯特圆顶峰丛",
+        "secondary": "溪流小线",
+        "theme": "喀斯特山城",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "地理：喀斯特地貌、山地峡谷",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "桂林主图为尖峰林倒影"
+    },
+    {
+      "artId": "city-C27",
+      "cityId": "C27",
+      "name": "海口",
+      "file": "city-C27.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "椰子树",
+        "secondary": "南渡江线",
+        "theme": "椰风骑楼",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "地理：南渡江入海口；风土：骑楼老街、热带节庆",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "三亚主图为海角礁拱，无树"
+    },
+    {
+      "artId": "city-C28",
+      "cityId": "C28",
+      "name": "三亚",
+      "file": "city-C28.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "海角礁石拱",
+        "secondary": "珊瑚枝",
+        "theme": "海角礁岸",
+        "mainHue": "D",
+        "mainHex": "#2A8A83"
+      },
+      "facts": {
+        "anchor": "地理：海南岛最南端；风土：珊瑚礁海岸",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "海口主图为椰子树"
+    },
+    {
+      "artId": "city-C29",
+      "cityId": "C29",
+      "name": "宁波",
+      "file": "city-C29.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "稻穗",
+        "secondary": "甬江入海线",
+        "theme": "稻作港口",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "风土：河姆渡文化；地理：甬江入海口",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "齐齐哈尔主图为芦苇穗"
+    },
+    {
+      "artId": "city-C30",
+      "cityId": "C30",
+      "name": "桂林",
+      "file": "city-C30.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "尖峰林与倒影",
+        "secondary": "漓江线",
+        "theme": "峰林漓江",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "地理：漓江穿过喀斯特峰林",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "黄山主图为花岗岩峰加云海；贵阳为圆顶峰丛"
+    },
+    {
+      "artId": "city-C31",
+      "cityId": "C31",
+      "name": "喀什",
+      "file": "city-C31.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "绿洲圆与沙丘弧",
+        "secondary": "石榴果",
+        "theme": "绿洲丝路",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "地理：绿洲与荒漠相邻、高原通道；特产：石榴",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "张掖主图为丹霞条纹"
+    },
+    {
+      "artId": "city-C32",
+      "cityId": "C32",
+      "name": "呼和浩特",
+      "file": "city-C32.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "阴山连绵山脊",
+        "secondary": "草原草线",
+        "theme": "草原阴山",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "地理：阴山南麓、土默川平原；风土：草原城市生活",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "拉萨主图为雪峰加日光；呼和浩特无太阳"
+    },
+    {
+      "artId": "city-C33",
+      "cityId": "C33",
+      "name": "天津",
+      "file": "city-C33.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "开启桥（海河）",
+        "secondary": "码头小线",
+        "theme": "海河开启桥",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "地理：海河汇入渤海；风土：海河码头",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "上海主图为江口三角；天津为开启桥"
+    },
+    {
+      "artId": "city-C34",
+      "cityId": "C34",
+      "name": "石家庄",
+      "file": "city-C34.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "铁路轨道透视线",
+        "secondary": "太行山小线",
+        "theme": "太行铁路",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "地理：太行山东麓、华北平原西缘；介绍中的铁路与山口",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "齐齐哈尔主图为芦苇穗"
+    },
+    {
+      "artId": "city-C35",
+      "cityId": "C35",
+      "name": "秦皇岛",
+      "file": "city-C35.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "海边山口拱门",
+        "secondary": "海浪",
+        "theme": "山海关隘",
+        "mainHue": "D",
+        "mainHex": "#2A8A83"
+      },
+      "facts": {
+        "anchor": "地理：燕山南麓、渤海北岸；风土：长城关隘",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "西安主图为城墙段，秦皇岛无垛口"
+    },
+    {
+      "artId": "city-C36",
+      "cityId": "C36",
+      "name": "大同",
+      "file": "city-C36.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "方格石窟龛阵列（抽象几何）",
+        "secondary": "桑干河线",
+        "theme": "石窟古道",
+        "mainHue": "B",
+        "mainHex": "#8B5A2B"
+      },
+      "facts": {
+        "anchor": "风土：云冈石窟、北魏历史；需文化机构复核",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "不用拱形；秦皇岛为拱门"
+    },
+    {
+      "artId": "city-C37",
+      "cityId": "C37",
+      "name": "洛阳",
+      "file": "city-C37.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "层叠牡丹",
+        "secondary": "洛河线、龙门双峰",
+        "theme": "牡丹古都",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "风土：牡丹文化、龙门石窟",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "昆明为单层五瓣山茶花"
+    },
+    {
+      "artId": "city-C38",
+      "cityId": "C38",
+      "name": "合肥",
+      "file": "city-C38.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "江淮分水岭 V 形",
+        "secondary": "巢湖小圆",
+        "theme": "江淮分水",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "地理：江淮分水岭南侧、巢湖水系附近",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "黄山主图为峰与云海；合肥为 V 形分水"
+    },
+    {
+      "artId": "city-C39",
+      "cityId": "C39",
+      "name": "黄山",
+      "file": "city-C39.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "花岗岩峰与云海带",
+        "secondary": "新安江线",
+        "theme": "云海峰林",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "地理：黄山花岗岩峰林、云海、新安江水系",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "桂林为尖峰林倒影；黄山峰顶带云海"
+    },
+    {
+      "artId": "city-C40",
+      "cityId": "C40",
+      "name": "南通",
+      "file": "city-C40.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "滩涂扇形",
+        "secondary": "蓝印花布小格纹",
+        "theme": "江海滩涂",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "地理：长江入海口北岸、滨海滩涂",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "上海主图为三角江口；南通为扇形"
+    },
+    {
+      "artId": "city-C41",
+      "cityId": "C41",
+      "name": "温州",
+      "file": "city-C41.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "瓯柑",
+        "secondary": "瓯江弯线",
+        "theme": "瓯柑海湾",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "特产：瓯柑；地理：瓯江入海口、山地逼近海湾",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "全 65 城仅温州以柑橘为主图；赣州脐橙只作辅助"
+    },
+    {
+      "artId": "city-C42",
+      "cityId": "C42",
+      "name": "金华",
+      "file": "city-C42.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "盆地圈与商路箭头",
+        "secondary": "小山环",
+        "theme": "盆地商路",
+        "mainHue": "B",
+        "mainHex": "#8B5A2B"
+      },
+      "facts": {
+        "anchor": "地理：金衢盆地东段；风土：义乌商贸",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "台北（示例）为山环加河；金华为圈加箭头"
+    },
+    {
+      "artId": "city-C43",
+      "cityId": "C43",
+      "name": "台州",
+      "file": "city-C43.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "三岛",
+        "secondary": "椒江线",
+        "theme": "海岛椒江",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "地理：椒江入海，海岛与丘陵相邻",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "厦门主图为鸟；台州为三岛"
+    },
+    {
+      "artId": "city-C44",
+      "cityId": "C44",
+      "name": "南宁",
+      "file": "city-C44.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "铜鼓（同心圆与光芒）",
+        "secondary": "邕江弯线",
+        "theme": "铜鼓歌圩",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "风土：铜鼓文化、壮族歌圩、绿城园林",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "拉萨主图为雪峰；南宁为同心圆"
+    },
+    {
+      "artId": "city-C45",
+      "cityId": "C45",
+      "name": "柳州",
+      "file": "city-C45.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "柳叶",
+        "secondary": "峰丛小线",
+        "theme": "柳叶峰丛",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "地理：柳江穿城、喀斯特峰丛与河谷",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "福州主图为榕树冠"
+    },
+    {
+      "artId": "city-C47",
+      "cityId": "C47",
+      "name": "西宁",
+      "file": "city-C47.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "六角花灯",
+        "secondary": "湟水弯线",
+        "theme": "花灯高原",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "风土：夏季花灯；地理：湟水河谷",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "济南主图为泉水"
+    },
+    {
+      "artId": "city-C48",
+      "cityId": "C48",
+      "name": "银川",
+      "file": "city-C48.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "枸杞果簇",
+        "secondary": "贺兰山小线",
+        "theme": "枸杞绿洲",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "特产：枸杞；地理：贺兰山东麓、黄河灌溉",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "成都为熊猫；银川为果簇"
+    },
+    {
+      "artId": "city-C49",
+      "cityId": "C49",
+      "name": "兰州",
+      "file": "city-C49.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "黄河水车",
+        "secondary": "河谷线",
+        "theme": "黄河水车",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "风土：黄河水车、丝路驿站、牛肉面文化",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "银川主图为枸杞；兰州为水车"
+    },
+    {
+      "artId": "city-C50",
+      "cityId": "C50",
+      "name": "张掖",
+      "file": "city-C50.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "丹霞条纹",
+        "secondary": "祁连雪线",
+        "theme": "丹霞绿洲",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "地理：丹霞地貌、祁连山北麓",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "喀什主图为绿洲圆；张掖为条纹"
+    },
+    {
+      "artId": "city-C51",
+      "cityId": "C51",
+      "name": "酒泉",
+      "file": "city-C51.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "夜光杯",
+        "secondary": "戈壁地平线、星点",
+        "theme": "夜光戈壁",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "特产：夜光杯；风土：航天文化",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "绵阳主图为原子轨道"
+    },
+    {
+      "artId": "city-C52",
+      "cityId": "C52",
+      "name": "伊宁",
+      "file": "city-C52.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "苹果",
+        "secondary": "伊犁河线",
+        "theme": "苹果河谷",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "特产：伊犁苹果；地理：伊犁河谷",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "银川主图为枸杞"
+    },
+    {
+      "artId": "city-C53",
+      "cityId": "C53",
+      "name": "绵阳",
+      "file": "city-C53.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "原子轨道（三椭圆）",
+        "secondary": "涪江线",
+        "theme": "科技轨道",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "风土：科技城；地理：涪江上游",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "酒泉主图为夜光杯"
+    },
+    {
+      "artId": "city-C54",
+      "cityId": "C54",
+      "name": "攀枝花",
+      "file": "city-C54.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "峡谷拱桥",
+        "secondary": "芒果果实",
+        "theme": "峡谷大桥",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "地理：金沙江河谷；风土：钢铁工业",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "天津主图为开启桥"
+    },
+    {
+      "artId": "city-C55",
+      "cityId": "C55",
+      "name": "大理",
+      "file": "city-C55.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "洱海月牙",
+        "secondary": "苍山小三峰",
+        "theme": "洱海月牙",
+        "mainHue": "D",
+        "mainHex": "#2A8A83"
+      },
+      "facts": {
+        "anchor": "地理：苍山与洱海之间；风土：白族三道茶",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "杭州主图为茶芽"
+    },
+    {
+      "artId": "city-C56",
+      "cityId": "C56",
+      "name": "景洪",
+      "file": "city-C56.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "菠萝蜜",
+        "secondary": "澜沧江弯线",
+        "theme": "雨林菠萝蜜",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "facts": {
+        "anchor": "特产：菠萝蜜；地理：澜沧江下游、热带山地",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "海口主图为椰子树"
+    },
+    {
+      "artId": "city-C57",
+      "cityId": "C57",
+      "name": "遵义",
+      "file": "city-C57.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "竹节",
+        "secondary": "赤水河线",
+        "theme": "赤水竹节",
+        "mainHue": "B",
+        "mainHex": "#8B5A2B"
+      },
+      "facts": {
+        "anchor": "风土：赤水竹文化；特产：赤水竹笋",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "成都为熊猫；遵义以竹节为主图"
+    },
+    {
+      "artId": "city-C59",
+      "cityId": "C59",
+      "name": "汕头",
+      "file": "city-C59.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "工夫茶壶",
+        "secondary": "韩江线",
+        "theme": "工夫茶壶",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "风土：工夫茶、潮州音乐；地理：韩江三角洲",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "杭州主图为茶芽；汕头为茶壶"
+    },
+    {
+      "artId": "city-C60",
+      "cityId": "C60",
+      "name": "泉州",
+      "file": "city-C60.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "桅杆帆船",
+        "secondary": "码头线",
+        "theme": "海丝帆船",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "风土：海丝遗产；地理：晋江下游与海湾相接",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "上海为江口三角；泉州为帆船"
+    },
+    {
+      "artId": "city-C61",
+      "cityId": "C61",
+      "name": "赣州",
+      "file": "city-C61.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "南岭山路弯道",
+        "secondary": "脐橙小圆",
+        "theme": "南岭山路",
+        "mainHue": "A",
+        "mainHex": "#E06A3B"
+      },
+      "facts": {
+        "anchor": "地理：南岭北麓、山地盆地相间；风土：客家围屋",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "遵义为竹节；赣州为弯道"
+    },
+    {
+      "artId": "city-C62",
+      "cityId": "C62",
+      "name": "梧州",
+      "file": "city-C62.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "骑楼拱廊",
+        "secondary": "西江线",
+        "theme": "骑楼西江",
+        "mainHue": "G",
+        "mainHex": "#C2457A"
+      },
+      "facts": {
+        "anchor": "风土：骑楼城、西江航运；地理：西江与桂江汇合",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "广州主图为醒狮"
+    },
+    {
+      "artId": "city-C63",
+      "cityId": "C63",
+      "name": "齐齐哈尔",
+      "file": "city-C63.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "芦苇穗（湿地）",
+        "secondary": "嫩江线",
+        "theme": "湿地芦苇",
+        "mainHue": "H",
+        "mainHex": "#7D8B8F"
+      },
+      "facts": {
+        "anchor": "地理：扎龙湿地、嫩江中游、松嫩平原",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "宁波主图为稻穗"
+    },
+    {
+      "artId": "city-C64",
+      "cityId": "C64",
+      "name": "延吉",
+      "file": "city-C64.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "火山锥与天池圆",
+        "secondary": "图们江线",
+        "theme": "火山天池",
+        "mainHue": "E",
+        "mainHex": "#3A8FC4"
+      },
+      "facts": {
+        "anchor": "地理：长白山北麓、图们江流域",
+        "verification": "entry-level source in content plan; not yet opened"
+      },
+      "notConfusableWith": "黄山为花岗岩峰加云海；延吉为火山锥"
+    },
+    {
+      "artId": "city-C65",
+      "cityId": "C65",
+      "name": "台北",
+      "file": "city-C65.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "盆地山环加淡水河弯线",
+        "secondary": "夜市灯串",
+        "theme": "盆地夜市",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "facts": {
+        "anchor": "地理：台北盆地，四周山环，淡水河流经城区（待核验）",
+        "verification": "台北：资料表未收录，草稿待核验（owner 已决定新增）"
+      },
+      "notConfusableWith": "金华为盆地圈加商路箭头；台北为山环加河弯，夜市灯串只在台北"
+    },
+    {
+      "artId": "city-C66",
+      "cityId": "C66",
+      "name": "香港",
+      "file": "city-C66.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "双层电车（叮叮车）剪影，车下有轨道",
+        "secondary": "维多利亚港两岸水线",
+        "theme": "港城电车",
+        "mainHue": "C",
+        "mainHex": "#6E8B3D"
+      },
+      "notConfusableWith": "深圳主图为双峰夹海湾加高楼天际线；香港为双层电车，无峰、无高楼"
+    },
+    {
+      "artId": "city-C67",
+      "cityId": "C67",
+      "name": "澳门",
+      "file": "city-C67.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "带观景球体的细塔（澳门旅游塔轮廓意象）",
+        "secondary": "南湾水纹",
+        "theme": "海湾细塔",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "notConfusableWith": "大连主图为海岸灯塔；澳门为带观景球体的细塔，无灯室、无海岸线"
+    },
+    {
+      "artId": "city-C68",
+      "cityId": "C68",
+      "name": "长春",
+      "file": "city-C68.png",
+      "viewBox": "0 0 96 96",
+      "status": "sketch",
+      "creative": {
+        "mainMotif": "长影旧址式老楼加高铁与红色老式轿车（汽车与电影之城意象）",
+        "secondary": "净月潭湖面与雪松",
+        "theme": "冰雪汽车城",
+        "mainHue": "F",
+        "mainHex": "#35497D"
+      },
+      "notConfusableWith": "沈阳主图为故宫式宫殿；长春为带高铁与红色老式轿车的老楼，无宫殿飞檐主体"
+    }
+  ]
+}

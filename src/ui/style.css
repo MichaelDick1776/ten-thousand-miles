@@ -1,0 +1,370 @@
+/* MyFirstJourney v1.2 — 界面样式（对照 V8 画稿：M 1440×900 / H 1180×820 / P 768×1024） */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#164F46;color:#203E40;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #FFB535;outline-offset:2px}
+input,textarea{-webkit-user-select:text;user-select:text;font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ── 舞台：固定画布 + 等比缩放 ── */
+.stage-wrap{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:#143F3E;overflow:hidden}
+.stage{position:relative;flex:none;background:#FFFCF1;overflow:hidden;transform-origin:center center;
+  box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.stage[data-device="M"]{width:1440px;height:900px}
+.stage[data-device="H"]{width:1180px;height:820px}
+.stage[data-device="P"]{width:768px;height:1024px}
+
+/* ── 开局设置 ── */
+.setup{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;background:#1B4545;color:#FFFCF1;overflow:auto;padding:18px 24px;gap:10px}
+.setup-top{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:750;color:#FFDA84}
+.setup-top .ver{font-size:13px;font-weight:500;color:#DBEBDB}
+.setup-body{flex:1;display:flex;align-items:flex-start;justify-content:center;gap:18px;min-height:0}
+.setup-card{width:580px;max-width:100%;background:#FFFCF1;color:#203E40;border-radius:26px;padding:26px 42px 24px;box-shadow:0 16px 40px rgba(0,0,0,.3);flex:none}
+.setup-card h1{font-size:32px;font-weight:850;text-align:center;color:#164F46;letter-spacing:2px}
+.setup-sub{text-align:center;color:#526C65;font-size:15px;margin:4px 0 16px}
+.setup-row-label{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px;font-size:18px;font-weight:750}
+.setup-row-label small{font-size:14px;font-weight:500;color:#526C65}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:48px;border-radius:13px;background:#EEEBD9;font-size:17px;font-weight:700;text-align:center;color:#203E40}
+.seg button.on{background:#164F46;color:#fff}
+.name-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.name-inputs.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.name-inputs.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.name-field{display:flex;align-items:center;gap:6px;min-width:0;background:#F4F2E4;border-radius:12px;padding:4px 8px;height:50px}
+.name-field .seat-badge{width:28px;height:28px;font-size:14px}
+.name-field input{flex:1;min-width:0;border:0;background:transparent;font-size:17px;font-weight:650;outline:none;height:38px}
+.name-field input:focus{box-shadow:inset 0 -2px 0 #164F46}
+.mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode-card{border-radius:15px;padding:12px 14px;text-align:left;background:#F0EFDF;border:2px solid transparent;min-height:76px}
+.mode-card.on{background:#E4F2DC;border-color:#164F46}
+.mode-card b{display:block;font-size:18px;font-weight:750}
+.mode-card small{display:block;font-size:13px;color:#526C65;margin-top:2px}
+.btn-start{width:100%;height:60px;border-radius:13px;background:#164F46;color:#fff;font-size:21px;font-weight:750;text-align:center;margin-top:18px}
+.btn-start:disabled{background:#C9C7B1;color:#6D7B73}
+.resume-box{background:#FFF1C9;border-radius:14px;padding:12px 14px;margin:6px 0 8px;font-size:14px;color:#5A4416}
+.resume-box b{display:block;font-size:16px;color:#203E40;margin-bottom:2px}
+.resume-box .resume-btns{display:flex;gap:8px;margin-top:10px}
+.resume-box .resume-btns button{flex:1;height:44px;border-radius:12px;background:#164F46;color:#fff;font-weight:750;text-align:center}
+.resume-box .resume-btns button.secondary{background:#FFFCF1;color:#203E40;box-shadow:inset 0 0 0 1px #D8D2B8}
+.notice{font-size:13px;border-radius:10px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;line-height:1.45;text-align:left}
+.notice.error{background:#FFE3DA;color:#8E2D16}
+.notice.info{background:#E4F2DC;color:#1E4D36}
+.notice.warn{background:#FFF1C9;color:#6A4B12}
+.setup-foot{font-size:12.5px;color:#CDE3DA;text-align:center;line-height:1.6}
+.setup-foot b{color:#FFDA84;font-weight:650}
+
+/* ── 游戏主界面 ── */
+.game{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;background:#FFFCF1}
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.dock{width:348px;flex:none;background:#FFFCF1;border-left:1px solid #EBE6D2;display:flex;flex-direction:column;padding:12px 18px 10px;gap:7px;overflow:hidden}
+.dock>*{flex-shrink:0}
+.dock>.planner{flex:1 1 0;min-height:0}
+.stage[data-device="H"] .dock{width:330px;padding:12px 16px 10px;gap:6px}
+
+/* 悬赏栏 */
+.offers{background:#1B4545;color:#FFDA84;padding:8px 16px 10px;flex:none}
+.offers-head{display:flex;justify-content:space-between;align-items:center;height:24px;font-size:16px;font-weight:800;color:#FFDA84}
+.offers-head small{font-size:13px;font-weight:500;color:#DBEBDB}
+.offer-row{display:flex;gap:8px;margin-top:6px}
+.offer{flex:1;min-width:0;display:flex;align-items:center;border-radius:13px;padding:5px 8px;position:relative;overflow:hidden;text-align:left;color:#203E40;border:3px solid transparent}
+.offer-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.offer:not(.empty)::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(255,250,235,.94) 0%,rgba(255,250,235,.78) 45%,rgba(255,250,235,.12) 100%)}
+.offer-info,.offer-pts,.offer-flags{position:relative;z-index:2}
+.stage[data-device="M"] .offers{height:132px}
+.stage[data-device="M"] .offer{height:82px}
+.stage[data-device="H"] .offers{height:120px}
+.stage[data-device="H"] .offer{height:70px}
+.stage[data-device="P"] .offers{height:120px;padding:8px 12px}
+.stage[data-device="P"] .offer{height:68px}
+.offer[data-slot="0"]{background:#FFDAAB}
+.offer[data-slot="1"]{background:#BAE3B6}
+.offer[data-slot="2"]{background:#C1E3EF}
+.offer.focus{border-color:#FFDE85;box-shadow:0 0 0 2px #FFB535}
+.offer.empty{background:#2C655D;color:#F6EFD6;justify-content:center;font-size:19px;font-weight:800;letter-spacing:2px;text-align:center}
+.offer-info{flex:1;min-width:0}
+.offer-name{font-size:23px;font-weight:800;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage[data-device="H"] .offer-name,.stage[data-device="P"] .offer-name{font-size:19px}
+.offer-sub{font-size:12px;font-weight:600;color:#3D5A55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.offer-pts{font-size:24px;font-weight:850;margin-left:6px;white-space:nowrap}
+.stage[data-device="H"] .offer-pts,.stage[data-device="P"] .offer-pts{font-size:20px}
+.offer-flags{position:absolute;right:6px;top:4px;display:flex;gap:3px}
+.mini-flag{width:16px;height:16px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #fff}
+
+/* 地图 */
+.map-area{position:relative;flex:1;min-height:0;background:#EFE8CC;overflow:hidden}
+.map-svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.map-svg.dragging{cursor:grabbing}
+.map-caption{position:absolute;left:16px;bottom:10px;height:42px;display:flex;align-items:center;padding:0 14px;border-radius:13px;background:rgba(255,253,240,.93);font-size:14px;font-weight:750;color:#203E40;pointer-events:none;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-tools{position:absolute;right:20px;bottom:10px;display:flex;gap:5px}
+.map-tools button{width:46px;height:44px;border-radius:13px;background:#FFFCF1;font-size:22px;font-weight:750;color:#203E40;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.map-banner{position:absolute;left:16px;top:14px;background:#203E40;color:#FFDE85;border-radius:17px;padding:9px 18px;font-size:19px;font-weight:800;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.map-fab{position:absolute;left:16px;top:14px;max-width:320px;font-size:12.5px;background:rgba(255,252,241,.95);border-radius:12px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.map-fab summary{font-weight:800;color:#164F46;cursor:pointer}
+.map-locate-note{position:absolute;right:20px;top:14px;background:rgba(255,252,241,.93);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:#164F46;pointer-events:none}
+.map-notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);border-radius:12px;padding:8px 14px;font-size:13.5px;font-weight:650;max-width:70%;z-index:8;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.map-notice.info{background:#E4F2DC;color:#1E4D36}
+.map-notice.warn{background:#FFF1C9;color:#6A4B12}
+.map-notice.error{background:#FFE3DA;color:#8E2D16}
+
+/* 玩家栏（2/3/4 人自适应：等分一行 + 文本省略，不溢出右缘/下缘；触控目标 >= 44 CSS px） */
+.players{background:#E8E7D7;padding:8px 13px 10px;flex:none;overflow:hidden}
+.players-head{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:800;margin-bottom:6px;white-space:nowrap}
+.players-head small{font-size:12.5px;font-weight:500;color:#526C65}
+.seat-row{display:flex;gap:8px;flex-wrap:nowrap;width:100%;min-width:0}
+.stage[data-device="M"] .players{height:104px}
+.stage[data-device="H"] .players{height:100px}
+.stage[data-device="P"] .players{height:100px;padding:6px 10px}
+.seat-card{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px;background:#FFFCF1;border-radius:12px;padding:5px 8px;height:60px;min-height:48px;border:2px solid transparent;overflow:hidden}
+.stage[data-device="P"] .seat-card{height:54px;min-height:48px;padding:4px 6px;gap:5px}
+.seat-card.active{background:#FFF0DE;border-color:#FFD28A}
+.seat-card.located{border-color:#164F46}
+.seat-badge{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none}
+.stage[data-device="P"] .seat-badge{width:24px;height:24px;font-size:13px}
+.seat-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;overflow:hidden}
+.seat-name{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.seat-name em{font-style:normal;font-weight:600;font-size:11.5px;color:#526C65;margin-left:3px}
+.seat-where{display:block;font-size:12.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#203E40;line-height:1.2}
+.seat-meta{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;line-height:1.1}
+.seat-pts{font-size:15px;font-weight:800;white-space:nowrap}
+.seat-pts small{font-size:11px;font-weight:600}
+.seat-tickets{font-size:11px;font-weight:650;color:#526C65;white-space:nowrap}
+/* 4 人：更紧凑的内边距与字号；H 档 200px 卡宽、P 档 181px 卡宽也不溢出 */
+.players[data-count="4"] .seat-row{gap:6px}
+.players[data-count="4"] .seat-card{padding:4px 6px;gap:5px}
+.players[data-count="4"] .seat-badge{width:26px;height:26px;font-size:14px}
+.players[data-count="4"] .seat-name{font-size:13.5px}
+.players[data-count="4"] .seat-name em{font-size:11px}
+.players[data-count="4"] .seat-where{font-size:12px}
+.players[data-count="4"] .seat-pts{font-size:14px}
+.players[data-count="3"] .seat-card{padding:5px 7px}
+.stage[data-device="P"] .players[data-count="4"] .seat-badge{width:22px;height:22px;font-size:12px}
+.stage[data-device="P"] .seat-name{font-size:13px}
+.stage[data-device="P"] .seat-where{font-size:11.5px}
+.stage[data-device="P"] .seat-pts{font-size:13.5px}
+.stage[data-device="P"] .seat-tickets{font-size:10.5px}
+
+/* 回合区 */
+.dock-head{display:flex;align-items:center;gap:8px;min-height:34px}
+.dock-head .dock-title{min-width:0}
+.dock-head .seat-badge{width:30px;height:30px;font-size:17px}
+.dock-title{font-size:20px;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-city{font-size:15px;font-weight:650;color:#164F46;white-space:nowrap}
+.goal-row{background:#EEEBD9;border-radius:13px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:750;color:#203E40;text-align:center;padding:4px 8px}
+button.goal-row.secret{color:#164F46;font-weight:750}
+.goal-row.hidden{color:#526C65;font-weight:600;font-size:14px}
+.round-gain{display:flex;align-items:center;gap:6px;font-size:15.5px;font-weight:700;min-height:40px}
+.dice-row{margin-left:auto;display:flex;gap:6px}
+.die{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
+.die.empty{background:#F1F1E4;color:#526C65;border:2px dashed #C9C7B1}
+.die.red{background:#C44D41;color:#fff}.die.blue{background:#246BA9;color:#fff}.die.yellow{background:#F5C13E;color:#513615}
+.die.purple{background:#794B96;color:#fff}.die.green{background:#208263;color:#fff}.die.go{background:#FFE8A9;color:#164F46;font-size:15px;border:2px solid #E6B94A}
+.wallet-head{display:flex;justify-content:space-between;align-items:baseline}
+.wallet-title{font-size:19px;font-weight:800}
+.wallet-count{font-size:14px;font-weight:600;color:#526C65}
+.wallet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.ticket{height:58px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:750;line-height:1.15;color:#fff}
+.ticket .t-name{font-size:14px}
+.ticket .t-count{font-size:19px;font-weight:800}
+.ticket[data-color="red"]{background:#C44D41}.ticket[data-color="blue"]{background:#246BA9}.ticket[data-color="purple"]{background:#794B96}.ticket[data-color="green"]{background:#208263}
+.ticket[data-color="yellow"]{background:#F5C13E;color:#513615}
+.ticket.zero,.ticket:disabled{background:#E4E4D9;color:#656F65}
+.ticket.armed{box-shadow:0 0 0 3px #FFB535}
+.planner{flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.planner-top{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#203E40}
+.planner-top small{color:#526C65;font-weight:600}
+.chips{display:flex;gap:6px;min-height:34px;overflow:hidden}
+.chip{min-width:56px;height:34px;border-radius:12px;color:#fff;font-weight:750;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0 8px;flex:none;white-space:nowrap}
+.chip[data-color="yellow"]{color:#513615}
+.route-text{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#203E40}
+.route-sub{font-size:12.5px;color:#526C65;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tip{background:#FFF1C9;border-radius:12px;padding:7px 10px;font-size:13.5px;font-weight:650;color:#70531D;min-height:40px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.35}
+.tip.bad{color:#BA432B;background:#FFE7DC}
+.tip.good{color:#164F46}
+.tip.plain{color:#70531D}
+.actions{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+.btn-ghost{flex:1;height:46px;border-radius:12px;background:#E6EDE2;font-weight:750;font-size:15px;color:#203E40;text-align:center}
+.btn-ghost.warn{background:#FFE8A9}
+.btn-ghost:disabled{color:#77857D}
+.btn-primary{width:100%;height:50px;border-radius:13px;background:#164F46;color:#fff;font-weight:750;font-size:20px;text-align:center}
+.btn-primary:disabled{background:#DDE2D6;color:#526C65}
+.btn-link{height:30px;font-size:15px;font-weight:650;color:#526C65;text-align:center}
+.btn-link:disabled{color:#9AA69E}
+
+/* 竖屏 P：下部回合区 288（5 行轨道容纳 8 个直接子项：标题 / 终点+骰面 / 票夹 / 规划 / 操作+主次按钮） */
+.stage[data-device="P"] .game{flex-direction:column}
+.stage[data-device="P"] .dock{width:100%;height:288px;border-left:0;border-top:1px solid #EBE6D2;padding:6px 14px 7px;gap:4px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:6px;align-items:center;overflow:hidden}
+.stage[data-device="P"] .dock>*{flex-shrink:0}
+.stage[data-device="P"] .dock-head{grid-column:1 / 4;grid-row:1;min-height:44px}
+.stage[data-device="P"] .dock-title{font-size:18px}
+.stage[data-device="P"] .goal-row{grid-column:1 / 2;grid-row:2;min-height:32px;font-size:14px;border-radius:10px;justify-content:flex-start;padding:2px 8px}
+.stage[data-device="P"] .round-gain{grid-column:2 / 4;grid-row:2;justify-self:end;min-height:38px;font-size:14px}
+.stage[data-device="P"] .die{width:32px;height:32px;font-size:15px;border-radius:9px}
+.stage[data-device="P"] .wallet{grid-column:1 / 4;grid-row:3}
+.stage[data-device="P"] .wallet-head{display:none}
+.stage[data-device="P"] .wallet-grid{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:0}
+.stage[data-device="P"] .ticket{height:48px;border-radius:11px}
+.stage[data-device="P"] .ticket .t-name{font-size:13px}
+.stage[data-device="P"] .ticket .t-count{font-size:16px}
+.stage[data-device="P"] .planner{grid-column:1 / 4;grid-row:4;align-self:stretch;flex:none;min-height:0;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:3px 10px;overflow:hidden}
+.stage[data-device="P"] .planner-top{font-size:13px;gap:8px;flex:none}
+.stage[data-device="P"] .chips{min-height:28px;flex:none;max-width:100%}
+.stage[data-device="P"] .chip{height:28px;font-size:13px;min-width:44px;padding:0 6px}
+.stage[data-device="P"] .route-text{font-size:14px;flex:0 1 auto;min-width:0}
+.stage[data-device="P"] .route-sub{display:none}
+.stage[data-device="P"] .tip{flex:1 1 100%;min-height:28px;padding:3px 8px;font-size:12.5px}
+.stage[data-device="P"] .actions{grid-column:1 / 2;grid-row:5;justify-self:start;margin-top:0;padding-top:0;gap:6px}
+.stage[data-device="P"] .btn-ghost{height:44px;font-size:14px;flex:none;width:72px}
+.stage[data-device="P"] .btn-primary{grid-column:2 / 3;grid-row:5;width:auto;min-width:150px;height:44px;font-size:18px;padding:0 22px}
+.stage[data-device="P"] .btn-link,.stage[data-device="P"] .dock-foot{grid-column:3 / 4;grid-row:5;height:44px;font-size:14px;padding:0 8px;justify-self:end}
+.stage[data-device="P"] .dock-foot{display:flex;align-items:center}
+
+/* 模态层 */
+.modal-layer{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(16,46,45,.82);z-index:20;padding:20px}
+.dialog{background:#FFFCF1;border-radius:26px;padding:26px 34px 24px;min-width:420px;max-width:600px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4);color:#203E40}
+.dialog .dlg-badge{width:54px;height:54px;border-radius:50%;color:#fff;font-weight:800;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.dialog h2{font-size:30px;font-weight:800;color:#164F46;margin-bottom:6px}
+.dialog h2.big{font-size:34px}
+.dialog .dlg-sub{font-size:17px;color:#526C65;margin-bottom:10px}
+.dialog .dlg-line{font-size:18px;font-weight:650;margin:6px 0}
+.dialog .dlg-total{font-size:29px;font-weight:850;margin:10px 0 4px}
+.dialog .dlg-small{font-size:14px;color:#526C65;margin-top:6px}
+.dialog .dlg-btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.dlg-btn{height:52px;min-width:180px;padding:0 26px;border-radius:13px;background:#164F46;color:#fff;font-weight:750;font-size:18px;text-align:center}
+.dlg-btn.secondary{background:#E6EDE2;color:#203E40}
+.dlg-btn.warn{background:#BA432B;color:#fff}
+.dlg-list{text-align:left;font-size:14.5px;line-height:1.7;background:#F4F2E4;border-radius:12px;padding:10px 14px;margin:10px 0}
+.dlg-list b{color:#164F46}
+
+/* GO 选色：非模态面板，挂在右侧票夹栏内覆盖规划/行动区（CHOOSE_GO 时不可用），不占用地图；收起为窄条，可重新展开 */
+.dock{position:relative}
+.dock .go-card{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(520px,calc(100% - 28px));background:#FFFCF1;border-radius:18px;padding:12px 14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:5;color:#203E40}
+.go-card .go-head{display:flex;align-items:center;gap:8px}
+.go-card h2{flex:1;min-width:0;font-size:19px;font-weight:800;color:#164F46;text-align:left}
+.go-card .go-collapse{height:32px;padding:0 12px;border-radius:10px;background:#E6EDE2;color:#203E40;font-size:13px;font-weight:700;flex:none}
+.go-card p{font-size:13.5px;color:#526C65;margin:6px 0 10px;text-align:left}
+.go-colors{display:flex;gap:6px}
+.go-color{flex:1 1 0;min-width:0;height:54px;border-radius:12px;color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.go-color[data-color="yellow"]{color:#513615}
+.go-card .go-note{font-size:12.5px;color:#526C65;margin:8px 0 0;text-align:center}
+.dock .go-strip{position:absolute;left:14px;right:14px;bottom:10px;height:36px;padding:0 14px;border-radius:999px;background:#203E40;color:#FFDE85;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:5}
+/* 城市介绍卡 */
+.city-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:500px;max-width:94%;background:#FFFCF1;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.4);z-index:18;color:#203E40}
+.stage[data-device="P"] .city-card{width:540px}
+.city-head{padding:18px 26px 14px;background:#BAE3B6;position:relative}
+.city-head h2{font-size:27px;font-weight:800;color:#164F46}
+.city-head small{font-size:14px;font-weight:600;color:#2E4E43}
+.city-close{position:absolute;right:14px;top:12px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.65);font-size:22px;font-weight:700;text-align:center;color:#203E40}
+.city-body{padding:12px 26px 16px}
+.city-row{display:flex;gap:12px;font-size:15px;padding:5px 0;border-bottom:1px dashed #E2DDC6}
+.city-row b{width:86px;flex:none;color:#526C65;font-weight:650}
+.city-row span{flex:1}
+.city-story{font-size:15px;line-height:1.65;color:#3A514D;margin:10px 0 4px}
+.city-empty{font-size:14px;color:#526C65;background:#F4F2E4;border-radius:12px;padding:10px 12px;margin-top:8px}
+.city-foot{padding:0 26px 20px}
+.city-foot button{width:100%;height:48px;border-radius:13px;background:#164F46;color:#fff;font-weight:750;font-size:17px;text-align:center}
+
+/* 轮流查看遮罩 (07/08/09) */
+.reveal-layer{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(16,46,45,.86);z-index:30;display:flex;align-items:center;justify-content:center;color:#FFFCF1;text-align:center}
+.reveal-card{width:520px;max-width:92%;padding:22px}
+.reveal-card h2{font-size:26px;font-weight:800;color:#FFFCF1}
+.reveal-card .warn-line{font-size:21px;font-weight:700;color:#FFDC80;margin:14px 0 18px;min-height:30px}
+.reveal-secret{background:#FFFCF1;border-radius:13px;min-height:108px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#203E40;padding:10px 16px;gap:4px}
+.reveal-secret small{font-size:14px;font-weight:600;color:#526C65}
+.reveal-secret.masked{color:#526C65;font-size:18px;font-weight:600}
+.reveal-hold{width:270px;height:52px;border-radius:13px;background:#2C655D;color:#fff;font-size:18px;font-weight:750;text-align:center;margin:18px auto 0;display:block;touch-action:none;-webkit-touch-callout:none}
+.reveal-hold.holding{background:#4C7E73}
+.reveal-card .reveal-note{font-size:15px;color:#DBEBDB;margin-top:14px}
+.reveal-card .reveal-close{margin-top:16px;height:48px;padding:0 24px;border-radius:13px;background:rgba(255,252,241,.16);color:#fff;font-weight:700;font-size:16px}
+
+/* 顶层状态 */
+.loading{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:#164F46;color:#FFFCF1;font-size:20px;font-weight:700}
+.toast-live{position:absolute;left:-9999px;top:0}
+
+/* 缩小设备尺寸下的补充 */
+.stage[data-device="H"] .route-text{font-size:14.5px}
+.stage[data-device="H"] .dock-title{font-size:19px}
+.stage[data-device="H"] .wallet-title{font-size:18px}
+.stage[data-device="H"] .ticket{height:54px}
+.stage[data-device="H"] .btn-primary{height:48px;font-size:19px}
+
+
+/* ── 家长试玩修复批次：地图三档细节 / 双骰动画 / 结束本局 ── */
+.map-caption{gap:8px}
+.lod-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:#164F46;color:#fff;font-size:12px;font-weight:750;letter-spacing:.5px;white-space:nowrap}
+.lod-chip[data-level="region"]{background:#246BA9}
+.lod-chip[data-level="close"]{background:#BA432B}
+#mapSvg{shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
+#mapSvg .backdrop-layer polygon{pointer-events:none}
+#mapSvg .bd-island{stroke-width:1}
+/* 全局档：淡化的完整彩色路网；区域档：视野内路线色；近景档：更清晰 */
+#mapSvg .edge-layer[data-level="global"]{opacity:.34}
+#mapSvg .edge-layer[data-level="region"]{opacity:.72}
+#mapSvg .edge-layer[data-level="close"]{opacity:.95}
+#mapSvg .edge-layer .edge{transition:opacity .18s ease}
+#mapSvg .fork-node{pointer-events:none}
+#mapSvg .landmark{pointer-events:none}
+#mapSvg .landmark image{display:block}
+#mapSvg .city-label,.map-svg .city-label rect{pointer-events:none}
+#mapSvg .plan-step{pointer-events:none}
+#mapSvg .city-dot{pointer-events:none}
+/* 双骰：两颗一起滚动 → 落定 → 同时显示两个结果（纯离线 CSS/SVG 动画） */
+.round-gain{min-height:44px}
+.round-gain .gain-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dice-pair{display:flex;gap:8px;margin-left:auto;align-items:center}
+.die-slot{display:block;width:42px;height:42px;flex:none;transform-origin:50% 60%;will-change:transform}
+.die-slot .die-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
+.stage[data-device="P"] .die-slot{width:34px;height:34px}
+.dice-pair.rolling .die-slot{animation:dieRollA .46s linear infinite}
+.dice-pair.rolling .die-slot:nth-child(2){animation-name:dieRollB;animation-duration:.52s}
+.dice-pair.landing .die-slot{animation:dieLand .22s cubic-bezier(.2,1.4,.5,1) forwards}
+.dice-pair.landing .die-slot:nth-child(2){animation-delay:.04s}
+.dice-pair:not(.rolling):not(.landing) .die-slot{animation:diePop .26s cubic-bezier(.2,1.5,.5,1)}
+@keyframes dieRollA{0%{transform:translateY(0) rotate(0deg) scale(1)}25%{transform:translateY(-9px) rotate(90deg) scale(1.06)}50%{transform:translateY(0) rotate(180deg) scale(.97)}75%{transform:translateY(-5px) rotate(270deg) scale(1.04)}100%{transform:translateY(0) rotate(360deg) scale(1)}}
+@keyframes dieRollB{0%{transform:translateY(-4px) rotate(360deg) scale(1.03)}25%{transform:translateY(0) rotate(270deg) scale(.97)}50%{transform:translateY(-9px) rotate(180deg) scale(1.06)}75%{transform:translateY(0) rotate(90deg) scale(.98)}100%{transform:translateY(-4px) rotate(0deg) scale(1.03)}}
+@keyframes dieLand{0%{transform:translateY(0) rotate(0deg) scale(1.12)}55%{transform:translateY(-7px) rotate(-8deg) scale(1.08)}80%{transform:translateY(2px) rotate(3deg) scale(.96)}100%{transform:translateY(0) rotate(0deg) scale(1)}}
+@keyframes diePop{0%{transform:scale(.86)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){
+  .dice-pair.rolling .die-slot,.dice-pair.landing .die-slot,.dice-pair .die-slot{animation:none !important}
+  #mapSvg .edge-layer .edge{transition:none}
+}
+/* 回合区：结束本局常驻入口 */
+.dock-head{gap:6px}
+.btn-endgame{flex:none;height:34px;padding:0 10px;border-radius:10px;background:#F3E7E0;color:#8E2D16;font-size:12.5px;font-weight:750;white-space:nowrap;box-shadow:inset 0 0 0 1px #E2C4B6}
+.btn-endgame:disabled{opacity:.45}
+.stage[data-device="P"] .btn-endgame{height:44px;padding:0 12px;font-size:13px}
+.stage[data-device="P"] .dock-head .btn-endgame{margin-left:auto}
+/* 结束时/结束确认对话框 */
+.end-dialog{min-width:520px;max-width:660px;text-align:left}
+.end-dialog h2{text-align:center}
+.end-dialog .dlg-sub,.end-dialog .dlg-total{text-align:center}
+.end-dialog .dlg-badge{margin:0 auto 10px}
+.end-section-title{font-size:14px;font-weight:800;color:#164F46;margin:12px 0 4px}
+.end-dialog .dlg-list{margin:0}
+.end-dialog .dlg-btns{justify-content:center}
+.end-dialog .dlg-small{text-align:center}
+.dialog.confirm-dialog{min-width:480px;max-width:600px}
+
+/* 城市图形（正式 city-Cxx.svg 或 fallback 图标 + 完整城市名；见 src/ui/app.js cityArtHtml） */
+.art-img{display:block;width:100%;height:100%;object-fit:contain}
+.art-pin{display:block;height:62%;width:auto;max-width:100%;object-fit:contain}
+.art-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;min-width:0}
+.art-name{font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap;color:#164F46;margin-top:2px}
+.banner-art{display:inline-block;vertical-align:middle;width:34px;height:34px;margin-right:8px;line-height:0}
+.banner-art .art-pin{height:100%}
+.dlg-city-art{display:block;width:76px;height:76px;margin:4px auto 8px;line-height:0}
+.dlg-city-art .art-fallback{height:auto}
+.dlg-city-art .art-pin{height:52px}
+.dlg-city-art .art-name{font-size:13px}
+.arrival-dialog{min-width:460px}
+.arrival-dialog .arrival-art{width:300px;height:300px;margin:0 auto 10px}
+.arrival-dialog .arrival-art .art-img{width:300px;height:300px;object-fit:contain}
+.city-art{display:block;width:240px;height:240px;margin:8px auto 6px;line-height:0}
+.city-art .art-fallback{height:auto}
+.city-art .art-pin{height:72px}
+.city-art .art-name{font-size:17px;margin-top:4px}
+.city-art .art-img{width:240px;height:240px;object-fit:contain}
