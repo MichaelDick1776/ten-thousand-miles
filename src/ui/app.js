@@ -136,6 +136,8 @@
     window.addEventListener('orientationchange', onResize);
     window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('fullscreenchange', render);
+    document.addEventListener('webkitfullscreenchange', render);
     els.app.addEventListener('click', onAppClick);
     els.app.addEventListener('input', onAppInput);
     els.app.addEventListener('keydown', onAppKeyDown);
@@ -194,6 +196,31 @@
     return '版本 v' + VERSION + ' · 规则 ' + RULES_VERSION + ' · 构建 ' + BUILD;
   }
 
+  function fullscreenActive() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function fullscreenSupported() {
+    var de = document.documentElement;
+    return !!((de.requestFullscreen || de.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+  }
+
+  function fullscreenButtonHtml() {
+    if (!fullscreenSupported()) return '';
+    return '<button type="button" class="fs-btn" data-action="toggle-fullscreen" aria-label="' + (fullscreenActive() ? '退出全屏' : '全屏') + '">' + (fullscreenActive() ? '退出全屏' : '全屏') + '</button>';
+  }
+
+  function toggleFullscreen() {
+    var p;
+    if (fullscreenActive()) {
+      p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+    } else {
+      var de = document.documentElement;
+      p = de.requestFullscreen ? de.requestFullscreen() : de.webkitRequestFullscreen();
+    }
+    if (p && p.catch) p.catch(function () {});
+  }
+
   // ───────────── 开局设置 ─────────────
 
   function renderSetup(v) {
@@ -209,7 +236,7 @@
     var countCls = s.count === 2 ? 'n2' : (s.count === 3 ? 'n3' : 'n4');
     var h = '';
     h += '<section class="setup" id="setupScreen" aria-label="开局设置">';
-    h += '<div class="setup-top"><span>万里行 · 单机离线版</span><span class="ver">' + esc(versionLine()) + '</span></div>';
+    h += '<div class="setup-top"><span>万里行 · 单机离线版</span><span class="setup-top-right"><span class="ver">' + esc(versionLine()) + '</span>' + fullscreenButtonHtml() + '</span></div>';
     h += '<div class="setup-body">';
     h += '<div class="setup-card" role="form" aria-label="开局设置">';
     h += '<h1>万里行</h1>';
@@ -365,6 +392,7 @@
     h += '<button type="button" data-action="map-zoom-out" aria-label="缩小地图">−</button>';
     h += '<button type="button" data-action="map-reset" aria-label="复位地图">◎</button>';
     h += '<button type="button" data-action="map-zoom-in" aria-label="放大地图">＋</button>';
+    h += fullscreenButtonHtml();
     h += '</div>';
     h += '</section>';
     return h;
@@ -1254,6 +1282,7 @@
       case 'map-zoom-in': zoomMapBy(1.25); break;
       case 'map-zoom-out': zoomMapBy(0.8); break;
       case 'map-reset': resetMapView(); break;
+      case 'toggle-fullscreen': toggleFullscreen(); break;
       case 'open-reveal': revealHold.active = false; ctrl.openReveal(); render(); break;
       case 'close-reveal': revealHold.active = false; ctrl.closeReveal(); render(); break;
       case 'reveal-hold': break; // 由 pointer / key 事件驱动
