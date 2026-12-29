@@ -1,4 +1,4 @@
-# 山河之旅 · MyFirstJourney v1.2 使用与测试交付说明
+# 万里行 · Ten Thousand Miles v1.2 使用与测试交付说明
 
 - **版本**：`1.2.0`　**规则版本**：`1.2`　**构建标识**：`mfj-1.2.0-rule-engine`
 - 手册依据：`MFJ-Handoff-1.2`（01-Gameplay / 02-UI-Rules / 04-Technical / 05-Acceptance Q01–Q56 / 07-QA）
@@ -7,9 +7,9 @@
 
 | 包 | 路径 | 大小 | 用途 |
 |---|---|---:|---|
-| 正式发行包（单文件） | `dist/山河之旅.html` | 287967 B | Mac 双击直接打开；发给家庭 |
+| 正式发行包（单文件） | `dist/万里行.html` | 287967 B | Mac 双击直接打开；发给家庭 |
 | 正式发行包（目录版） | `dist/release/index.html` | 287967 B | 与单文件内容一致（字节相同） |
-| 评审包（单文件） | `dist/山河之旅-评审版.html` | 323111 B | **测试用**：多出评审工具面板、QA-harbor 晴港、V7-partial 夹具 |
+| 评审包（单文件） | `dist/万里行-评审版.html` | 323111 B | **测试用**：多出评审工具面板、QA-harbor 晴港、V7-partial 夹具 |
 | 评审包（目录版） | `dist/review/index.html` | 323111 B | 与评审单文件字节相同 |
 | iPad 同源 HTTPS 离线安装版（PWA） | `dist/release-pwa/`（index.html + manifest.webmanifest + sw.js + icon-192.png + icon-512.png） | 288256 B | iPad 添加到主屏幕后离线使用（基于正式包内容，不含任何测试入口） |
 | 构建清单 | `dist/build-manifest.json` | — | buildId、版本、sha256、gzip、包清单、PWA 缓存名 |
@@ -21,7 +21,7 @@
 
 ### 两包差异（Q45 / Q56）
 
-| 项目 | 正式包 `dist/release/*` / `dist/山河之旅.html` | 评审包 `dist/review/*` / `dist/山河之旅-评审版.html` |
+| 项目 | 正式包 `dist/release/*` / `dist/万里行.html` | 评审包 `dist/review/*` / `dist/万里行-评审版.html` |
 |---|---|---|
 | 地图数据 | 仅 `CN64`（revision `candidate-3`） | `CN64` + `QA-harbor`（`test-1`）+ `V7-partial`（`v7-1`） |
 | 评审工具面板（`#pluginPanel`）、固定骰面/手票/牌堆/终点注入 | **无**（已用 grep 验证 0 处：`MFJ_REVIEW_TOOLS` / `parseDiceGroups` / `rvDice` / `pluginPanel` / `injectTickets` / `QA-harbor` / `V7-partial`） | 有：设置页右侧“评审工具（仅评审版…）”折叠面板，默认折叠 |
@@ -33,15 +33,15 @@
 
 ## 2. Mac 双击打开方式
 
-1. 在 Finder 中双击 `dist/山河之旅.html`（正式包）或 `dist/山河之旅-评审版.html`（评审包），用 Chrome / Safari / Edge 打开即可，无需本地服务器。
-2. 首次加载后设置页应显示标题“山河之旅 · 单机离线版”与版本行：`版本 v1.2.0 · 规则 1.2 · 构建 mfj-1.2.0-rule-engine`。
+1. 在 Finder 中双击 `dist/万里行.html`（正式包）或 `dist/万里行-评审版.html`（评审包），用 Chrome / Safari / Edge 打开即可，无需本地服务器。
+2. 首次加载后设置页应显示标题“万里行 · 单机离线版”与版本行：`版本 v1.2.0 · 规则 1.2 · 构建 mfj-1.2.0-rule-engine`。
 3. `file://` 下的存档写入浏览器 `localStorage`（键 `mfj.v1.save.<mapId>`，正式图 `mfj.v1.save.CN64`；测试地图分别为 `mfj.v1.save.QA-harbor`、`mfj.v1.save.V7-partial`）。若浏览器禁止 `file://` 存储，`createSession` 自动回退内存存储：评审面板“上次写入 / 存储”会显示 `memory`（回退提示记录在 `controller.view.savedInfo.warning`，不弹出对话框）；写入主存储失败时界面提示 `存档未写入：…`。内存副本刷新后会丢失，请用评审面板的“导出当前存档 JSON”手动保存。
 4. 若要在 `file://` 下手动模拟中断/恢复（Q16、Q33、Q40、Q43、Q51、Q52）：使用评审包 → 评审工具 → 存档 → 导出/导入。
 5. 系统开启“减弱动态效果”时，出发后直接到结算（U05.3 / Q36）。
 
 ## 3. iPad 离线安装方式（同源 HTTPS PWA）
 
-1. 将 `dist/release-pwa/` 整个目录原样放到 **同一 HTTPS 源的目录** 下（例如 `https/<站点>/mfj/`，5 个文件同级：`index.html`、`manifest.webmanifest`、`sw.js`、`icon-192.png`、`icon-512.png`）。`file://` 或跨文件直接打开不会启用 Service Worker，请用正式单文件 `dist/山河之旅.html` 代替。
+1. 将 `dist/release-pwa/` 整个目录原样放到 **同一 HTTPS 源的目录** 下（例如 `https/<站点>/mfj/`，5 个文件同级：`index.html`、`manifest.webmanifest`、`sw.js`、`icon-192.png`、`icon-512.png`）。`file://` 或跨文件直接打开不会启用 Service Worker，请用正式单文件 `dist/万里行.html` 代替。
 2. 用 iPad Safari 打开 `https://<站点>/mfj/index.html`，等待首次缓存完成：页面底部出现 **“已可离线使用”** 提示（`navigator.serviceWorker.ready` 后显示）。
 3. 点 Safari 分享 → “添加到主屏幕” → 添加。之后从主屏幕图标启动即为全屏独立应用（`display: standalone`，`orientation: any`）。
 4. 断网验证（Q29 / Q55）：打开飞行模式 → 从后台彻底关闭应用 → 从主屏幕冷启动 → 应完整进入设置页并可完成整局；运行期间无任何外网请求（全部脚本、样式、地图数据内联在 `index.html`）。
@@ -51,7 +51,7 @@
 
 ## 4. 测试入口（仅评审包可见）
 
-打开 `dist/山河之旅-评审版.html` → 在设置页右侧找到折叠面板 **“评审工具（仅评审版：固定骰面 / 手票 / 测试地图 / 存档注入）”**，点开。面板固定在设置页；进入对局后不再显示（回到设置页或终局“回到设置”后可见）。评审工具只存在于评审包；正式包与 PWA 包中没有任何注入入口（Q56）。
+打开 `dist/万里行-评审版.html` → 在设置页右侧找到折叠面板 **“评审工具（仅评审版：固定骰面 / 手票 / 测试地图 / 存档注入）”**，点开。面板固定在设置页；进入对局后不再显示（回到设置页或终局“回到设置”后可见）。评审工具只存在于评审包；正式包与 PWA 包中没有任何注入入口（Q56）。
 
 ### 4.1 固定骰面（`#rvDice`）
 
@@ -151,7 +151,7 @@
 | Q45 | 见上方“两包差异”；`node test/run-node-tests.js` Q45 用例 |
 | Q46–Q50 | 评审工具“使用 QA-harbor”；Q48–Q50 用自定义 JSON 载入变体；Q47 见 4.6 |
 | Q51–Q52 | 见 4.7（双图存档隔离 / 缺图与版本不符） |
-| Q56 | 用 `dist/release/index.html` 或 `dist/山河之旅.html` 断网开新局 |
+| Q56 | 用 `dist/release/index.html` 或 `dist/万里行.html` 断网开新局 |
 
 ## 5. 已知限制
 

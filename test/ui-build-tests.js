@@ -113,7 +113,7 @@ group('PWA（iPad 同源 HTTPS 离线安装）');
 
 test('manifest：名称/开始地址/图标/主题色', function () {
   var m = JSON.parse(read(path.join(build.OUT.pwaDir, 'manifest.webmanifest')));
-  if (m.name.indexOf('山河之旅') === -1) throw new Error('manifest name');
+  if (m.name.indexOf('万里行') === -1) throw new Error('manifest name');
   if (m.display !== 'standalone') throw new Error('display');
   if (m.start_url !== './index.html') throw new Error('start_url');
   if (!Array.isArray(m.icons) || m.icons.length !== 2) throw new Error('icons');
@@ -183,7 +183,7 @@ if (skipChrome) {
     if (body.indexOf('开始旅行') === -1) throw new Error('缺“开始旅行”按钮');
     if (body.indexOf('评审工具') !== -1 || body.indexOf('rvDice') !== -1 || body.indexOf('plugin-panel') !== -1) throw new Error('正式包出现评审入口');
     if (body.indexOf('版本 v1.2.0') === -1) throw new Error('设置页未显示版本');
-    if (!/<title>山河之旅/.test(dom)) throw new Error('标题异常');
+    if (!/<title>万里行/.test(dom)) throw new Error('标题异常');
     // 无“已可离线使用”提示显示的脚本错误迹象
     if (/DRIVER_ERROR|Uncaught/.test(body)) throw new Error('页面脚本错误');
   });

@@ -7,9 +7,9 @@
 <meta name="theme-color" content="#1B4545">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="山河之旅">
+<meta name="apple-mobile-web-app-title" content="万里行">
 <meta name="mfj-build" content="mfj-1.2.0-rule-engine">
-<title>山河之旅 v1.2 · 评审版</title>
+<title>万里行 v1.2 · 评审版</title>
 <style>
 /* MyFirstJourney v1.2 — 界面样式（对照 V8 画稿：M 1440×900 / H 1180×820 / P 768×1024） */
 *{box-sizing:border-box}
@@ -36,6 +36,8 @@ h1,h2,h3,p{margin:0}
 .setup{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;background:#1B4545;color:#FFFCF1;overflow:auto;padding:18px 24px;gap:10px}
 .setup-top{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:750;color:#FFDA84}
 .setup-top .ver{font-size:13px;font-weight:500;color:#DBEBDB}
+.setup-top-right{display:flex;align-items:center;gap:12px}
+.setup-top .fs-btn{height:30px;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.14);color:#FFDA84;font-size:13px;font-weight:700}
 .setup-body{flex:1;display:flex;align-items:flex-start;justify-content:center;gap:18px;min-height:0}
 .setup-card{width:580px;max-width:100%;background:#FFFCF1;color:#203E40;border-radius:26px;padding:26px 42px 24px;box-shadow:0 16px 40px rgba(0,0,0,.3);flex:none}
 .setup-card h1{font-size:32px;font-weight:850;text-align:center;color:#164F46;letter-spacing:2px}
@@ -115,6 +117,7 @@ h1,h2,h3,p{margin:0}
 .map-caption{position:absolute;left:16px;bottom:10px;height:42px;display:flex;align-items:center;padding:0 14px;border-radius:13px;background:rgba(255,253,240,.93);font-size:14px;font-weight:750;color:#203E40;pointer-events:none;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map-tools{position:absolute;right:20px;bottom:10px;display:flex;gap:5px}
 .map-tools button{width:46px;height:44px;border-radius:13px;background:#FFFCF1;font-size:22px;font-weight:750;color:#203E40;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.map-tools button.fs-btn{width:auto;min-width:46px;padding:0 10px;font-size:13px}
 .map-banner{position:absolute;left:16px;top:14px;background:#203E40;color:#FFDE85;border-radius:17px;padding:9px 18px;font-size:19px;font-weight:800;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .map-fab{position:absolute;left:16px;top:14px;max-width:320px;font-size:12.5px;background:rgba(255,252,241,.95);border-radius:12px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .map-fab summary{font-weight:800;color:#164F46;cursor:pointer}
@@ -5970,6 +5973,8 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     window.addEventListener('orientationchange', onResize);
     window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('fullscreenchange', render);
+    document.addEventListener('webkitfullscreenchange', render);
     els.app.addEventListener('click', onAppClick);
     els.app.addEventListener('input', onAppInput);
     els.app.addEventListener('keydown', onAppKeyDown);
@@ -6028,6 +6033,31 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     return '版本 v' + VERSION + ' · 规则 ' + RULES_VERSION + ' · 构建 ' + BUILD;
   }
 
+  function fullscreenActive() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function fullscreenSupported() {
+    var de = document.documentElement;
+    return !!((de.requestFullscreen || de.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+  }
+
+  function fullscreenButtonHtml() {
+    if (!fullscreenSupported()) return '';
+    return '<button type="button" class="fs-btn" data-action="toggle-fullscreen" aria-label="' + (fullscreenActive() ? '退出全屏' : '全屏') + '">' + (fullscreenActive() ? '退出全屏' : '全屏') + '</button>';
+  }
+
+  function toggleFullscreen() {
+    var p;
+    if (fullscreenActive()) {
+      p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+    } else {
+      var de = document.documentElement;
+      p = de.requestFullscreen ? de.requestFullscreen() : de.webkitRequestFullscreen();
+    }
+    if (p && p.catch) p.catch(function () {});
+  }
+
   // ───────────── 开局设置 ─────────────
 
   function renderSetup(v) {
@@ -6043,10 +6073,10 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     var countCls = s.count === 2 ? 'n2' : (s.count === 3 ? 'n3' : 'n4');
     var h = '';
     h += '<section class="setup" id="setupScreen" aria-label="开局设置">';
-    h += '<div class="setup-top"><span>山河之旅 · 单机离线版</span><span class="ver">' + esc(versionLine()) + '</span></div>';
+    h += '<div class="setup-top"><span>万里行 · 单机离线版</span><span class="setup-top-right"><span class="ver">' + esc(versionLine()) + '</span>' + fullscreenButtonHtml() + '</span></div>';
     h += '<div class="setup-body">';
     h += '<div class="setup-card" role="form" aria-label="开局设置">';
-    h += '<h1>山河之旅</h1>';
+    h += '<h1>万里行</h1>';
     h += '<p class="setup-sub">' + mapInfo + '</p>';
     if (v.notice && focusIdx === -1) h += '<div class="notice ' + esc(v.notice.kind) + '" role="alert">' + esc(v.notice.text) + '</div>';
     if (v.resume && v.resume.available && !resumeDismissed) {
@@ -6199,6 +6229,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
     h += '<button type="button" data-action="map-zoom-out" aria-label="缩小地图">−</button>';
     h += '<button type="button" data-action="map-reset" aria-label="复位地图">◎</button>';
     h += '<button type="button" data-action="map-zoom-in" aria-label="放大地图">＋</button>';
+    h += fullscreenButtonHtml();
     h += '</div>';
     h += '</section>';
     return h;
@@ -7088,6 +7119,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
       case 'map-zoom-in': zoomMapBy(1.25); break;
       case 'map-zoom-out': zoomMapBy(0.8); break;
       case 'map-reset': resetMapView(); break;
+      case 'toggle-fullscreen': toggleFullscreen(); break;
       case 'open-reveal': revealHold.active = false; ctrl.openReveal(); render(); break;
       case 'close-reveal': revealHold.active = false; ctrl.closeReveal(); render(); break;
       case 'reveal-hold': break; // 由 pointer / key 事件驱动

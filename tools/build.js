@@ -7,9 +7,9 @@
  *
  * 产物（同一份源码 + 编译期开关）：
  *   dist/review/index.html              评审包（含 QA-harbor / V7-partial 数据、固定骰面/发牌/手牌注入、复盘夹具、测试地图加载）
- *   dist/山河之旅-评审版.html            评审包单文件（同上，便于直接发给测试）
+ *   dist/万里行-评审版.html            评审包单文件（同上，便于直接发给测试）
  *   dist/release/index.html             正式发行包（仅 CN64 数据；无任何测试/注入代码或数据）
- *   dist/山河之旅.html                   正式发行包单文件
+ *   dist/万里行.html                   正式发行包单文件
  *   dist/release-pwa/                   iPad 同源 HTTPS 离线安装版：index.html + manifest.webmanifest + sw.js + icons + assets/city-logos/
  *
  * 构建注入：window.MFJ_BUILD_REVIEW (true/false)、版本号、构建标识；HTML <title> 与设置页页脚显示。
@@ -32,9 +32,9 @@ var version = require(path.join(SRC, 'version.js'));
 // ───────────── 产物命名（交付文档需一致） ─────────────
 var OUT = {
   reviewDir: path.join(DIST, 'review', 'index.html'),
-  reviewSingle: path.join(DIST, '山河之旅-评审版.html'),
+  reviewSingle: path.join(DIST, '万里行-评审版.html'),
   releaseDir: path.join(DIST, 'release', 'index.html'),
-  releaseSingle: path.join(DIST, '山河之旅.html'),
+  releaseSingle: path.join(DIST, '万里行.html'),
   pwaDir: path.join(DIST, 'release-pwa')
 };
 
@@ -120,7 +120,7 @@ function buildHtml(mode, opts) {
   var isReview = mode === 'review'; // pwa 基于正式包：不含任何测试/注入代码
   var buildId = version.BUILD;
   var css = read('src/ui/style.css') + ((mode === 'review') ? '\n' + read('src/ui/plugin.css') : '');
-  var title = (mode === 'release' || mode === 'pwa') ? '山河之旅 · 我的第一段旅程' : '山河之旅 v1.2 · 评审版';
+  var title = (mode === 'release' || mode === 'pwa') ? '万里行' : '万里行 v1.2 · 评审版';
   var head = [];
   head.push('<!doctype html>');
   head.push('<html lang="zh-CN">');
@@ -131,7 +131,7 @@ function buildHtml(mode, opts) {
   head.push('<meta name="theme-color" content="#1B4545">');
   head.push('<meta name="apple-mobile-web-app-capable" content="yes">');
   head.push('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
-  head.push('<meta name="apple-mobile-web-app-title" content="山河之旅">');
+  head.push('<meta name="apple-mobile-web-app-title" content="万里行">');
   if (mode === 'pwa') { head.push('<link rel="manifest" href="manifest.webmanifest">'); head.push('<link rel="apple-touch-icon" href="icon-192.png">'); }
   head.push('<meta name="mfj-build" content="' + buildId + '">');
   head.push('<title>' + title + '</title>');
@@ -243,8 +243,8 @@ function buildPwa(releaseHtml, releaseSha) {
   // 版本化缓存名含构建标识 + 内容哈希（含城市 Logo 资源哈希，资源变化即换缓存）
   var cacheName = pwaCacheName(pwaHtml, logos.sha);
   var manifest = {
-    name: '山河之旅 · 我的第一段旅程',
-    short_name: '山河之旅',
+    name: '万里行',
+    short_name: '万里行',
     lang: 'zh-CN',
     start_url: './index.html',
     scope: './',
@@ -260,7 +260,7 @@ function buildPwa(releaseHtml, releaseSha) {
   };
   fs.writeFileSync(path.join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n');
   var sw = [
-    '/* 山河之旅 v1.2 离线缓存 Service Worker（版本化缓存；全部资源预缓存成功后 ready） */',
+    '/* 万里行 v1.2 离线缓存 Service Worker（版本化缓存；全部资源预缓存成功后 ready） */',
     "'use strict';",
     'var CACHE = ' + JSON.stringify(cacheName) + ';',
     'var ASSETS = ' + JSON.stringify(assets.map(function (a) { return './' + a; })) + ';',
@@ -302,8 +302,8 @@ function build() {
     rulesVersion: version.RULES_VERSION,
     generatedAt: new Date().toISOString(),
     artifacts: {
-      review: { dir: 'dist/review/index.html', single: 'dist/山河之旅-评审版.html', bytes: Buffer.byteLength(review.html), sha256: review.sha, gzipBytes: require('zlib').gzipSync(review.html, { level: 9 }).length, packs: review.manifest },
-      release: { dir: 'dist/release/index.html', single: 'dist/山河之旅.html', bytes: Buffer.byteLength(release.html), sha256: release.sha, gzipBytes: require('zlib').gzipSync(release.html, { level: 9 }).length, packs: release.manifest },
+      review: { dir: 'dist/review/index.html', single: 'dist/万里行-评审版.html', bytes: Buffer.byteLength(review.html), sha256: review.sha, gzipBytes: require('zlib').gzipSync(review.html, { level: 9 }).length, packs: review.manifest },
+      release: { dir: 'dist/release/index.html', single: 'dist/万里行.html', bytes: Buffer.byteLength(release.html), sha256: release.sha, gzipBytes: require('zlib').gzipSync(release.html, { level: 9 }).length, packs: release.manifest },
       pwa: { dir: 'dist/release-pwa/', cache: pwa.cacheName, assets: pwa.assets, bytes: fs.statSync(path.join(OUT.pwaDir, 'index.html')).size },
       cityLogos: { source: 'src/assets/city-logos', count: logoCount(), fallback: 'fallback-map-pin.svg', sha256: readLogoSource().sha }
     }

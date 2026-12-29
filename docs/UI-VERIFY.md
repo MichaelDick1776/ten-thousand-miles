@@ -33,7 +33,7 @@ UI build tests: PASS 16  FAIL 0
 
 | 检查 | 结果 |
 |---|---|
-| `dist/release/index.html`、`dist/山河之旅.html`、`dist/release-pwa/index.html`、`sw.js` 中 `http://` / `https://` 出现次数 | 0 / 0 / 0 / 0 |
+| `dist/release/index.html`、`dist/万里行.html`、`dist/release-pwa/index.html`、`sw.js` 中 `http://` / `https://` 出现次数 | 0 / 0 / 0 / 0 |
 | 外部 `<script src>` / `<link rel=stylesheet>` | 0 |
 | 正式包中出现评审/测试标记（`QA-harbor`、`V7-partial`、`rvDice`、`rvTickets`、`pluginPanel`、`MFJ_REVIEW_TOOLS`、`parseDiceGroups`、`fixedRngFactory`、`injectTickets`、`V7_FIXTURE`、`plugin-panel`、`评审工具`、`测试图` 等） | 0（Q56） |
 | 评审包包含（`MFJ_REVIEW_TOOLS`、`QA-harbor`、`V7-partial`、`pluginPanel`、`rvDice` 等） | 有 |

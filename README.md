@@ -1,4 +1,4 @@
-# MyFirstJourney v1.2 — 规则引擎 / 通用地图加载 / 离线存档 / 离线 HTML 界面
+# Ten Thousand Miles（万里行）v1.2 — 规则引擎 / 通用地图加载 / 离线存档 / 离线 HTML 界面
 
 纯静态 ES5/ES2015 兼容的 vanilla JavaScript（UMD：`require()` 与浏览器 `<script>` 均可，挂到 `window.MFJ`），
 无构建工具、无 npm 依赖、无网络请求，可在 `file://` 与 Node 下运行。
@@ -11,8 +11,8 @@
 
 | 包 | 路径 | 说明 |
 |---|---|---|
-| 正式发行包 | `dist/山河之旅.html`（= `dist/release/index.html`） | Mac 双击；仅 CN64 正式图；无任何测试入口 |
-| 评审包 | `dist/山河之旅-评审版.html`（= `dist/review/index.html`） | 测试用：设置页右侧“评审工具”折叠面板（固定骰面/手票/牌堆/终点、V7 夹具、QA-harbor、自定义地图 JSON、存档导出导入） |
+| 正式发行包 | `dist/万里行.html`（= `dist/release/index.html`） | Mac 双击；仅 CN64 正式图；无任何测试入口 |
+| 评审包 | `dist/万里行-评审版.html`（= `dist/review/index.html`） | 测试用：设置页右侧“评审工具”折叠面板（固定骰面/手票/牌堆/终点、V7 夹具、QA-harbor、自定义地图 JSON、存档导出导入） |
 | iPad 离线安装版（PWA） | `dist/release-pwa/`（index.html + manifest.webmanifest + sw.js + icon-192/512.png） | 放到同源 HTTPS 目录，Safari 打开见“已可离线使用”后添加到主屏幕 |
 | 构建清单 | `dist/build-manifest.json` | buildId、sha256、gzip、地图包清单、PWA 缓存名 |
 

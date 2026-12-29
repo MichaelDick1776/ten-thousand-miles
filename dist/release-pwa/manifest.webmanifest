@@ -1,6 +1,6 @@
 {
-  "name": "山河之旅 · 我的第一段旅程",
-  "short_name": "山河之旅",
+  "name": "万里行",
+  "short_name": "万里行",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
