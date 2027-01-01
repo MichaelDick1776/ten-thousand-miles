@@ -105,7 +105,7 @@ test('完整回合（A 模式）：掷骰 → 排票 → 出发 → 动画 tick 
   assert.strictEqual(c.view.state.activeIndex, 1);
   assert.strictEqual(c.view.modal, 'handoff');
   assert.strictEqual(c.frameOf(), '11');
-  assert.strictEqual(c.view.publicView.nextSeat, 1);
+  assert.strictEqual(c.view.publicView.activeSeat, 2);
   c.closeHandoff();
   assert.strictEqual(c.view.modal, null);
   assert.strictEqual(c.view.state.turnId, 1);

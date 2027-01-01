@@ -51,15 +51,15 @@ test('A2 构建产物：正式包/评审包/PWA 内联样式均含修复规则',
   });
 });
 
-test('A3 GO 选色面板：挂在右侧票夹栏内（不占用地图、不整舞台居中），无 aria-modal，收起为窄条', function () {
+test('A3 GO 选色面板：挂在地图右下角（不整舞台居中），无 aria-modal，收起为窄条', function () {
   var app = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
   var css = fs.readFileSync(path.join(ROOT, 'src/ui/style.css'), 'utf8');
-  assertTrue(app.indexOf('h += renderGoPanel(v, pv);') !== -1, 'GO 面板应在 renderDock（票夹栏）内渲染');
+  assertTrue(app.indexOf('h += renderGoPanel(v, pv);') !== -1, 'GO 面板应在地图区（renderMap）内渲染');
   assertTrue(app.indexOf('aria-modal="true" aria-label="GO 选色"') === -1, 'GO 面板不应保留 aria-modal 遮罩语义');
   assertTrue(app.indexOf('data-action="go-collapse"') !== -1 && app.indexOf('data-action="go-expand"') !== -1, 'GO 面板应提供收起/展开动作');
-  assertTrue(/\.dock \.go-card\{position:absolute;/.test(css), '.go-card 应为票夹栏内定位的面板');
+  assertTrue(/\.map-area \.go-card\{position:absolute;right:20px;bottom:66px;/.test(css), '.go-card 应为地图区右下角定位的面板');
   assertTrue(css.indexOf('top:48%') === -1, '不得残留整舞台居中的旧定位（top:48%）');
-  assertTrue(/\.dock \.go-strip\{[^}]*height:36px/.test(css), '收起后应有 36px 高的窄条 .dock .go-strip');
+  assertTrue(/\.map-area \.go-strip\{[^}]*height:42px/.test(css), '收起后应有 42px 高的窄条 .map-area .go-strip');
 });
 
 test('A4 SVG 纹理 mfjTexture 视觉层已删除（源码与三个产物均无引用），省级多边形底图保留', function () {

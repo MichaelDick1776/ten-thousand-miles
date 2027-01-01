@@ -26,8 +26,7 @@ if (!fs.existsSync(SRC)) { console.log('SKIP screenshots: run node tools/build.j
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT);
 
 var html = fs.readFileSync(SRC, 'utf8');
-var profile = path.join(os.tmpdir(), 'mfj-shot-profile');
-if (!fs.existsSync(profile)) fs.mkdirSync(profile);
+var profile = null;
 var tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mfj-shots-'));
 
 // 场景脚本：返回在页面内执行的 JS 字符串（可访问 window.MFJ_APP / window.MFJ_UI / window.MFJ_REVIEW_TOOLS）
@@ -68,13 +67,16 @@ function sceneScript(def) {
     "  }\n" +
     "  function useV7(){ if(app.view.mapId !== 'V7-partial'){ app.switchMap('V7-partial'); MFJ_UI.render(); } }\n" +
     "  function startV7(mode){\n" +
-    "    T = window.MFJ_REVIEW_TOOLS;\n" +
+    "    var pp = document.getElementById('pluginPanel'); if(pp) pp.open = true;\n" +
     "    app.setSetup({count:4, names:['小雨','爸爸','妈妈','小满'], mode: mode || 'A'});\n" +
-    "    var rng = window.MFJ.random.createRng({dice: DICE_FOR_SCENE, deckOrder: ['C07','C05','C11','C10','C25','C06','C23','C24'], goalOrder: ['C10','C06','C05','C11']});\n" +
-    "    app.newGame({rng: rng});\n" +
-    "    T.injectTickets([2,2,1,1,1], app);\n" +
     "    MFJ_UI.render();\n" +
+    "    setIn('rvDice', DICE_FOR_SCENE.join(','));\n" +
+    "    setIn('rvTickets', '2,2,1,1,1');\n" +
+    "    setIn('rvDeck', 'C07 C05 C11 C10 C25 C06 C23 C24');\n" +
+    "    setIn('rvGoals', 'C10 C06 C05 C11');\n" +
+    "    document.querySelector('[data-action=\"start-game\"]').click();\n" +
     "  }\n" +
+    "  function setIn(id, v){ var el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); }\n" +
     "  function winSetup(){\n" +
     "    T = window.MFJ_REVIEW_TOOLS;\n" +
     "    var st = MFJ.review.createV7ReviewState(app.view.map, {gameId:'shot-won'});\n" +
@@ -96,7 +98,8 @@ function sceneScript(def) {
 
 var ok = 0, fail = 0;
 SCENES.forEach(function (def) {
-  var dice = def.dice || (def.name === 'M-06-blocked' ? ['green', 'green'] : def.name === 'M-03-go' ? ['GO', 'GO'] : (def.name === 'M-10-arrival' || def.name === 'M-11-handoff' || def.name === 'M-20-moving' || def.name === 'H-10-arrival' || def.name === 'P-10-arrival') ? ['blue', 'red'] : ['blue', 'red']);
+  profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mfj-shot-'));
+  var dice = def.dice || (def.name === 'M-06-blocked' ? ['green', 'green'] : def.name === 'M-03-go' ? ['GO', 'GO'] : ['blue', 'red']);
   var page = html.replace('</body>', sceneScript({ js: def.js, dice: dice }) + '\n</body>');
   var pagePath = path.join(tmpDir, def.name + '.html');
   fs.writeFileSync(pagePath, page);
@@ -115,6 +118,7 @@ SCENES.forEach(function (def) {
   } catch (e) {
     fail++; console.log('FAIL  ' + def.name + ': ' + (e && e.message ? e.message : e));
   }
+  try { cp.execFileSync('rm', ['-rf', profile]); } catch (e) { /* ignore */ }
 });
 try { fs.readdirSync(tmpDir).forEach(function (f) { fs.unlinkSync(path.join(tmpDir, f)); }); fs.rmdirSync(tmpDir); } catch (e) { /* ignore */ }
 console.log('screenshots: ' + ok + ' ok, ' + fail + ' failed');

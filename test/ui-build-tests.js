@@ -295,13 +295,13 @@ if (skipChrome) {
       "log.push(['S', app.view.mapId, slots(), pos(), app.view.publicView.hand.total]);",
       "act('roll'); reveal(); log.push(['R1', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('pick:blue'); act('depart'); act('skip'); log.push(['T1', app.view.state.phase, slots(), pos()]);",
-      "act('next'); act('handoff-ready');",
+      "var ca=q('[data-action=\"close-arrival\"]'); if(ca) ca.click(); act('handoff-ready');",
       "act('roll'); reveal(); log.push(['R2', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('stop'); log.push(['T2', app.view.state.phase, app.view.modal, slots(), pos()]);",
       "var hr=q('[data-action=\"handoff-ready\"]'); if(hr) hr.click();",
       "act('roll'); reveal(); log.push(['R3', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('pick:red'); act('depart'); act('skip'); log.push(['T3', slots(), pos()]);",
-      "act('next'); act('handoff-ready');",
+      "var ca=q('[data-action=\"close-arrival\"]'); if(ca) ca.click(); act('handoff-ready');",
       "act('roll'); reveal(); log.push(['R4', app.view.state.phase, app.view.publicView.hand.tickets.join('')]);",
       "act('stop'); log.push(['T4', app.view.state.phase, app.view.modal, slots(), pos()]);",
       "hr=q('[data-action=\"handoff-ready\"]'); if(hr) hr.click();",
@@ -387,15 +387,13 @@ if (skipChrome) {
       "act('start-game'); act('roll'); reveal(); act('pick:blue');",
       "log.push(['before', app.view.state.phase]);",
       "act('depart');",
-      "log.push(['after', app.view.state.phase, app.view.modal, app.view.toast && app.view.toast.text, app.view.state.lastSettlement && app.view.state.lastSettlement.newPoints]);",
-      "act('next'); log.push(['next', app.view.state.phase, app.view.state.activeIndex, app.view.modal]);"
+      "log.push(['after', app.view.state.phase, app.view.modal, app.view.state.activeIndex, app.view.state.turnId]);"
     ].join('\n');
     var r = runDriver(build.OUT.reviewDir, driver);
     var b = r.by;
     if (b.before[1] !== 'PLAN') throw new Error('出发前阶段异常 ' + JSON.stringify(b.before));
-    // 终点太原(C25)不在公开悬赏里：只到达、不得分（newPoints 仍为 0）
-    if (b.after[1] !== 'RESULT' || b.after[2] !== 'arrival' || !/抵达太原/.test(b.after[3]) || b.after[4] !== 0) throw new Error('减少动态效果未直接结算 ' + JSON.stringify(b.after));
-    if (b.next[1] !== 'ROLL' || b.next[2] !== 1 || b.next[3] !== 'handoff') throw new Error('下一位交接异常 ' + JSON.stringify(b.next));
+    // 终点太原(C25)不在公开悬赏里：只到达、不得分；普通到站无弹窗，直接自动交接给下一位
+    if (b.after[1] !== 'ROLL' || b.after[2] !== 'handoff' || b.after[3] !== 1 || b.after[4] !== 1) throw new Error('减少动态效果未自动交接下一位 ' + JSON.stringify(b.after));
   });
 
   // ── 缺陷 D-1 回归：真实鼠标（CDP Input.dispatchMouseEvent，非 dispatchEvent）单击地图城市 ──

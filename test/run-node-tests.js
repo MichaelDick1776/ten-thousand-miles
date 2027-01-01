@@ -2062,7 +2062,6 @@ test('选择器：公共视图完整且不修改 state', function () {
   assert.strictEqual(view.phase, P.PLAN);
   assert.strictEqual(view.activeSeat, 1);
   assert.strictEqual(view.activeName, '小雨');
-  assert.strictEqual(view.nextSeat, 2);
   assert.strictEqual(view.offers.length, 3);
   assert.strictEqual(view.offers[0].cityId, 'C07');
   assert.strictEqual(view.offers[0].name, '西安');

@@ -1227,14 +1227,6 @@
       endSummary: state.endSummary ? clone(state.endSummary) : null
     };
 
-    // 交接提示：下一位座位
-    if (state.players.length > 0) {
-      var nextIdx = (activeIndex + 1) % state.players.length;
-      view.nextIndex = nextIdx;
-      view.nextSeat = state.players[nextIdx].seat;
-      view.nextName = state.players[nextIdx].name;
-    }
-
     // 当前玩家手牌/路线
     if (activePlayer && state.turn) {
       var planColors = state.turn.planColors.slice();

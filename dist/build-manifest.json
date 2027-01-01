@@ -2,14 +2,14 @@
   "buildId": "mfj-1.2.0-rule-engine",
   "version": "1.2.0",
   "rulesVersion": "1.2",
-  "generatedAt": "2026-12-29T13:52:09.446Z",
+  "generatedAt": "2027-01-01T03:07:59.753Z",
   "artifacts": {
     "review": {
       "dir": "dist/review/index.html",
       "single": "dist/万里行-评审版.html",
-      "bytes": 28142967,
-      "sha256": "f4dc219c5db758cf4a3f6f32859cc87e7f2be4824f2f78d768c8700b909019d8",
-      "gzipBytes": 20928728,
+      "bytes": 28146004,
+      "sha256": "8dfe823a74e6a8d89d706e9d73807a2c007baf70740371eefc58df2961f6c9a8",
+      "gzipBytes": 20929560,
       "packs": [
         {
           "file": "cn64.json",
@@ -34,9 +34,9 @@
     "release": {
       "dir": "dist/release/index.html",
       "single": "dist/万里行.html",
-      "bytes": 28107798,
-      "sha256": "da9379d812c24fd81f85cdf85ae4b96adcd0e2182d64b1d333d1e315083b775a",
-      "gzipBytes": 20917829,
+      "bytes": 28110835,
+      "sha256": "377b5e698cf47109de8329975d3918e39056563bf745a22aeb28bb6f9bebf43d",
+      "gzipBytes": 20918486,
       "packs": [
         {
           "file": "cn64.json",
@@ -48,7 +48,7 @@
     },
     "pwa": {
       "dir": "dist/release-pwa/",
-      "cache": "mfj-1.2.0-bad2e37e17",
+      "cache": "mfj-1.2.0-08e5b292f3",
       "assets": [
         "index.html",
         "manifest.webmanifest",
@@ -124,7 +124,7 @@
         "assets/city-logos/fallback-map-pin.svg",
         "assets/city-logos/manifest.json"
       ],
-      "bytes": 600091
+      "bytes": 603128
     },
     "cityLogos": {
       "source": "src/assets/city-logos",

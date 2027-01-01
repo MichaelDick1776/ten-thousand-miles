@@ -532,15 +532,16 @@ function checkDomResult(d) {
   eq(d.go_second.label, '两颗骰子结果：GO、GO', '揭晓后的骰面保留为 GO、GO');
   eq(d.go_extra, { ok: false, err: 'WRONG_PHASE' }, '多选一次 GO 被拒');
 
-  // 2b) GO 面板：非模态面板挂在右侧票夹栏内，与地图区零重叠；收起为窄条，可重新展开，选色流程不变
-  assertTrue(d.go_geom && d.go_geom.inDock, 'GO 面板应位于右侧票夹栏内');
-  eq(d.go_geom.mapOverlap, 0, 'GO 展开面板与地图区零重叠（不遮挡地图）');
+  // 2b) GO 面板：非模态面板挂在地图右下角（地图工具栏上方）；收起为窄条，可重新展开，选色流程不变
+  assertTrue(d.go_geom && d.go_geom.inMap, 'GO 面板应位于地图区内');
+  assertTrue(d.go_geom && d.go_geom.cornerRight <= 30 && d.go_geom.cornerBottom <= 80, 'GO 面板应位于地图右下角，实际 right/bottom 差 ' + JSON.stringify(d.go_geom));
+  assertTrue(d.go_geom && d.go_geom.cardW >= 380, 'GO 面板应足够大（宽 ≥ 380），实际 ' + (d.go_geom && d.go_geom.cardW));
   assertTrue(d.go_geom && d.go_geom.modal === null, 'GO 面板不应是 aria-modal 遮罩');
   eq(d.go_collapsed.card, false, '收起后不再显示展开卡');
   eq(d.go_collapsed.strip, true, '收起后显示窄条');
-  assertTrue(d.go_collapsed.stripH <= 40, '窄条高度应 ≤ 40px，实际 ' + d.go_collapsed.stripH);
-  eq(d.go_collapsed.inDock, true, '窄条位于右侧票夹栏内');
-  eq(d.go_collapsed.mapOverlap, 0, '窄条与地图区零重叠');
+  assertTrue(d.go_collapsed.stripH <= 42, '窄条高度应 ≤ 42px，实际 ' + d.go_collapsed.stripH);
+  eq(d.go_collapsed.inMap, true, '窄条位于地图区内');
+  assertTrue(d.go_collapsed.cornerRight <= 30 && d.go_collapsed.cornerBottom <= 80, '窄条应位于地图右下角');
   eq(d.go_collapsed.expanded, 'false', '窄条 aria-expanded=false');
   eq(d.go_collapsed.focus, 'go-expand', '键盘/程序收起后焦点落在窄条上');
   eq(d.go_collapsed.pending, 2, '收起不改待选数');

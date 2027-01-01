@@ -36,6 +36,7 @@
   var COLOR_HEX = { red: '#C44D41', blue: '#246BA9', yellow: '#F5C13E', purple: '#794B96', green: '#208263' };
   var COLOR_TEXT_ON = { red: '#fff', blue: '#fff', yellow: '#513615', purple: '#fff', green: '#fff' };
   var COLOR_SYM = { red: '◆', blue: '●', yellow: '★', purple: '■', green: '▲' };
+  var DICE_ICON_SVG = '<svg class="btn-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/><circle cx="16" cy="8" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="8" cy="16" r="1.9" fill="currentColor"/><circle cx="16" cy="16" r="1.9" fill="currentColor"/></svg>';
   var COLOR_ZH = { red: '红', blue: '蓝', yellow: '黄', purple: '紫', green: '绿' };
   var DIE_DOTS = {
     1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]],
@@ -320,7 +321,7 @@
     if (!pv) return '';
     var parts = [v.roundLabel];
     if (v.modal === 'arrival' && v.toast) parts.push(v.toast.text);
-    if (v.modal === 'handoff') parts.push('轮到' + pv.nextName + '，请把设备交给 ' + pv.nextSeat + ' 号玩家');
+    if (v.modal === 'handoff') parts.push('轮到' + pv.activeName + '，请把设备交给 ' + pv.activeSeat + ' 号玩家');
     if (v.modal === 'confirm-stop') parts.push('放弃本次路线并原地结束？');
     if (v.modal === 'confirm-end') parts.push('确定现在结束本局吗？');
     if (v.modal === 'ended') parts.push('本局已结束');
@@ -394,6 +395,8 @@
     h += '<button type="button" data-action="map-zoom-in" aria-label="放大地图">＋</button>';
     h += fullscreenButtonHtml();
     h += '</div>';
+    h += renderRoundGain(v, pv);
+    h += renderGoPanel(v, pv);
     h += '</section>';
     return h;
   }
@@ -801,6 +804,46 @@
       '</div>';
   }
 
+  // 本轮骰面：挂在地图右上角（不占用票夹栏），骰子比票夹内更大、更醒目
+  // GO 骰子下方对齐显示玩家选定的颜色（未选显示“待选”），让玩家看得出 GO 选了什么
+  function goPickRowHtml(v, pv, faces) {
+    if (!faces.some(function (f) { return f === 'GO'; })) return '';
+    var picks = pv.turn.goSelections || [];
+    var goSeen = 0;
+    var h = '<div class="pick-row" aria-label="GO 选择">';
+    faces.forEach(function (f) {
+      if (f !== 'GO') { h += '<span class="pick none"></span>'; return; }
+      var c = picks[goSeen++];
+      if (c) h += '<span class="pick" data-color="' + c + '" style="background:' + COLOR_HEX[c] + ';color:' + COLOR_TEXT_ON[c] + '">' + COLOR_SYM[c] + ' ' + COLOR_ZH[c] + '</span>';
+      else if (v.state.phase === 'CHOOSE_GO') h += '<span class="pick pending">待选</span>';
+      else h += '<span class="pick none"></span>';
+    });
+    return h + '</div>';
+  }
+
+  function renderRoundGain(v, pv) {
+    var st = v.state;
+    var gainLabel = st.phase === 'ROLL' ? '准备掷骰' : '本轮所得';
+    var faces = pv.turn.roll ? pv.turn.roll : [null, null];
+    var dr = v.diceRoll;
+    // 骰子展示只属于当前回合的掷骰结果：换人 / 原地结束 / 结算后不再沿用上一回合的旧骰面
+    var drLive = !!(dr && dr.turnId === st.turnId);
+    var diceHtml;
+    if (drLive && !dr.revealed) {
+      diceHtml = diceRollHtml(dr);
+      gainLabel = dr.stage === 'reveal' ? '骰子落定' : '骰子滚动中…';
+    } else if (drLive && dr.revealed) {
+      diceHtml = '<div class="dice-stack"><div class="dice-pair" id="dicePair" data-stage="reveal" data-revealed="1" role="img" aria-label="两颗骰子结果：' + esc(faceLabel(dr.roll[0])) + '、' + esc(faceLabel(dr.roll[1])) + '">' +
+        '<span class="die-slot landed" id="dieSlot0" data-die="0">' + dieFaceSvg(dr.roll[0]) + '</span>' +
+        '<span class="die-slot landed" id="dieSlot1" data-die="1">' + dieFaceSvg(dr.roll[1]) + '</span>' +
+        '</div>' + goPickRowHtml(v, pv, dr.roll) + '</div>';
+      gainLabel = '本轮骰面';
+    } else {
+      diceHtml = '<div class="dice-stack"><span class="dice-row" id="dicePair" aria-label="两枚骰子结果">' + dieHtml(faces[0], 0) + dieHtml(faces[1], 1) + '</span>' + goPickRowHtml(v, pv, faces) + '</div>';
+    }
+    return '<div class="round-gain map-dice"><span class="gain-label">' + esc(gainLabel) + '</span>' + diceHtml + '</div>';
+  }
+
   function renderDock(v, pv) {
     var st = v.state;
     var active = pv.players[pv.activeIndex];
@@ -821,29 +864,9 @@
       h += '<div class="goal-row hidden">个人终点 · 保密</div>';
     }
 
-    // 两颗骰子（同掷动画 / 揭晓后同时显示两个结果）
-    var gainLabel = st.phase === 'ROLL' ? '准备掷骰' : '本轮所得';
-    var faces = pv.turn.roll ? pv.turn.roll : [null, null];
-    var dr = v.diceRoll;
-    // 骰子展示只属于当前回合的掷骰结果：换人 / 原地结束 / 结算后不再沿用上一回合的旧骰面
-    var drLive = !!(dr && dr.turnId === st.turnId);
-    var diceHtml;
-    if (drLive && !dr.revealed) {
-      diceHtml = diceRollHtml(dr);
-      gainLabel = dr.stage === 'reveal' ? '骰子落定' : '骰子滚动中…';
-    } else if (drLive && dr.revealed) {
-      diceHtml = '<div class="dice-pair" id="dicePair" data-stage="reveal" data-revealed="1" role="img" aria-label="两颗骰子结果：' + esc(faceLabel(dr.roll[0])) + '、' + esc(faceLabel(dr.roll[1])) + '">' +
-        '<span class="die-slot landed" id="dieSlot0" data-die="0">' + dieFaceSvg(dr.roll[0]) + '</span>' +
-        '<span class="die-slot landed" id="dieSlot1" data-die="1">' + dieFaceSvg(dr.roll[1]) + '</span>' +
-        '</div>';
-      gainLabel = '本轮骰面';
-    } else {
-      diceHtml = '<span class="dice-row" id="dicePair" aria-label="两枚骰子结果">' + dieHtml(faces[0], 0) + dieHtml(faces[1], 1) + '</span>';
-    }
-    h += '<div class="round-gain"><span class="gain-label">' + esc(gainLabel) + '</span>' + diceHtml + '</div>';
-
     // 票夹 + 规划（持续显示：骰面结果 / 总票 / 已选票序 / 余票）
     var hand = pv.hand || { tickets: [0, 0, 0, 0, 0], unselected: [0, 0, 0, 0, 0], total: 0, unselectedCount: 0, selectedCount: 0, selected: [0, 0, 0, 0, 0] };
+    var dr = v.diceRoll;
     var moving = !!(v.move && !v.move.done);
     var animating = !!(dr && !dr.revealed);
     var canPick = st.phase === 'PLAN' && !v.modal && !moving && !animating;
@@ -888,17 +911,16 @@
     var canUndoClear = st.phase === 'PLAN' && planColors.length > 0 && !v.modal && !animating;
     var canHint = (st.phase === 'PLAN' || st.phase === 'BLOCKED') && !v.modal && !moving && !animating;
     h += '<div class="actions">';
-    h += '<button type="button" class="btn-ghost" data-action="undo"' + (canUndoClear ? '' : ' disabled') + '>撤回</button>';
+    h += '<button type="button" class="btn-ghost btn-undo" data-action="undo"' + (canUndoClear ? '' : ' disabled') + '>撤回</button>';
     h += '<button type="button" class="btn-ghost" data-action="clear"' + (canUndoClear ? '' : ' disabled') + '>清空</button>';
     h += '<button type="button" class="btn-ghost warn" data-action="hint"' + (canHint ? '' : ' disabled') + ' aria-label="提示，当前第 ' + v.hintLevel + ' 级">' + (v.hintLevel > 0 ? '提示 ' + v.hintLevel + '/3' : '提示') + '</button>';
     h += '</div>';
 
     var primary = primaryAction(v, pv, moving, animating);
-    h += '<button type="button" class="btn-primary" data-action="' + primary.action + '"' + (primary.disabled ? ' disabled' : '') + '>' + esc(primary.label) + '</button>';
+    h += '<button type="button" class="btn-primary' + (primary.action === 'roll' ? ' with-icon' : '') + '"' + (primary.disabled ? ' disabled' : '') + ' data-action="' + primary.action + '">' + (primary.action === 'roll' ? DICE_ICON_SVG : '') + esc(primary.label) + '</button>';
     var secondary = secondaryAction(v, pv, animating);
     if (secondary) h += '<button type="button" class="btn-link" data-action="' + secondary.action + '"' + (secondary.disabled ? ' disabled' : '') + '>' + esc(secondary.label) + '</button>';
     else h += '<div class="dock-foot"></div>';
-    h += renderGoPanel(v, pv);
     h += '</aside>';
     return h;
   }
@@ -973,7 +995,7 @@
   }
 
   // ── GO 选色面板（非模态）──
-  // 挂在右侧票夹栏内（覆盖其规划/提示/行动区，CHOOSE_GO 时这些区域均不可用），不占用地图；收起后为可重新展开的窄条。
+  // 挂在地图右下角（地图工具栏上方），CHOOSE_GO 阶段的主要操作区；收起后为可重新展开的窄条。
   // 收起态只在 CHOOSE_GO 阶段内保留，离开该阶段即复位；逐颗选色（choose:c）逻辑不变。
   var goPanelCollapsed = false;
   function renderGoPanel(v, pv) {
@@ -1022,7 +1044,7 @@
         h += '<div class="dlg-sub">悬赏到达</div>';
         h += '<div class="dlg-line">原有 ' + (s ? s.oldPoints : 0) + ' 分   ＋   悬赏 ' + v.toast.points + ' 分</div>';
         h += '<div class="dlg-total">共 ' + (s ? s.newPoints : 0) + ' 分</div>';
-        h += '<div class="dlg-btns"><button type="button" class="dlg-btn" data-action="dismiss-arrival">知道了</button></div>';
+        h += '<div class="dlg-btns"><button type="button" class="dlg-btn" data-action="close-arrival">知道了</button></div>';
         h += '</div></div>';
       } else if (st.phase === 'DRAW') {
         h += '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="本局无赢家"><div class="dialog draw-dialog">';
@@ -1036,8 +1058,8 @@
     if (v.modal === 'ended') h += renderEndSummary(v, pv);
     if (v.modal === 'handoff') {
       h += '<div class="modal-layer" role="dialog" aria-modal="true" aria-label="回合交接"><div class="dialog handoff-dialog">';
-      h += seatBadge(pv.nextSeat, 'dlg-badge');
-      h += '<h2 class="big">轮到' + esc(pv.nextName) + '</h2><div class="dlg-sub">请把设备交给 ' + pv.nextSeat + ' 号玩家</div>';
+      h += seatBadge(pv.activeSeat, 'dlg-badge');
+      h += '<h2 class="big">轮到' + esc(pv.activeName) + '</h2><div class="dlg-sub">请把设备交给 ' + pv.activeSeat + ' 号玩家</div>';
       h += '<div class="dlg-btns"><button type="button" class="dlg-btn" data-action="handoff-ready">准备好了</button></div>';
       h += '</div></div>';
     }
@@ -1245,7 +1267,7 @@
       case 'skip': stopAnimationLoop(); ctrl.skipAnimation(); render(); break;
       case 'next': ctrl.nextPlayer(); render(); break;
       case 'handoff-ready': ctrl.closeHandoff(); render(); break;
-      case 'dismiss-arrival': ctrl.dismissArrival(); render(); break;
+      case 'close-arrival': ctrl.closeArrival(); render(); break;
       case 'restart': {
         resumeDismissed = false;
         activeRng = null;

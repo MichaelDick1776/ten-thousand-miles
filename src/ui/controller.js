@@ -550,7 +550,12 @@
       setToast(st.lastSettlement);
       view.screen = st.phase === P.WON ? 'won' : (st.phase === P.DRAW ? 'draw' : 'game');
       view.hintLevel = 0; view.hint = null;
+      if (st.phase === P.RESULT && !isClaimToast()) { nextPlayer(); return; }
       refresh();
+    }
+
+    function isClaimToast() {
+      return !!(view.toast && view.toast.kind === 'claim');
     }
 
     // ─────────────── 模态层/界面动作 ───────────────
@@ -564,12 +569,6 @@
         refresh();
         return { ok: true, finished: true };
       }
-      view.modal = null; refresh();
-      return { ok: true };
-    }
-
-    function dismissArrival() {
-      if (view.modal !== 'arrival') return { ok: false };
       view.modal = null; refresh();
       return { ok: true };
     }
@@ -1127,7 +1126,6 @@
       confirmEndGame: confirmEndGame,
       endSummaryData: endSummaryData,
       closeArrival: closeArrival,
-      dismissArrival: dismissArrival,
       nextPlayer: nextPlayer,
       closeHandoff: closeHandoff,
       requestStop: requestStop,

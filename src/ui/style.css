@@ -108,7 +108,7 @@ h1,h2,h3,p{margin:0}
 .map-banner{position:absolute;left:16px;top:14px;background:#203E40;color:#FFDE85;border-radius:17px;padding:9px 18px;font-size:19px;font-weight:800;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .map-fab{position:absolute;left:16px;top:14px;max-width:320px;font-size:12.5px;background:rgba(255,252,241,.95);border-radius:12px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .map-fab summary{font-weight:800;color:#164F46;cursor:pointer}
-.map-locate-note{position:absolute;right:20px;top:14px;background:rgba(255,252,241,.93);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:#164F46;pointer-events:none}
+.map-locate-note{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(255,252,241,.93);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:#164F46;pointer-events:none}
 .map-notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);border-radius:12px;padding:8px 14px;font-size:13.5px;font-weight:650;max-width:70%;z-index:8;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .map-notice.info{background:#E4F2DC;color:#1E4D36}
 .map-notice.warn{background:#FFF1C9;color:#6A4B12}
@@ -175,7 +175,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .ticket .t-count{font-size:19px;font-weight:800}
 .ticket[data-color="red"]{background:#C44D41}.ticket[data-color="blue"]{background:#246BA9}.ticket[data-color="purple"]{background:#794B96}.ticket[data-color="green"]{background:#208263}
 .ticket[data-color="yellow"]{background:#F5C13E;color:#513615}
-.ticket.zero,.ticket:disabled{background:#E4E4D9;color:#656F65}
+.ticket.zero{background:#E4E4D9;color:#656F65}
 .ticket.armed{box-shadow:0 0 0 3px #FFB535}
 .planner{flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;overflow:hidden}
 .planner-top{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#203E40}
@@ -193,10 +193,13 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .btn-ghost{flex:1;height:46px;border-radius:12px;background:#E6EDE2;font-weight:750;font-size:15px;color:#203E40;text-align:center}
 .btn-ghost.warn{background:#FFE8A9}
 .btn-ghost:disabled{color:#77857D}
+.btn-undo{flex:1.35}
 .btn-primary{width:100%;height:50px;border-radius:13px;background:#164F46;color:#fff;font-weight:750;font-size:20px;text-align:center}
+.btn-primary.with-icon{display:flex;align-items:center;justify-content:center;gap:9px}
+.btn-icon{flex:none;display:block}
 .btn-primary:disabled{background:#DDE2D6;color:#526C65}
-.btn-link{height:30px;font-size:15px;font-weight:650;color:#526C65;text-align:center}
-.btn-link:disabled{color:#9AA69E}
+.btn-link{height:40px;padding:0 18px;border-radius:12px;box-shadow:inset 0 0 0 2px #164F46;font-size:15px;font-weight:750;color:#164F46;text-align:center}
+.btn-link:disabled{color:#9AA69E;box-shadow:inset 0 0 0 2px #C9CFC6}
 
 /* 竖屏 P：下部回合区 288（5 行轨道容纳 8 个直接子项：标题 / 终点+骰面 / 票夹 / 规划 / 操作+主次按钮） */
 .stage[data-device="P"] .game{flex-direction:column}
@@ -204,8 +207,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .stage[data-device="P"] .dock>*{flex-shrink:0}
 .stage[data-device="P"] .dock-head{grid-column:1 / 4;grid-row:1;min-height:44px}
 .stage[data-device="P"] .dock-title{font-size:18px}
-.stage[data-device="P"] .goal-row{grid-column:1 / 2;grid-row:2;min-height:32px;font-size:14px;border-radius:10px;justify-content:flex-start;padding:2px 8px}
-.stage[data-device="P"] .round-gain{grid-column:2 / 4;grid-row:2;justify-self:end;min-height:38px;font-size:14px}
+.stage[data-device="P"] .goal-row{grid-column:1 / 4;grid-row:2;min-height:32px;font-size:14px;border-radius:10px;justify-content:flex-start;padding:2px 8px}
 .stage[data-device="P"] .die{width:32px;height:32px;font-size:15px;border-radius:9px}
 .stage[data-device="P"] .wallet{grid-column:1 / 4;grid-row:3}
 .stage[data-device="P"] .wallet-head{display:none}
@@ -222,6 +224,7 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .stage[data-device="P"] .tip{flex:1 1 100%;min-height:28px;padding:3px 8px;font-size:12.5px}
 .stage[data-device="P"] .actions{grid-column:1 / 2;grid-row:5;justify-self:start;margin-top:0;padding-top:0;gap:6px}
 .stage[data-device="P"] .btn-ghost{height:44px;font-size:14px;flex:none;width:72px}
+.stage[data-device="P"] .btn-undo{width:84px}
 .stage[data-device="P"] .btn-primary{grid-column:2 / 3;grid-row:5;width:auto;min-width:150px;height:44px;font-size:18px;padding:0 22px}
 .stage[data-device="P"] .btn-link,.stage[data-device="P"] .dock-foot{grid-column:3 / 4;grid-row:5;height:44px;font-size:14px;padding:0 8px;justify-self:end}
 .stage[data-device="P"] .dock-foot{display:flex;align-items:center}
@@ -243,18 +246,17 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 .dlg-list{text-align:left;font-size:14.5px;line-height:1.7;background:#F4F2E4;border-radius:12px;padding:10px 14px;margin:10px 0}
 .dlg-list b{color:#164F46}
 
-/* GO 选色：非模态面板，挂在右侧票夹栏内覆盖规划/行动区（CHOOSE_GO 时不可用），不占用地图；收起为窄条，可重新展开 */
-.dock{position:relative}
-.dock .go-card{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(520px,calc(100% - 28px));background:#FFFCF1;border-radius:18px;padding:12px 14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:5;color:#203E40}
-.go-card .go-head{display:flex;align-items:center;gap:8px}
-.go-card h2{flex:1;min-width:0;font-size:19px;font-weight:800;color:#164F46;text-align:left}
-.go-card .go-collapse{height:32px;padding:0 12px;border-radius:10px;background:#E6EDE2;color:#203E40;font-size:13px;font-weight:700;flex:none}
-.go-card p{font-size:13.5px;color:#526C65;margin:6px 0 10px;text-align:left}
-.go-colors{display:flex;gap:6px}
-.go-color{flex:1 1 0;min-width:0;height:54px;border-radius:12px;color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+/* GO 选色：非模态面板，挂在地图右下角（地图工具栏上方），不遮挡票夹；收起为窄条，可重新展开 */
+.map-area .go-card{position:absolute;right:20px;bottom:66px;width:400px;max-width:calc(100% - 40px);background:#FFFCF1;border-radius:20px;padding:16px 18px 14px;text-align:center;box-shadow:0 0 0 3px #FFB535,0 12px 32px rgba(0,0,0,.32);z-index:7;color:#203E40}
+.go-card .go-head{display:flex;align-items:center;gap:10px}
+.go-card h2{flex:1;min-width:0;font-size:23px;font-weight:850;color:#164F46;text-align:left}
+.go-card .go-collapse{height:36px;padding:0 14px;border-radius:11px;background:#E6EDE2;color:#203E40;font-size:14px;font-weight:750;flex:none}
+.go-card p{font-size:15px;color:#526C65;margin:8px 0 12px;text-align:left}
+.go-colors{display:flex;gap:8px}
+.go-color{flex:1 1 0;min-width:0;height:66px;border-radius:14px;color:#fff;font-size:16px;font-weight:850;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .go-color[data-color="yellow"]{color:#513615}
-.go-card .go-note{font-size:12.5px;color:#526C65;margin:8px 0 0;text-align:center}
-.dock .go-strip{position:absolute;left:14px;right:14px;bottom:10px;height:36px;padding:0 14px;border-radius:999px;background:#203E40;color:#FFDE85;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:5}
+.go-card .go-note{font-size:13.5px;color:#526C65;margin:10px 0 0;text-align:center}
+.map-area .go-strip{position:absolute;right:20px;bottom:66px;height:42px;max-width:calc(100% - 40px);padding:0 18px;border-radius:999px;background:#203E40;color:#FFDE85;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.28);z-index:7}
 /* 城市介绍卡 */
 .city-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:500px;max-width:94%;background:#FFFCF1;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.4);z-index:18;color:#203E40}
 .stage[data-device="P"] .city-card{width:540px}
@@ -318,6 +320,24 @@ button.goal-row.secret{color:#164F46;font-weight:750}
 /* 双骰：两颗一起滚动 → 落定 → 同时显示两个结果（纯离线 CSS/SVG 动画） */
 .round-gain{min-height:44px}
 .round-gain .gain-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-dice{position:absolute;right:20px;top:14px;z-index:6;min-height:0;gap:12px;padding:9px 16px;border-radius:18px;background:rgba(255,252,241,.96);box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;font-size:16px}
+.map-dice .gain-label{font-size:16px;font-weight:850;color:#164F46}
+.map-dice .die-slot{width:60px;height:60px}
+.map-dice .die{width:56px;height:56px;font-size:26px;border-radius:13px}
+.map-dice .dice-pair{gap:10px}
+.dice-stack{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dice-stack .dice-pair,.dice-stack .dice-row{margin-left:0}
+.map-dice .dice-row{gap:10px}
+.pick-row{display:flex;gap:10px}
+.pick{width:60px;height:24px;border-radius:12px;font-size:13px;font-weight:800;line-height:24px;text-align:center;white-space:nowrap;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.pick[data-color="yellow"]{color:#513615}
+.pick.pending{background:#FFF1C9;color:#70531D;border:1.5px dashed #C9A23A;line-height:21px;box-shadow:none}
+.pick.none{background:none;box-shadow:none}
+.stage[data-device="P"] .pick{width:48px;font-size:12px}
+.stage[data-device="P"] .map-dice{top:10px;right:12px;padding:7px 12px;gap:8px;font-size:14px}
+.stage[data-device="P"] .map-dice .gain-label{font-size:14px}
+.stage[data-device="P"] .map-dice .die-slot{width:48px;height:48px}
+.stage[data-device="P"] .map-dice .die{width:46px;height:46px;font-size:21px;border-radius:11px}
 .dice-pair{display:flex;gap:8px;margin-left:auto;align-items:center}
 .die-slot{display:block;width:42px;height:42px;flex:none;transform-origin:50% 60%;will-change:transform}
 .die-slot .die-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
