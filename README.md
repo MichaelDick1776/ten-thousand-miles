@@ -14,6 +14,7 @@
 | 正式发行包 | `dist/万里行.html`（= `dist/release/index.html`） | Mac 双击；仅 CN64 正式图；无任何测试入口 |
 | 评审包 | `dist/万里行-评审版.html`（= `dist/review/index.html`） | 测试用：设置页右侧“评审工具”折叠面板（固定骰面/手票/牌堆/终点、V7 夹具、QA-harbor、自定义地图 JSON、存档导出导入） |
 | iPad 离线安装版（PWA） | `dist/release-pwa/`（index.html + manifest.webmanifest + sw.js + icon-192/512.png） | 放到同源 HTTPS 目录，Safari 打开见“已可离线使用”后添加到主屏幕 |
+| GitHub Pages 在线版 | https://michaeldick1776.github.io/ten-thousand-miles/ | 由 `gh-pages` 分支发布（即 `dist/release-pwa` 的内容），iPad Safari 打开后可添加到主屏幕 |
 | 构建清单 | `dist/build-manifest.json` | buildId、sha256、gzip、地图包清单、PWA 缓存名 |
 
 ## 目录
